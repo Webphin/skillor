@@ -1,0 +1,50 @@
+// CI-only real browser smoke using the runner's installed Chrome and Node 24 CDP.
+// No external services, no production configuration, no browser package dependency.
+import assert from 'node:assert/strict';
+import {spawn,execFileSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const origin='http://127.0.0.1:3000';
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function eventually(fn,label,attempts=60){let error;for(let i=0;i<attempts;i++){try{const v=await fn();if(v)return v;}catch(e){error=e;}await delay(500);}throw Error(label+(error?': '+error.message:''));}
+let browser,server,socket,profile;
+const pending=new Map(),fontRequests=[],remoteRequests=[],errors=[];let serial=0;
+const serverLines=[];
+try{
+ const chrome=execFileSync('bash',['-c','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
+ assert.ok(chrome,'Chromium-compatible browser is required');
+ server=spawn(process.execPath,['.output/server/index.mjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'3000',NODE_ENV:'production'},stdio:['ignore','pipe','pipe']});
+ for(const s of [server.stdout,server.stderr])s.on('data',b=>{serverLines.push(String(b));if(serverLines.length>100)serverLines.shift()});
+ await eventually(async()=>{const r=await fetch(origin+'/api/v1/health');return r.ok},'Preview health unavailable');
+ profile=mkdtempSync(join(tmpdir(),'skillor-chrome-'));
+ browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+ const port=await eventually(()=>readFileSync(join(profile,'DevToolsActivePort'),'utf8').split('\n')[0],'Chrome debugging endpoint unavailable');
+ const target=await fetch('http://127.0.0.1:'+port+'/json/new?about:blank',{method:'PUT'}).then(r=>r.json());
+ socket=new WebSocket(target.webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
+ socket.addEventListener('message',e=>{const m=JSON.parse(String(e.data));if(m.id){const p=pending.get(m.id);if(!p)return;clearTimeout(p.timer);pending.delete(m.id);if(m.error)p.reject(Error(JSON.stringify(m.error)));else p.resolve(m.result);return;}if(m.method==='Network.requestWillBeSent'){const url=m.params.request.url;if(m.params.type==='Font')fontRequests.push(url);if(/^https?:/.test(url)&&!url.startsWith(origin+'/'))remoteRequests.push(url);}if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text);});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++serial;const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method));},30000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});
+ const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+ await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
+ const viewport=async width=>send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+ await viewport(1280);await send('Page.navigate',{url:origin+'/'});
+ await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('.specimen')"),'D002 SSR view not loaded');
+ const facts=await evaluate(`(async()=>{await document.fonts.ready;const requests=['400 16px Inter','italic 400 16px Inter','400 19px "Source Serif 4"','italic 400 19px "Source Serif 4"'];const loaded=await Promise.all(requests.map(x=>document.fonts.load(x).then(fs=>fs.length>0&&fs.every(f=>f.status==='loaded'))));return {loaded,body:getComputedStyle(document.body).fontFamily,editorial:getComputedStyle(document.querySelector('.sk-editorial')).fontFamily,icons:document.querySelectorAll('.icon-row svg').length,duotone:document.querySelectorAll('.art svg').length,illustrations:document.querySelectorAll('.education-art').length,controls:[...document.querySelectorAll('.icon-row button')].every(x=>x.getBoundingClientRect().height>=44&&x.getBoundingClientRect().width>=44&&x.getAttribute('aria-label')),width:document.documentElement.scrollWidth,viewport:innerWidth}})()`);
+ assert.ok(facts.loaded.every(Boolean),'Not all four font faces loaded');assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);assert.equal(facts.icons,6);assert.equal(facts.duotone,6);assert.equal(facts.illustrations,3);assert.ok(facts.controls);assert.ok(facts.width<=facts.viewport+1);
+ // Confirm Vue hydrated and the original D001 specimen remains available.
+ await eventually(async()=>{await evaluate("document.querySelectorAll('.review-switch button')[0].click()");return evaluate("!!document.querySelector('.d001-review')");},'D001 review switch failed');
+ await evaluate("document.querySelectorAll('.review-switch button')[1].click()");
+ await eventually(()=>evaluate("!!document.querySelector('.specimen')"),'D002 review switch failed');
+ await viewport(360);
+ await eventually(()=>evaluate('innerWidth===360'),'Mobile viewport not applied');
+ assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Mobile horizontal overflow');
+ // 200% text sizing plus user text-spacing override, not a claim of full WCAG conformance.
+ const zoom=await evaluate(`(()=>{document.documentElement.style.fontSize='200%';const s=document.createElement('style');s.id='user-text-spacing';s.textContent='.specimen *{letter-spacing:.12em!important;word-spacing:.16em!important}.specimen p{line-height:1.5!important;margin-bottom:2em!important}';document.head.append(s);return {width:document.documentElement.scrollWidth,viewport:innerWidth}})()`);
+ assert.ok(zoom.width<=zoom.viewport+1,'Text resizing/spacing causes horizontal overflow: '+JSON.stringify(zoom));
+ assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
+ assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
+ assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
+ assert.deepEqual(errors,[],'Browser runtime exceptions');
+ console.log('D002_BROWSER_ACCEPTANCE',JSON.stringify({facts,zoom,fontRequests,remoteRequests}));
+} catch(e){console.error(serverLines.join('').slice(-5000));throw e;}finally{for(const p of pending.values())clearTimeout(p.timer);socket?.close();browser?.kill();server?.kill();if(profile){await delay(400);try{rmSync(profile,{recursive:true,force:true});}catch{}}}
