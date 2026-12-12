@@ -2,7 +2,7 @@
 const reviewPublicOnly = process.env.SKILLOR_REVIEW_PUBLIC_ONLY === "1";
 
 export default defineNuxtConfig({
-  css: ["~/assets/css/colors.css"],
+  css: ["~/assets/css/colors.css", "~/assets/scss/main.scss"],
   // A deliberately separate preview build: no synthetic Auth0 tenant, credentials or session.
   modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : ["@auth0/auth0-nuxt"])],
   ...(reviewPublicOnly ? { ignore: ["**/server/middleware/user-sync.ts", "**/server/plugins/user-sync-worker.ts"] } : {}),
