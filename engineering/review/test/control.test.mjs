@@ -17,3 +17,5 @@ test('two running environments limit',async()=>{const f=fixture();await f.e.open
 test('changed head retires stale compute',async()=>{const f=fixture();await f.e.open('40',h,b);f.prs.set(40,pr(40,c));await f.e.reconcile();assert.ok(!f.spaces.has('space-40'));assert.equal(f.state.rows['40'].head,c);});
 
 test('combined has same five minute idle policy as specific',async()=>{const f=fixture();const r=await f.e.open('combined',b,b);assert.equal(f.spaces.get(r.name).idle_timeout_minutes,5);});
+
+test('provider display names never exceed 48 characters and distinguish full candidate identity',()=>{const r=spec(pr(46)),s=spec(pr(Number.MAX_SAFE_INTEGER));for(const candidate of [r,s,{kind:'combined'}])assert.ok(label(candidate).length<=48);assert.match(label(r),/^skillor-review-pr-[a-f0-9]{24}-v4$/);assert.notEqual(label(r),label({...r,head:h.slice(0,-1)+'b'}));assert.notEqual(label(r),label({...r,base:b.slice(0,-1)+'a'}));assert.notEqual(label(r),label({...r,id:'47'}));assert.equal(label(r),label({...r}));});
