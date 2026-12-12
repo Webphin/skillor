@@ -85,4 +85,14 @@ h2,h3{color:var(--sk-heading);margin-bottom:.5rem}
 .reading .sk-editorial{margin-top:1rem}table{border-collapse:collapse;width:100%;max-width:32rem;text-align:left}caption{text-align:left;color:var(--sk-text-muted);font-size:.875rem}
 td,th{padding:.5rem .35rem;border-bottom:1px solid var(--sk-border);overflow-wrap:anywhere}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--sk-border)}
+
+/* Reflow, including user text-spacing overrides. Never hide overflow as a substitute for layout. */
+.specimen, .specimen * { box-sizing:border-box; overflow-wrap:anywhere; }
+.specimen :where(section,article,div,header,footer,p,h1,h2,h3,span,button,a,td,th) { min-inline-size:0; }
+.action { max-inline-size:100%; flex-wrap:wrap; white-space:normal; }
+.icon-row button { max-inline-size:100%; flex-wrap:wrap; white-space:normal; }
+.states span { max-inline-size:100%; flex-wrap:wrap; }
+.specimen :where(.action,.icon-row button,.states span) svg { flex-shrink:0; }
+table { table-layout:fixed; }
+@media (max-width:480px) { .hero,.type-panel,.category,.reading { padding:clamp(.75rem,3vw,1.25rem); } }
 </style>

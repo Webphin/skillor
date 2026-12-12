@@ -17,4 +17,7 @@ const view = ref<'d001' | 'd002'>('d002')
 .review-switch{display:flex;flex-wrap:wrap;gap:.5rem;padding:.65rem 1rem;border-bottom:1px solid var(--sk-border);justify-content:center}
 .review-switch button{min-height:44px;background:var(--sk-canvas);border:1px solid var(--sk-control-border);color:var(--sk-heading);border-radius:.4rem;padding:.45rem .8rem;cursor:pointer}
 .review-switch button[aria-pressed=true]{background:var(--sk-surface-selected);border-color:var(--sk-action);color:var(--sk-action);font-weight:600}
+
+.review-switch { box-sizing:border-box; min-inline-size:0; }
+.review-switch button { min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere; white-space:normal; box-sizing:border-box; }
 </style>

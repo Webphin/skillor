@@ -40,7 +40,7 @@ try{
  await eventually(()=>evaluate('innerWidth===360'),'Mobile viewport not applied');
  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Mobile horizontal overflow');
  // 200% text sizing plus user text-spacing override, not a claim of full WCAG conformance.
- const zoom=await evaluate(`(()=>{document.documentElement.style.fontSize='200%';const s=document.createElement('style');s.id='user-text-spacing';s.textContent='.specimen *{letter-spacing:.12em!important;word-spacing:.16em!important}.specimen p{line-height:1.5!important;margin-bottom:2em!important}';document.head.append(s);return {width:document.documentElement.scrollWidth,viewport:innerWidth}})()`);
+ const zoom=await evaluate(`(()=>{document.documentElement.style.fontSize='200%';const s=document.createElement('style');s.id='user-text-spacing';s.textContent='.specimen *{letter-spacing:.12em!important;word-spacing:.16em!important}.specimen p{line-height:1.5!important;margin-bottom:2em!important}';document.head.append(s);return {width:document.documentElement.scrollWidth,viewport:innerWidth,offenders:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,cls:typeof e.className==='string'?e.className:'svg',right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)})).filter(e=>e.right>innerWidth+1||e.left< -1).slice(0,12)}})()`);
  assert.ok(zoom.width<=zoom.viewport+1,'Text resizing/spacing causes horizontal overflow: '+JSON.stringify(zoom));
  assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
