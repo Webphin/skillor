@@ -23,7 +23,7 @@ export class Engine {
   for(const [id,r] of Object.entries(this.state.rows)){const c=live.get(id),accepted=this.state.accepted[id]===identity(r);
    if(!c||accepted||r.kind==='specific'&&identity(r)!==identity(c)){
     if(await this.retire(r)){delete this.state.rows[id];await this.persist();}
-   }else if(r.kind==='combined'&&r.head!==c.head){r.targetHead=c.head;r.status='update-required';await this.persist();}
+   }else if(r.kind==='combined'&&r.head!==c.head){r.targetHead=c.head;delete r.url;if(r.name)r.status='update-required';else if(r.status!=='creation-failed'&&r.status!=='creating')r.status='not-created';await this.persist();}
    else if(r.name){const s=await this.api.space(r.name);if(!s){r.name=null;r.status='not-created';await this.persist();}else if(!owns(s,r))throw Error('Registry ownership mismatch');else if(stopped(s)){r.status='stopped';await this.persist();}}
   }
   for(const [id,r] of live)if(!this.state.rows[id]&&this.state.accepted[id]!==identity(r)){this.state.rows[id]={...r,name:null,status:'not-created'};await this.persist();}
@@ -34,16 +34,25 @@ export class Engine {
   let s=r.name?await this.api.space(r.name):null;if(s&&!owns(s,r))throw Error('Unrelated environment');
   const inventory=await this.api.spaces();const managed=inventory.filter(x=>x.repository?.full_name===REPO&&/^skillor-review-.*-v4$/.test(x.display_name));
   if((!s||stopped(s))&&managed.filter(x=>!stopped(x)).length>=this.maxRunning)throw Error('Concurrency limit');
-  if(!s){if(managed.length>=this.maxRetained)throw Error('Retention limit');const dup=managed.filter(x=>x.display_name===label(r));if(dup.length)throw Error('Unregistered environment exists: inspect before retrying');
-   // Persist creation intent before mutation; no blind retry after ambiguous provider result.
-   r.status='creating';await this.persist();s=await this.api.create(r,expected);if(!NAME.test(s?.name||'')||s.repository?.full_name!==REPO||s.display_name!==label(r))throw Error('Unverified creation response');r.name=s.name;await this.persist();
-  }else if(stopped(s))await this.api.start(s.name);
-  try{const live=await this.api.waitReady(r.name);if(!owns(live,r)||live.idle_timeout_minutes!==(5))throw Error('Provider policy mismatch');
-   if(r.kind==='combined'&&r.head!==expected){if(!clean(live))throw Error('Combined environment has unsaved changes');await this.api.updateCombined(live.name,expected);}
+  let phase='creation',createdNow=false;
+  try{
+   if(!s){
+    const dup=managed.filter(x=>x.display_name===label(r));
+    if(dup.length)throw Error('Unregistered environment exists: inspect before retrying');
+    if(managed.length>=this.maxRetained)throw Error('Retention limit');
+    r.status='creating';delete r.url;await this.persist();
+    s=await this.api.create(r,expected);
+    if(!NAME.test(s?.name||'')||s.repository?.full_name!==REPO||s.display_name!==label(r))throw Error('Unverified creation response');
+    r.name=s.name;createdNow=true;await this.persist();
+   }else if(stopped(s)){phase='startup';r.status='starting';delete r.url;await this.persist();await this.api.start(s.name);}
+   phase='startup';r.status='starting';delete r.url;await this.persist();
+   const live=await this.api.waitReady(r.name);if(!owns(live,r)||live.idle_timeout_minutes!==5)throw Error('Provider policy mismatch');
+   phase='verification';
+   if(r.kind==='combined'&&!createdNow&&r.head!==expected){if(!clean(live))throw Error('Combined environment has unsaved changes');await this.api.updateCombined(live.name,expected);}
    const port=await this.api.verify(live.name,expected);
    if(!port||port.visibility!=='private'||port.sourcePort!==3000||!port.browseUrl||!/^https:\/\/[a-z0-9-]+-3000\.[a-z0-9.-]+\/?$/.test(port.browseUrl))throw Error('Private application port not verified');
    if(r.kind==='specific'){const p=spec(await this.api.pr(Number(id)));if(!p||identity(p)!==identity(r))throw Error('Candidate changed during startup');}else if(await this.api.development()!==expected)throw Error('Development changed during startup');
    r.head=expected;if(r.kind==='combined')r.base=expected;delete r.targetHead;r.status='verified';r.url=port.browseUrl;await this.persist();return r;
-  }catch(e){r.status='verification-failed';delete r.url;await this.persist();const v=await this.api.space(r.name);if(owns(v,r)&&!stopped(v))await this.api.stop(v.name);throw e;}
+  }catch(e){r.status=phase==='creation'?'creation-failed':phase==='startup'?'startup-failed':'verification-failed';delete r.url;await this.persist();if(r.name){try{const v=await this.api.space(r.name);if(owns(v,r)&&!stopped(v))await this.api.stop(v.name);}catch(stopError){console.error('Review cleanup failed; inspect registered environment before retrying');}}throw e;}
  }
 }
