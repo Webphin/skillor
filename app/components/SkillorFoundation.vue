@@ -27,12 +27,6 @@ function openDiscussion(event: MouseEvent) {
 
 <template>
   <div class="foundation">
-    <a class="sk-skip sk-button" href="#main-content">Skip to content</a>
-    <header class="site-header">
-      <SkContainer><div class="header-inner"><strong class="brand">Skillor</strong><span class="sk-secondary">Learning foundations</span></div></SkContainer>
-    </header>
-
-    <main id="main-content" tabindex="-1">
       <div class="hero-surface">
         <SkContainer>
           <section class="hero">
@@ -119,17 +113,11 @@ function openDiscussion(event: MouseEvent) {
       <SkDialog ref="dialog" title="Consider the decision" title-id="discussion-title">
         <p>Which information would you need before deciding whether the business should expand?</p>
       </SkDialog>
-    </main>
-
-    <footer class="site-footer"><SkContainer><p>Skillor · Design foundation</p><p class="sk-secondary">Illustrative learning experience; final navigation and content follow their approved implementation stages.</p></SkContainer></footer>
   </div>
 </template>
 
 <style scoped>
 .foundation { overflow-wrap:anywhere; }
-.site-header { border-block-end:1px solid var(--sk-border); }
-.header-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--sk-space-3); min-block-size:var(--sk-header-height); padding-block:var(--sk-space-2); }
-.brand { color:var(--sk-brand); font-size:var(--sk-type-h2); letter-spacing:-.025em; }
 .hero-surface { background:var(--sk-surface-warm); }
 .hero { display:grid; align-items:center; gap:var(--sk-space-8); padding-block:var(--sk-section-gap); min-inline-size:0; }
 .hero-copy { min-inline-size:0; }
@@ -151,8 +139,6 @@ function openDiscussion(event: MouseEvent) {
 .lesson-art { display:grid; place-content:center; justify-items:center; text-align:center; aspect-ratio:16/9; gap:var(--sk-space-2); background:var(--sk-surface); color:var(--sk-heading); border-radius:var(--sk-radius-control); }
 .field-error { color:var(--sk-error); margin:0; }
 .feedback-area { margin-block-start:var(--sk-space-6); }
-.site-footer { padding-block:var(--sk-space-6); border-block-start:1px solid var(--sk-border); }
-.site-footer p { margin-block:var(--sk-space-2); }
 @media(min-width:48rem) { .hero { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); } }
 @media(min-width:64rem) { .reading-layout { grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); } .practice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:30rem) { .foundation :deep(.sk-card),.foundation :deep(.sk-dialog) { padding:var(--sk-space-4); } }

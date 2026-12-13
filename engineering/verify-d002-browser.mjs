@@ -71,6 +71,25 @@ try{
  assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
+ // D004 actual navigation and URL semantics, separate from content service acceptance.
+ await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'Desktop restored');
+ const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav a')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
+ assert.deepEqual(nav,['Learn','Articles','Careers','Projects','Webinars']);
+ await evaluate("document.querySelector('.learn-toggle').click()");
+ await eventually(()=>evaluate("!!document.querySelector('#learn-panel a[href=\"/resources\"]')"),'Learn submenu failed');
+ await evaluate("document.querySelector('.learn-toggle').click()");
+ await evaluate("document.querySelector('.search-toggle').click()");
+ await eventually(()=>evaluate("document.activeElement.id==='global-header-query'"),'Search focus failed');
+ await evaluate("(()=>{const el=document.querySelector('#global-header-query');el.value='articles';el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#header-search').requestSubmit()})()");
+ await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Global search route failed');
+ await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Mobile viewport restored');
+ await evaluate("document.querySelector('.menu-toggle').click()");
+ await eventually(()=>evaluate("!!document.querySelector('#mobile-navigation a[href=\"/articles\"]')"),'Mobile menu failed');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("!document.querySelector('#mobile-navigation')&&document.activeElement.classList.contains('menu-toggle')"),'Mobile menu focus restoration failed');
+ for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/guidance','/about','/contact','/privacy','/terms','/search']){const res=await fetch(origin+path);assert.equal(res.status,200,path);const html=await res.text();assert.ok(html.includes('app-header')&&html.includes('app-footer'),path+' shared shell');}
+ for(const path of ['/not-a-page','/topics/finance','/articles/42/title','/articles/550e8400-e29b-41d4-a716-446655440000/title','/learn/550e8400-e29b-41d4-a716-446655440000/finance/lessons/7c499a13-705d-40ca-8a55-965b1c2350aa/lesson']){const res=await fetch(origin+path);assert.equal(res.status,404,path);}
+ console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
  assert.deepEqual(errors,[],'Browser runtime exceptions');
  console.log('CUMULATIVE_BROWSER_ACCEPTANCE',JSON.stringify({facts,d003Widths,d003Zoom,motion,fontRequests,remoteRequests}));
 } catch(e){console.error(serverLines.join('').slice(-5000));throw e;}finally{for(const p of pending.values())clearTimeout(p.timer);socket?.close();browser?.kill();server?.kill();if(profile){await delay(400);try{rmSync(profile,{recursive:true,force:true});}catch{}}}

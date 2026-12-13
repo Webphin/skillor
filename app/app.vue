@@ -1,4 +1,4 @@
 <template>
   <NuxtRouteAnnouncer />
-  <SkillorFoundation />
+  <NuxtLayout><NuxtPage/></NuxtLayout>
 </template>
