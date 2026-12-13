@@ -1,0 +1,26 @@
+{
+  "fonts": {
+    "Inter": {
+      "version": "4.1",
+      "upstream": "https://github.com/rsms/inter/tree/e3a3d4c57d5ecc01453a575621882a384c1995a3"
+    },
+    "SourceSerif4": {
+      "version": "4.005R",
+      "upstream": "https://github.com/adobe-fonts/source-serif/tree/2823e993c53fca27c5c8749f529b56a5a7c77b6b"
+    }
+  },
+  "icons": {
+    "family": "Phosphor Vue",
+    "version": "2.2.1",
+    "upstream": "https://github.com/phosphor-icons/vue",
+    "distribution": "npm exact lock; named component imports; MIT"
+  },
+  "gitBlobHashes": {
+    "public/fonts/inter/inter-variable.woff2": "5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212",
+    "public/fonts/inter/inter-variable-italic.woff2": "b3530f3f5269165314114a9e1c2f129e20fddcbd",
+    "public/fonts/inter/LICENSE.txt": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea",
+    "public/fonts/source-serif-4/source-serif-4-variable.woff2": "cca344bfa7707992bf39271ee999e385c3727de2",
+    "public/fonts/source-serif-4/source-serif-4-italic.woff2": "9fcf4743dfa259398b94c430ca009ef9a98048dd",
+    "public/fonts/source-serif-4/LICENSE.txt": "ebe298c6b488d68a43ec9b60155fb6b862a46bc1"
+  }
+}

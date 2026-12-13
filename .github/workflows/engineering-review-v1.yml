@@ -54,6 +54,12 @@ jobs:
         run: npm run test --if-present
       - name: Build
         run: npm run build
+      - name: Build isolated public-only review and test in real browser
+        env:
+          SKILLOR_REVIEW_PUBLIC_ONLY: "1"
+        run: |
+          npm run build
+          node engineering/verify-d002-browser.mjs
       - name: Record baseline result
         run: |
           set -eu

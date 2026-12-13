@@ -1,0 +1,7 @@
+<script setup lang="ts">
+import { PhMagnifyingGlass, PhList, PhX, PhArrowRight, PhDownloadSimple, PhPlay, PhCaretDown, PhChartLineUp, PhMegaphone, PhCpu, PhUsersThree, PhBriefcase, PhGraduationCap, PhCheckCircle, PhWarning, PhWarningCircle, PhInfo } from '@phosphor-icons/vue'
+const icons = { search: PhMagnifyingGlass, menu: PhList, close: PhX, arrow: PhArrowRight, download: PhDownloadSimple, play: PhPlay, expand: PhCaretDown, finance: PhChartLineUp, marketing: PhMegaphone, technology: PhCpu, people: PhUsersThree, careers: PhBriefcase, learning: PhGraduationCap, success: PhCheckCircle, warning: PhWarning, error: PhWarningCircle, information: PhInfo }
+const props = withDefaults(defineProps<{ name: keyof typeof icons; size?: number; weight?: 'regular' | 'bold' | 'duotone' }>(), { size: 24, weight: 'bold' })
+const icon = computed(() => icons[props.name])
+</script>
+<template><component :is="icon" :size="size" :weight="weight" aria-hidden="true" focusable="false" /></template>
