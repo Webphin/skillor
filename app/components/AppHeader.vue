@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { primary, boundedQuery } from '~~/shared/site/navigation'
 const route = useRoute()
+const root = ref<HTMLElement|null>(null)
+let desktop: MediaQueryList | undefined
 const config = useRuntimeConfig()
 const menuOpen = ref(false)
 const learnOpen = ref(false)
@@ -31,6 +33,7 @@ async function toggleSearch() {
   const next = !searchOpen.value
   closePanels(); searchOpen.value = next
   if (next) { query.value = boundedQuery(route.query.q); await nextTick(); searchInput.value?.focus() }
+  else searchButton.value?.focus()
 }
 async function submitSearch() {
   const q = boundedQuery(query.value)
@@ -38,23 +41,34 @@ async function submitSearch() {
   closePanels()
   await navigateTo({ path:'/search', query:{q} })
 }
+function onOutside(event: PointerEvent) { if (event.target instanceof Node && !root.value?.contains(event.target)) closePanels() }
+function onBreakpoint() { closePanels() }
+onMounted(() => {
+  desktop = window.matchMedia('(min-width: 64rem)')
+  desktop.addEventListener('change', onBreakpoint)
+  document.addEventListener('pointerdown', onOutside)
+})
+onBeforeUnmount(() => {
+  desktop?.removeEventListener('change', onBreakpoint)
+  document.removeEventListener('pointerdown', onOutside)
+})
 watch(() => route.fullPath, () => { closePanels(); searchNotice.value=false })
 </script>
 <template>
-  <header class="app-header" @keydown.esc.stop="closePanels(true)">
+  <header ref="root" class="app-header" @keydown.esc.stop="closePanels(true)">
     <SkContainer>
       <div class="header-row">
         <BrandLogo />
         <nav class="desktop-nav" aria-label="Primary navigation">
           <div class="learn-entry">
-            <NuxtLink to="/learn" :aria-current="active('/learn') ? 'page' : undefined">Learn</NuxtLink>
+            <NuxtLink to="/learn" :aria-current="route.path==='/learn' ? 'page' : active('/learn') ? 'location' : undefined">Learn</NuxtLink>
             <button ref="learnButton" class="learn-toggle" type="button" aria-label="Learning navigation" aria-controls="learn-panel" :aria-expanded="learnOpen" @click="toggleLearn"><SkillorIcon name="expand" :size="20"/></button>
             <div v-if="learnOpen" id="learn-panel" class="learn-panel">
               <NuxtLink to="/learn">Course catalogue</NuxtLink>
               <NuxtLink to="/resources">Resources</NuxtLink>
             </div>
           </div>
-          <NuxtLink v-for="item in primary.slice(1)" :key="item.key" :to="item.path" :aria-current="active(item.path) ? 'page' : undefined">{{ item.label }}</NuxtLink>
+          <NuxtLink v-for="item in primary.slice(1)" :key="item.key" :to="item.path" :aria-current="route.path===item.path ? 'page' : active(item.path) ? 'location' : undefined">{{ item.label }}</NuxtLink>
         </nav>
         <div class="header-actions">
           <button ref="searchButton" class="header-control search-toggle" type="button" aria-label="Search Skillor" aria-controls="header-search" :aria-expanded="searchOpen" @click="toggleSearch"><SkillorIcon name="search" :size="24"/><span>Search</span></button>
@@ -73,7 +87,7 @@ watch(() => route.fullPath, () => { closePanels(); searchNotice.value=false })
         </div>
       </form>
       <nav v-if="menuOpen" id="mobile-navigation" class="mobile-nav" aria-label="Mobile primary navigation">
-        <NuxtLink v-for="item in primary" :key="item.key" :to="item.path" :aria-current="active(item.path) ? 'page' : undefined">{{ item.label }}</NuxtLink>
+        <NuxtLink v-for="item in primary" :key="item.key" :to="item.path" :aria-current="route.path===item.path ? 'page' : active(item.path) ? 'location' : undefined">{{ item.label }}</NuxtLink>
         <NuxtLink to="/resources">Resources</NuxtLink>
         <NuxtLink to="/guidance">Guidance</NuxtLink>
         <NuxtLink to="/about">About Skillor</NuxtLink>

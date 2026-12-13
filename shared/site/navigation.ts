@@ -128,3 +128,9 @@ export function lessonPath(courseId: string, courseSlug: string, lessonId: strin
 export function boundedQuery(value: unknown) {
   return typeof value === 'string' ? value.trim().slice(0, 120) : ''
 }
+
+// Only local, relative return targets. The caller must additionally verify access.
+export function safeReturnTo(value: unknown): string {
+  if(typeof value!=='string'||value.length>1500||!value.startsWith('/')||value.startsWith('//')||/[\\\u0000-\u001f\u007f]/.test(value)||/%(?:2f|5c|00|0a|0d)/i.test(value))return '/'
+  try { const u=new URL(value,'https://skillor.invalid'); if(u.origin!=='https://skillor.invalid'||u.pathname.startsWith('/auth')||u.pathname.startsWith('/api/'))return '/'; return u.pathname+u.search+u.hash } catch { return '/' }
+}

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { boundedQuery, searchTypes, sections, supporting } from '~~/shared/site/navigation'
+import { normalizeSearch } from '~~/shared/site/discovery'
 const route = useRoute()
 const query = ref(boundedQuery(route.query.q))
-const validType = (value: unknown) => typeof value==='string' && (searchTypes as readonly string[]).includes(value) ? value : ''
-const type = ref(validType(route.query.type))
+const validType = (value: unknown) => normalizeSearch({type:value}).type
+const type = ref<string>(validType(route.query.type))
 watch(() => route.fullPath, () => {query.value=boundedQuery(route.query.q);type.value=validType(route.query.type)})
-const submitted = computed(() => boundedQuery(route.query.q))
+const submitted = computed(() => normalizeSearch(route.query).q)
 const navigationMatches = computed(() => {
   const q = submitted.value.toLowerCase()
   if (!q || validType(route.query.type)) return []
@@ -29,7 +30,7 @@ useHead({title:'Search | Skillor'})
       <div class="search-results" aria-live="polite">
         <p v-if="submitted">Search: <strong>{{submitted}}</strong></p>
         <p class="search-unavailable" role="status">Published content search is not connected yet. Site destinations are shown separately below.</p>
-        <section v-if="navigationMatches.length" aria-labelledby="navigation-matches"><h3 id="navigation-matches">Matching site destinations</h3><ul class="sk-stack"><li v-for="item in navigationMatches" :key="item.path"><NuxtLink :to="item.path">{{item.label}}</NuxtLink><p>{{item.description}}</p></li></ul></section>
+        <section v-if="navigationMatches.length" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Matching site destinations</h2><ul class="sk-stack"><li v-for="item in navigationMatches" :key="item.path"><NuxtLink :to="item.path">{{item.label}}</NuxtLink><p>{{item.description}}</p></li></ul></section>
         <NuxtLink to="/learn">Browse Learn</NuxtLink>
       </div>
     </SkSection>

@@ -1,0 +1,76 @@
+// D004 public discovery and URL contracts. The later persistence adapter owns
+// authoritative record retrieval. This module never exposes protected bodies.
+import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes, type SearchType, type SectionKey } from './navigation.ts'
+
+export type PublicRecord = {
+  type: SearchType; publicId: string; slug: string; title: string; summary: string
+  classification: readonly string[]
+  publication: 'draft' | 'published' | 'archived'
+  visibility: 'reviewed' | 'development'
+  access: 'open' | 'authenticated'
+  coursePublicId?: string
+}
+export type SearchRequest = { q: string; type: SearchType | ''; scope: SectionKey | ''; page: number }
+const sectionByType: Record<SearchType, SectionKey> = {
+  course:'learn', lesson:'learn', article:'articles', career:'careers',
+  project:'projects', webinar:'webinars', resource:'resources'
+}
+const isType = (v: unknown): v is SearchType => typeof v === 'string' && (searchTypes as readonly string[]).includes(v)
+const isSection = (v: unknown): v is SectionKey => typeof v === 'string' && Object.values(sectionByType).includes(v as SectionKey)
+export const PAGE_SIZE = 20
+export function normalizeSearch(input: Record<string, unknown>, scope: SectionKey | '' = ''): SearchRequest {
+  if (scope && !isSection(scope)) throw Error('Invalid scope')
+  const type = isType(input.type) && (!scope || sectionByType[input.type]===scope) ? input.type : ''
+  const page = typeof input.page==='string' && /^[1-9][0-9]{0,3}$/.test(input.page) ? Math.min(Number(input.page),100) : 1
+  return { q:boundedQuery(input.q), type, scope, page }
+}
+export function discoverable(r: PublicRecord): boolean {
+  return r.publication==='published' && r.visibility==='reviewed' && isType(r.type) &&
+    isPublicId(r.publicId) && isSlug(r.slug) && typeof r.title==='string' && r.title.trim().length>0
+}
+export type PublicResult = { type: SearchType; title: string; summary: string; url: string }
+function parentOf(r: PublicRecord, records: readonly PublicRecord[]) {
+  const id=r.coursePublicId
+  if (!isPublicId(id)) return undefined
+  return records.find(p=>p.type==='course' && p.publicId.toLowerCase()===id.toLowerCase() && discoverable(p))
+}
+export function publicResult(r: PublicRecord, records: readonly PublicRecord[]): PublicResult | null {
+  if (!discoverable(r)) return null
+  let url:string
+  if (r.type==='lesson') {
+    const parent=parentOf(r,records)
+    if(!parent) return null
+    url=lessonPath(parent.publicId,parent.slug,r.publicId,r.slug)
+  } else url=contentPath(sectionByType[r.type],r.publicId,r.slug)
+  return {type:r.type,title:r.title.slice(0,240),summary:r.summary.slice(0,320),url}
+}
+export function searchRecords(records: readonly PublicRecord[], req: SearchRequest) {
+  const q=req.q.toLowerCase()
+  const matching=records.filter(r=>discoverable(r) && (!req.scope||sectionByType[r.type]===req.scope) &&
+    (!req.type||r.type===req.type) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
+  const results=matching.map(r=>publicResult(r,records)).filter((r):r is PublicResult=>r!==null)
+  results.sort((a,b)=>Number(b.title.toLowerCase().includes(q))-Number(a.title.toLowerCase().includes(q))||a.title.localeCompare(b.title)||a.url.localeCompare(b.url))
+  const start=(req.page-1)*PAGE_SIZE
+  return {items:results.slice(start,start+PAGE_SIZE),total:results.length,page:req.page,pageSize:PAGE_SIZE}
+}
+export type DetailRequest = { section: SectionKey; publicId: string; slug: string; coursePublicId?: string; courseSlug?: string }
+export function resolveDetail(records: readonly PublicRecord[], req: DetailRequest, authenticated=false) {
+  const missing={status:'not-found' as const}
+  if(!isSection(req.section)||!isPublicId(req.publicId)||!isSlug(req.slug))return missing
+  const nested=req.coursePublicId!==undefined||req.courseSlug!==undefined
+  if(nested&&(req.section!=='learn'||!isPublicId(req.coursePublicId)||!isSlug(req.courseSlug)))return missing
+  const r=records.find(item=>discoverable(item)&&sectionByType[item.type]===req.section&&
+    item.publicId.toLowerCase()===req.publicId.toLowerCase()&&(nested?item.type==='lesson':item.type!=='lesson'))
+  if(!r)return missing
+  const result=publicResult(r,records)
+  if(!result)return missing
+  const parent=r.type==='lesson'?parentOf(r,records):undefined
+  if(nested&&(!parent||parent.publicId.toLowerCase()!==req.coursePublicId!.toLowerCase()))return missing
+  const protectedContent=r.access==='authenticated'||parent?.access==='authenticated'
+  const requested=nested?'/learn/'+req.coursePublicId+'/'+req.courseSlug+'/lessons/'+req.publicId+'/'+req.slug:'/'+req.section+'/'+req.publicId+'/'+req.slug
+  if(protectedContent&&!authenticated)return {status:'sign-in' as const,returnTo:result.url}
+  if(requested!==result.url)return {status:'redirect' as const,location:result.url}
+  const sectionLabel=({learn:'Learn',articles:'Articles',careers:'Careers',projects:'Projects',webinars:'Webinars',resources:'Resources'} as const)[req.section]
+  const breadcrumbs=[{label:'Home',to:'/'},{label:sectionLabel,to:'/'+req.section},...(parent?[{label:parent.title,to:contentPath('learn',parent.publicId,parent.slug)}]:[]),{label:result.title}]
+  return {status:'found' as const,metadata:result,breadcrumbs}
+}

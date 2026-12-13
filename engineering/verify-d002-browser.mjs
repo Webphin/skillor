@@ -89,6 +89,17 @@ try{
  await eventually(()=>evaluate("!document.querySelector('#mobile-navigation')&&document.activeElement.classList.contains('menu-toggle')"),'Mobile menu focus restoration failed');
  for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/guidance','/about','/contact','/privacy','/terms','/search']){const res=await fetch(origin+path);assert.equal(res.status,200,path);const html=await res.text();assert.ok(html.includes('app-header')&&html.includes('app-footer'),path+' shared shell');}
  for(const path of ['/not-a-page','/topics/finance','/articles/42/title','/articles/550e8400-e29b-41d4-a716-446655440000/title','/learn/550e8400-e29b-41d4-a716-446655440000/finance/lessons/7c499a13-705d-40ca-8a55-965b1c2350aa/lesson']){const res=await fetch(origin+path);assert.equal(res.status,404,path);}
+ // Every actual static route gets the same cumulative shell and responsive checks.
+ for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/search','/about','/guidance','/contact','/privacy','/terms']){
+  await send('Page.navigate',{url:origin+path});
+  await eventually(()=>evaluate("location.pathname==="+JSON.stringify(path)+" && document.readyState==='complete' && !!document.querySelector('main h1')"),'Route did not render '+path);
+  for(const width of [320,768,1024,1280]){
+   await viewport(width);await eventually(()=>evaluate('innerWidth==='+width),'Viewport not applied');
+   const facts=await evaluate("({scroll:document.documentElement.scrollWidth,main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,header:document.querySelectorAll('.app-header').length,footer:document.querySelectorAll('.app-footer').length})");
+   assert.ok(facts.scroll<=width+1,path+' overflow at '+width);assert.deepEqual([facts.main,facts.h1,facts.header,facts.footer],[1,1,1,1],path+' landmarks');
+  }
+ }
+ console.log('D004_STATIC_ROUTE_REFLOW',48);
  console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
  assert.deepEqual(errors,[],'Browser runtime exceptions');
  console.log('CUMULATIVE_BROWSER_ACCEPTANCE',JSON.stringify({facts,d003Widths,d003Zoom,motion,fontRequests,remoteRequests}));

@@ -54,7 +54,7 @@ function openDiscussion(event: MouseEvent) {
             <SkCard class="reading-card">
               <article class="sk-editorial">
                 <p class="sk-secondary">Illustrative business case</p>
-                <h2>What makes a business decision good?</h2>
+                <h3>What makes a business decision good?</h3>
                 <p>A useful decision begins with a clear understanding of the problem. Before selecting a course of action, examine the information available and consider the people affected by the outcome.</p>
                 <p><em>Good reasoning is not simply finding an answer.</em> It is understanding why an answer makes sense, what assumptions support it and what could change it.</p>
                 <p>Compare the figures in the example, then consider how the interpretation might change if costs increased.</p>
@@ -128,7 +128,7 @@ function openDiscussion(event: MouseEvent) {
 .selection-summary { margin-block:var(--sk-space-4) 0; color:var(--sk-text-muted); }
 .reading-layout,.practice-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--sk-space-6); }
 .reading-card > .sk-button { margin-block-start:var(--sk-space-4); }
-.reading-card .sk-editorial h2 { margin-block-start:0; color:var(--sk-heading); }
+.reading-card .sk-editorial h3 { margin-block-start:0; color:var(--sk-heading); }
 .sk-editorial .sk-secondary { font-family:var(--sk-font-ui); }
 .sk-table-scroll { border:1px solid var(--sk-border); border-radius:var(--sk-radius-control); }
 .sk-table-scroll table { min-inline-size:19rem; }
