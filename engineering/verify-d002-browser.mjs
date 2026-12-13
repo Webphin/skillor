@@ -99,6 +99,10 @@ try{
    assert.ok(facts.scroll<=width+1,path+' overflow at '+width);assert.deepEqual([facts.main,facts.h1,facts.header,facts.footer],[1,1,1,1],path+' landmarks');
   }
  }
+ const discovery=await fetch(origin+'/api/v1/discovery?q=finance&scope=articles');assert.equal(discovery.status,200);assert.equal((await discovery.json()).status,'unavailable');assert.equal(discovery.headers.get('cache-control'),'no-store');
+ assert.equal((await fetch(origin+'/api/v1/discovery?scope=topics')).status,400);
+ assert.equal((await fetch(origin+'/api/v1/discovery',{method:'POST'})).status,503);
+ assert.equal((await fetch(origin+'/api/private')).status,503);
  console.log('D004_STATIC_ROUTE_REFLOW',48);
  console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
  assert.deepEqual(errors,[],'Browser runtime exceptions');

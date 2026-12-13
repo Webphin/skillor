@@ -6,6 +6,8 @@ const route = useRoute()
 const data = computed(() => sections.find(item => item.key === props.section)!)
 const query = ref(normalizeSearch(route.query,props.section).q)
 watch(() => route.query.q, () => { query.value = normalizeSearch(route.query,props.section).q })
+const request = computed(() => ({...normalizeSearch(route.query,props.section),scope:props.section}))
+const { data:results, status, error, refresh } = await useFetch('/api/v1/discovery',{query:request})
 useHead(() => ({ title: data.value.title + ' | Skillor' }))
 async function search() { await navigateTo({path:data.value.path,query:boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}}) }
 async function reset() { query.value=''; await navigateTo(data.value.path) }
@@ -18,9 +20,15 @@ async function reset() { query.value=''; await navigateTo(data.value.path) }
         <div class="query-controls"><input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search ' + data.label.toLowerCase()"/><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>
       </form>
       <SkCard class="catalogue-status">
-        <h2>Content not connected yet</h2>
+        <h2 v-if="status==='pending'">Loading content</h2>
+        <h2 v-else-if="error">Unable to load content</h2>
+        <h2 v-else-if="results?.status==='ready'">Search results</h2>
+        <h2 v-else>Content not connected yet</h2>
         <p v-if="route.query.q">Search within {{data.label}}: <strong>{{boundedQuery(route.query.q)}}</strong></p>
-        <p>Published {{data.label.toLowerCase()}} content will appear here when its content service is connected. No sample records are represented as published content.</p>
+        <p v-if="status==='pending'" role="status">Loading published content…</p>
+        <template v-else-if="error"><p role="alert">Please try again.</p><SkButton @click="refresh()">Retry</SkButton></template>
+        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><ul v-else><li v-for="item in results.items" :key="item.url"><NuxtLink :to="item.url">{{item.title}}</NuxtLink><p>{{item.summary}}</p></li></ul></template>
+        <p v-else>Published {{data.label.toLowerCase()}} content will appear here when its content service is connected. No sample records are represented as published content.</p>
         <NuxtLink v-if="section==='learn'" class="sk-button sk-button--secondary" to="/resources">Explore resources</NuxtLink>
         <NuxtLink v-if="route.query.q" :to="{path:'/search',query:{q:boundedQuery(route.query.q)}}">Search everywhere</NuxtLink>
       </SkCard>

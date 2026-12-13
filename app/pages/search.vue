@@ -7,6 +7,8 @@ const validType = (value: unknown) => normalizeSearch({type:value}).type
 const type = ref<string>(validType(route.query.type))
 watch(() => route.fullPath, () => {query.value=boundedQuery(route.query.q);type.value=validType(route.query.type)})
 const submitted = computed(() => normalizeSearch(route.query).q)
+const request = computed(() => normalizeSearch(route.query))
+const {data:results,status,error,refresh} = await useFetch('/api/v1/discovery',{query:request})
 const navigationMatches = computed(() => {
   const q = submitted.value.toLowerCase()
   if (!q || validType(route.query.type)) return []
@@ -29,7 +31,10 @@ useHead({title:'Search | Skillor'})
       </form>
       <div class="search-results" aria-live="polite">
         <p v-if="submitted">Search: <strong>{{submitted}}</strong></p>
-        <p class="search-unavailable" role="status">Published content search is not connected yet. Site destinations are shown separately below.</p>
+        <p v-if="status==='pending'" role="status">Searching published content…</p>
+        <template v-else-if="error"><p role="alert">Search is temporarily unavailable.</p><SkButton @click="refresh()">Retry</SkButton></template>
+        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><ul v-else><li v-for="item in results.items" :key="item.url"><NuxtLink :to="item.url">{{item.title}}</NuxtLink><p>{{item.summary}}</p></li></ul></template>
+        <p v-else class="search-unavailable" role="status">Published content search is not connected yet. Site destinations are shown separately below.</p>
         <section v-if="navigationMatches.length" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Matching site destinations</h2><ul class="sk-stack"><li v-for="item in navigationMatches" :key="item.path"><NuxtLink :to="item.path">{{item.label}}</NuxtLink><p>{{item.description}}</p></li></ul></section>
         <NuxtLink to="/learn">Browse Learn</NuxtLink>
       </div>

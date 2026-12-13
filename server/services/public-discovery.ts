@@ -1,8 +1,8 @@
 // Public discovery service boundary. The approved D005/D012 implementation
 // supplies the authoritative published-record repository. Until then this
 // explicitly reports unavailable, never a misleading successful empty result.
-import { normalizeSearch, resolveDetail, searchRecords, type DetailRequest, type PublicRecord, type SearchRequest } from '../../shared/site/discovery'
-import type { SectionKey } from '../../shared/site/navigation'
+import { normalizeSearch, resolveDetail, searchRecords, type DetailRequest, type PublicRecord, type SearchRequest } from '../../shared/site/discovery.ts'
+import type { SectionKey } from '../../shared/site/navigation.ts'
 export interface PublicDiscoveryRepository {
   // Return metadata only, scoped and publication-filtered at the source.
   // Never return protected bodies, user data, or media locations.

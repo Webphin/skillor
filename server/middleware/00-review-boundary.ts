@@ -3,10 +3,10 @@ export default defineEventHandler((event) => {
   const path = getRequestURL(event).pathname;
   setResponseHeader(event, "Cache-Control", "no-store");
   setResponseHeader(event, "X-Robots-Tag", "noindex, nofollow");
-  // Deliberately fail closed. Add explicit published-only read API paths only after
-  // their contracts and isolated data source have been independently verified.
+  // Exact read-only discovery paths use the disconnected public metadata adapter.
+  // Authentication and every other API remain fail-closed.
   const blocked = path === "/auth" || path.startsWith("/auth/") ||
-    (path.startsWith("/api/") && path !== "/api/v1/health") ||
+    (path.startsWith("/api/") && !["/api/v1/health","/api/v1/discovery","/api/v1/discovery-detail"].includes(path)) ||
     !["GET", "HEAD"].includes(getMethod(event));
   if (blocked) {
     throw createError({
