@@ -3,7 +3,7 @@ const props=defineProps<{error:{statusCode?:number;statusMessage?:string}}>()
 const notFound=computed(()=>props.error.statusCode===404)
 </script>
 <template>
-  <NuxtLayout><SkContainer width="focused"><SkSection heading-id="error-title" :title="notFound?'Page not found':'Something went wrong'">
+  <NuxtLayout><SkContainer width="focused"><SkSection heading-level="h1" heading-id="error-title" :title="notFound?'Page not found':'Something went wrong'">
     <p>{{notFound?'This page or published record is not available.':'The request could not be completed.'}}</p>
     <SkButton @click="clearError({redirect:'/'})">Return home</SkButton>
   </SkSection></SkContainer></NuxtLayout>

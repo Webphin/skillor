@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { primary, sections, boundedQuery } from '~~/shared/site/navigation'
+import { primary, boundedQuery } from '~~/shared/site/navigation'
 const route = useRoute()
 const config = useRuntimeConfig()
 const menuOpen = ref(false)
@@ -30,7 +30,7 @@ async function submitSearch() {
   closePanels()
   await navigateTo({ path:'/search', query:{q} })
 }
-watch(() => route.fullPath, () => closePanels())
+watch(() => route.fullPath, () => { closePanels(); searchNotice.value=false })
 </script>
 <template>
   <header class="app-header" @keydown.esc.stop="closePanels(true)">

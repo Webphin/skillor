@@ -11,7 +11,7 @@ async function reset() { query.value=''; await navigateTo(data.value.path) }
 </script>
 <template>
   <SkContainer>
-    <SkSection heading-id="directory-title" :title="data.title" :description="data.description">
+    <SkSection heading-level="h1" heading-id="directory-title" :title="data.title" :description="data.description">
       <form class="directory-search sk-field" role="search" @submit.prevent="search">
         <label for="section-query">Search {{ data.label }}</label>
         <div class="query-controls"><input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search ' + data.label.toLowerCase()"/><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>

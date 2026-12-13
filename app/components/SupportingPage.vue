@@ -6,7 +6,7 @@ useHead(() => ({title:data.value.label+' | Skillor'}))
 </script>
 <template>
   <SkContainer width="focused">
-    <SkSection heading-id="support-title" :title="data.label" :description="data.description">
+    <SkSection heading-level="h1" heading-id="support-title" :title="data.label" :description="data.description">
       <SkCard>
         <template v-if="page==='about'"><h3>Our purpose</h3><p>Skillor helps learners explore business knowledge, develop practical skills and understand professional opportunities through independent learning.</p><NuxtLink to="/learn" class="sk-button">Explore learning</NuxtLink></template>
         <template v-else-if="page==='guidance'"><p>Guidance is optional and separate from educational registration. The guidance service will be connected in its approved implementation stage.</p><NuxtLink to="/contact">Contact information</NuxtLink></template>
