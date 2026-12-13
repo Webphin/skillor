@@ -84,7 +84,7 @@ try{
  await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Global search route failed');
  await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Mobile viewport restored');
  await evaluate("document.querySelector('.menu-toggle').click()");
- await eventually(()=>evaluate("!!document.querySelector('#mobile-navigation a[href=\"/articles\"]')"),'Mobile menu failed');
+ await eventually(()=>evaluate("!!document.querySelector('#mobile-navigation a[href=\"/articles\"]') && !!document.activeElement.closest('#mobile-navigation')"),'Mobile menu failed or focus not placed');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await eventually(()=>evaluate("!document.querySelector('#mobile-navigation')&&document.activeElement.classList.contains('menu-toggle')"),'Mobile menu focus restoration failed');
  for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/guidance','/about','/contact','/privacy','/terms','/search']){const res=await fetch(origin+path);assert.equal(res.status,200,path);const html=await res.text();assert.ok(html.includes('app-header')&&html.includes('app-footer'),path+' shared shell');}

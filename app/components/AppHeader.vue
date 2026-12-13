@@ -17,8 +17,16 @@ function closePanels(restore = false) {
   searchOpen.value = false; menuOpen.value = false; learnOpen.value = false
   if (restore) nextTick(() => target?.focus())
 }
-function toggleMenu() { const next = !menuOpen.value; closePanels(); menuOpen.value = next }
-function toggleLearn() { const next = !learnOpen.value; closePanels(); learnOpen.value = next }
+function toggleMenu() {
+  const next = !menuOpen.value
+  closePanels(); menuOpen.value = next
+  nextTick(() => { if (next) document.querySelector<HTMLElement>('#mobile-navigation a')?.focus(); else menuButton.value?.focus() })
+}
+function toggleLearn() {
+  const next = !learnOpen.value
+  closePanels(); learnOpen.value = next
+  nextTick(() => { if (next) document.querySelector<HTMLElement>('#learn-panel a')?.focus(); else learnButton.value?.focus() })
+}
 async function toggleSearch() {
   const next = !searchOpen.value
   closePanels(); searchOpen.value = next
