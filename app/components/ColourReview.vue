@@ -23,7 +23,7 @@ const selected = ref(false)
       <p class="eyebrow">Approved visual direction</p>
       <h1>Balanced, professional colour.</h1>
       <p>Neutral surfaces, navy typography, royal blue interactions and restrained complementary accents. This is a review specimen, not the final homepage.</p>
-      <div class="controls"><button class="primary" type="button" @click="selected = !selected">{{ selected ? 'Selected' : 'Primary action' }}</button><a class="secondary" href="#accents">Explore accents</a></div>
+      <div class="controls"><button class="primary" type="button" :aria-pressed="selected" @click="selected = !selected">{{ selected ? 'Selected' : 'Primary action' }}</button><a class="secondary" href="#accents">Explore accents</a></div>
     </section>
     <section aria-labelledby="brand"><h2 id="brand">Brand colours</h2><p class="muted">Cyan and bright blue are decorative, not normal-size text.</p>
       <div class="swatches"><article v-for="item in brand" :key="item.key"><div class="swatch" :style="{background:'var(--palette-'+item.key+')'}"></div><strong>{{item.name}}</strong><small>{{item.hex}}</small></article></div>
@@ -33,11 +33,11 @@ const selected = ref(false)
     </section>
     <section aria-labelledby="functional"><h2 id="functional">Functional colour states</h2><div class="status-grid"><div v-for="item in states" :key="item.key" class="status" :style="{color:'var(--sk-'+item.key+')',background:'var(--sk-'+item.key+'-bg)'}"><strong>{{item.name}}</strong><span>{{item.message}}</span></div></div></section>
     <section aria-labelledby="interaction"><h2 id="interaction">Interaction and contrast</h2><div class="sample-controls"><label for="d001-value">Input example</label><input id="d001-value" v-model="value" placeholder="Type here"><div class="controls"><button class="primary" type="button" @click="selected = !selected" :aria-pressed="selected">{{selected ? 'Deselect' : 'Select'}}</button><button type="button" disabled>Disabled action</button><a href="#brand">Inline reading link</a></div><p :class="['selection',selected?'chosen':'']">{{selected?'Selected state':'Neutral state'}}</p></div></section>
-    <footer>Skillor · D001 review specimen. Typography, spacing, logo assets, navigation and homepage layout receive separate reviews.</footer>
+    <footer>Skillor · D001 review specimen. Colour and typography foundations are integrated. Spacing, logo assets, navigation and homepage layout receive separate reviews.</footer>
   </main>
 </template>
 <style scoped>
-.d001-review{font:16px/1.55 system-ui,sans-serif;max-width:72rem;margin:auto;padding:1.25rem;box-sizing:border-box}
+.d001-review{font-family:var(--sk-font-ui);font-size:var(--sk-type-body);line-height:1.55;max-width:72rem;margin:auto;padding:1.25rem;box-sizing:border-box}
 .review-header{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.5rem 0 1.5rem;color:var(--sk-heading);font-weight:700;flex-wrap:wrap}
 .hero{background:var(--sk-surface-warm);padding:clamp(1.5rem,5vw,4rem);border-radius:.75rem}
 .eyebrow{font-weight:700;color:var(--sk-text-muted);font-size:.875rem}
@@ -57,4 +57,11 @@ button:disabled{background:var(--sk-disabled);color:var(--sk-disabled-text);curs
 input{font:inherit;box-sizing:border-box;max-width:100%;padding:.6rem;border:1px solid var(--sk-control-border);border-radius:.3rem;color:var(--sk-text);background:var(--sk-canvas)}
 .selection{padding:.8rem;background:var(--sk-surface);border:1px solid var(--sk-border)}.chosen{background:var(--sk-surface-selected);border-color:var(--sk-action)}
 footer{margin-top:3rem;padding:1rem 0;border-top:1px solid var(--sk-border);color:var(--sk-text-muted);font-size:.875rem}
+
+.d001-review,.d001-review *{box-sizing:border-box;overflow-wrap:anywhere}
+.d001-review :where(section,article,div,header,footer,p,h1,h2,span,button,a,input){min-inline-size:0}
+.controls :where(button,a){max-inline-size:100%;white-space:normal;min-height:44px}
+input{width:100%;max-width:24rem;min-height:44px}
+.accent-dot{flex-shrink:0}
+@media(max-width:480px){.hero,.swatches article,.accent-card,.sample-controls{padding:clamp(.75rem,3vw,1.25rem)}}
 </style>

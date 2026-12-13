@@ -34,6 +34,22 @@ try{
  assert.ok(facts.loaded.every(Boolean),'Not all four font faces loaded');assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);assert.equal(facts.icons,6);assert.equal(facts.duotone,6);assert.equal(facts.illustrations,3);assert.ok(facts.controls);assert.ok(facts.width<=facts.viewport+1);
  // Confirm Vue hydrated and the original D001 specimen remains available.
  await eventually(async()=>{await evaluate("document.querySelectorAll('.review-switch button')[0].click()");return evaluate("!!document.querySelector('.d001-review')");},'D001 review switch failed');
+ // Validate the integrated D001 specimen, rather than merely checking that it exists.
+ const d001=await evaluate(`(()=>{const root=document.querySelector('.d001-review');const first=root.querySelector('.primary');const initial=first.getAttribute('aria-pressed');first.click();return {font:getComputedStyle(root).fontFamily,body:getComputedStyle(root).fontSize,initial}})()`);
+ assert.match(d001.font,/Inter/);assert.equal(d001.body,'16px');
+ await eventually(()=>evaluate("document.querySelector('.d001-review .primary').getAttribute('aria-pressed')==='true' && document.querySelector('.d001-review .selection').textContent.trim()==='Selected state'"),'D001 selection state did not update');
+ await evaluate("document.querySelector('.d001-review .primary').click()");
+ await eventually(()=>evaluate("document.querySelector('.d001-review .primary').getAttribute('aria-pressed')==='false'"),'D001 deselection failed');
+ await viewport(360);
+ await eventually(()=>evaluate('innerWidth===360'),'D001 mobile viewport not applied');
+ const d001Zoom=await evaluate(`(()=>{document.documentElement.style.fontSize='200%';const s=document.createElement('style');s.id='d001-user-spacing';s.textContent='.d001-review *{letter-spacing:.12em!important;word-spacing:.16em!important}.d001-review p{line-height:1.5!important;margin-bottom:2em!important}';document.head.append(s);return {width:document.documentElement.scrollWidth,viewport:innerWidth}})()`);
+ assert.ok(d001Zoom.width<=d001Zoom.viewport+1,'D001 text resizing overflow: '+JSON.stringify(d001Zoom));
+ await evaluate("document.documentElement.style.fontSize='';document.querySelector('#d001-user-spacing').remove()");
+ await viewport(1280);
+ // Isolated server boundary must reject protected and mutation requests.
+ for(const [path,method,status] of [['/api/v1/health','GET',200],['/api/v1/health','HEAD',200],['/auth/login','GET',503],['/api/private','GET',503],['/','POST',503]]){
+   const res=await fetch(origin+path,{method,redirect:'manual'});assert.equal(res.status,status,method+' '+path);assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');
+ }
  await evaluate("document.querySelectorAll('.review-switch button')[1].click()");
  await eventually(()=>evaluate("!!document.querySelector('.specimen')"),'D002 review switch failed');
  await viewport(360);
@@ -46,5 +62,5 @@ try{
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
  assert.deepEqual(errors,[],'Browser runtime exceptions');
- console.log('D002_BROWSER_ACCEPTANCE',JSON.stringify({facts,zoom,fontRequests,remoteRequests}));
+ console.log('D002_BROWSER_ACCEPTANCE',JSON.stringify({facts,d001,d001Zoom,zoom,fontRequests,remoteRequests}));
 } catch(e){console.error(serverLines.join('').slice(-5000));throw e;}finally{for(const p of pending.values())clearTimeout(p.timer);socket?.close();browser?.kill();server?.kill();if(profile){await delay(400);try{rmSync(profile,{recursive:true,force:true});}catch{}}}

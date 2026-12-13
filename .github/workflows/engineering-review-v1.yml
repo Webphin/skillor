@@ -43,6 +43,12 @@ jobs:
         run: npm ci
       - name: Generate isolated client
         run: npx --no-install prisma generate
+      - name: Typecheck standard application
+        run: npm run typecheck
+      - name: Typecheck isolated review
+        env:
+          SKILLOR_REVIEW_PUBLIC_ONLY: "1"
+        run: npm run typecheck
       - name: Test native review lifecycle policy
         run: |
           node --test engineering/review/test/*.test.mjs

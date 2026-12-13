@@ -1,11 +1,17 @@
+import process from 'node:process';
 // https://nuxt.com/docs/api/configuration/nuxt-config
 const reviewPublicOnly = process.env.SKILLOR_REVIEW_PUBLIC_ONLY === "1";
 
 export default defineNuxtConfig({
-  css: ["~/assets/css/colors.css", "~/assets/scss/main.scss"],
+  css: ["~/assets/scss/main.scss"],
   // A deliberately separate preview build: no synthetic Auth0 tenant, credentials or session.
   modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : ["@auth0/auth0-nuxt"])],
-  ...(reviewPublicOnly ? { ignore: ["**/server/middleware/user-sync.ts", "**/server/plugins/user-sync-worker.ts"] } : {}),
+  ...(reviewPublicOnly ? {
+    ignore: ["**/server/middleware/user-sync.ts", "**/server/plugins/user-sync-worker.ts"],
+    // The production-only handlers are separately checked in the standard build.
+    // Match the review runtime boundary, where the Auth0 module is intentionally absent.
+    typescript: { serverTsConfig: { exclude: ["../server/middleware/user-sync.ts", "../server/plugins/user-sync-worker.ts"] } },
+  } : {}),
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
   routeRules: {
