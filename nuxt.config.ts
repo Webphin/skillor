@@ -20,11 +20,4 @@ export default defineNuxtConfig({
       appBaseUrl: process.env.NUXT_AUTH0_APP_BASE_URL,
     },
   },
-  app: {
-    head: {
-      link: [
-        { rel: 'icon', type: 'image/x-icon', href: 'https://assets.collegefaqs.com/favicon.ico' },
-      ],
-    },
-  },
 });
