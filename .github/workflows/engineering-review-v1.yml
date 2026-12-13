@@ -3,10 +3,12 @@ on:
   pull_request:
     branches: [development]
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [development]
 permissions:
   contents: read
 concurrency:
-  group: skillor-review-${{ github.event.pull_request.number }}
+  group: skillor-review-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   baseline:
@@ -21,6 +23,7 @@ jobs:
           fetch-depth: 2
       - name: Verify immutable head and base
         env:
+          EVENT_NAME: ${{ github.event_name }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
           EXPECTED_MERGE: ${{ github.sha }}
@@ -29,6 +32,11 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_MERGE"
           ACTUAL_BASE=$(git ls-remote origin refs/heads/development | cut -f1)
           test -n "$ACTUAL_BASE"
+          if [ "$EVENT_NAME" = push ]; then
+            test "$(git rev-parse HEAD)" = "$ACTUAL_BASE"
+            printf 'Integrated development=%s\n' "$ACTUAL_BASE" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           test "$(git rev-parse HEAD^1)" = "$ACTUAL_BASE"
           if [ "$EXPECTED_BASE" != "$ACTUAL_BASE" ]; then
             printf 'Event base %s differs from verified live base %s\n' "$EXPECTED_BASE" "$ACTUAL_BASE" >> "$GITHUB_STEP_SUMMARY"
@@ -69,5 +77,61 @@ jobs:
       - name: Record baseline result
         run: |
           set -eu
-          test "$(git ls-remote origin refs/heads/development | cut -f1)" = "$(git rev-parse HEAD^1)"
+          if [ "${{ github.event_name }}" = push ]; then
+            test "$(git ls-remote origin refs/heads/development | cut -f1)" = "$(git rev-parse HEAD)"
+          else
+            test "$(git ls-remote origin refs/heads/development | cut -f1)" = "$(git rev-parse HEAD^1)"
+          fi
           printf '\nBuild passed against the verified live base. Native Codespaces runtime acceptance and independent review remain separate gates.\n' >> "$GITHUB_STEP_SUMMARY"
+
+  retire-approved-branches:
+    name: One-time stale PR branch retirement
+    needs: baseline
+    if: github.event_name == 'push' && github.repository == 'codewptech/skillor' && github.actor == 'codewptech' && github.event.before == '9068f03d4ed218281ad17c5bc288fa4a6fb59008'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    timeout-minutes: 5
+    steps:
+      - name: Archive superseded draft and retire only verified stale branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          repo=codewptech/skillor
+          dev=$(gh api "repos/$repo/git/ref/heads/development" --jq .object.sha)
+          test "$dev" = "$GITHUB_SHA"
+          old=5a0143594427a4c99ba350770ece904c802394b8
+          tag=archive/skillor-pr-41-5a014359
+          test "$(gh api "repos/$repo/pulls/41" --jq '.state+":"+(.merged|tostring)+":"+ .head.sha')" = "closed:false:$old"
+          # Preserve the exact unmerged historical commit before deleting any branch.
+          if ! gh api "repos/$repo/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api "repos/$repo/git/refs" -X POST -f ref="refs/tags/$tag" -f sha="$old" >/dev/null
+          fi
+          test "$(gh api "repos/$repo/git/ref/tags/$tag" --jq .object.sha)" = "$old"
+          retire() {
+            local n="$1" branch="$2" expected="$3" actual open
+            [[ "$branch" != main && "$branch" != development ]]
+            actual=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha)
+            test "$actual" = "$expected"
+            open=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" --jq ".[] | select((.head.repo.full_name == \"$repo\" and .head.ref == \"$branch\") or (.base.repo.full_name == \"$repo\" and .base.ref == \"$branch\")) | .number")
+            test -z "$open"
+            if [ "$n" = 41 ]; then
+              test "$expected" = "$old"
+              test "$(gh api "repos/$repo/git/ref/tags/$tag" --jq .object.sha)" = "$expected"
+            else
+              test "$(gh api "repos/$repo/pulls/$n" --jq '(.merged|tostring)+":"+ .head.sha')" = "true:$expected"
+              test "$(gh api "repos/$repo/compare/$expected...$dev" --jq .merge_base_commit.sha)" = "$expected"
+            fi
+            test "$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha)" = "$expected"
+            gh api "repos/$repo/git/refs/heads/$branch" -X DELETE
+            printf 'Retired %s (%s)\n' "$branch" "$expected" >> "$GITHUB_STEP_SUMMARY"
+          }
+          retire 46 build/d001-colour-system df04c46e7e88a84652101cf2492263f3f03ae3c7
+          retire 47 build/d002-typography-icons 2d565eea401f99b54f03aa55312fd5f83a2edf6d
+          retire 40 engineering/review-v1 d732af55abdeda012a9a07a52e9cc6a75d7cd3b7
+          retire 48 integration/d001-d002-cleanup 1df44a0473f64a4713cb16773e002f550393d221
+          retire 41 build/design-foundation "$old"
+          retire 49 build/d003-layout-components "$(gh api "repos/$repo/pulls/49" --jq .head.sha)"
