@@ -30,11 +30,11 @@ try{
  const viewport=async width=>send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
  await viewport(1280);await send('Page.navigate',{url:origin+'/'});
  await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('.foundation')"),'Current foundation SSR view not loaded');
- const facts=await evaluate(`(async()=>{await document.fonts.ready;const requests=['400 16px Inter','italic 400 16px Inter','400 19px "Source Serif 4"','italic 400 19px "Source Serif 4"'];const loaded=await Promise.all(requests.map(x=>document.fonts.load(x).then(fs=>fs.length>0&&fs.every(f=>f.status==='loaded'))));const root=document.querySelector('.foundation'),button=root.querySelector('.foundation-hero button'),card=root.querySelector('.card-art--finance');return {loaded,body:getComputedStyle(document.body).fontFamily,editorial:getComputedStyle(root.querySelector('.sk-editorial')).fontFamily,hero:getComputedStyle(root.querySelector('.foundation-hero')).backgroundColor,primary:getComputedStyle(button).backgroundColor,accent:getComputedStyle(card).backgroundColor,iconCount:root.querySelectorAll('.card-art svg').length,illustrations:root.querySelectorAll('.education-art').length,buttonHeight:button.getBoundingClientRect().height,mainCount:document.querySelectorAll('main').length,legacyViews:document.querySelectorAll('.review-switch,.d001-review,.specimen').length}})()`);
- assert.ok(facts.loaded.every(Boolean),'Not all four font faces loaded');assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);assert.equal(facts.hero,'rgb(247, 245, 240)');assert.equal(facts.primary,'rgb(0, 84, 223)');assert.equal(facts.accent,'rgb(232, 245, 243)');assert.equal(facts.iconCount,2);assert.equal(facts.illustrations,1);assert.ok(facts.buttonHeight>=52);assert.equal(facts.mainCount,1);assert.equal(facts.legacyViews,0);
- await eventually(async()=>{await evaluate("document.querySelector('.foundation-hero button').click()");return evaluate("document.querySelector('.foundation-hero button').getAttribute('aria-pressed')==='true'");},'Integrated primary action failed');
- await evaluate("document.querySelector('.foundation-hero button').click()");
- await eventually(()=>evaluate("document.querySelector('.foundation-hero button').getAttribute('aria-pressed')==='false'"),'Integrated selection reset failed');
+ const facts=await evaluate(`(async()=>{await document.fonts.ready;const requests=['400 16px Inter','italic 400 16px Inter','400 19px "Source Serif 4"','italic 400 19px "Source Serif 4"'];const loaded=await Promise.all(requests.map(x=>document.fonts.load(x).then(fs=>fs.length>0&&fs.every(f=>f.status==='loaded'))));const root=document.querySelector('.foundation'),action=root.querySelector('.hero .sk-button');return {loaded,body:getComputedStyle(document.body).fontFamily,editorial:getComputedStyle(root.querySelector('.sk-editorial')).fontFamily,hero:getComputedStyle(root.querySelector('.hero-surface')).backgroundColor,primary:getComputedStyle(action).backgroundColor,iconCount:root.querySelectorAll('.topic-title svg').length,illustrations:root.querySelectorAll('.education-art').length,buttonHeight:action.getBoundingClientRect().height,mainCount:document.querySelectorAll('main').length,legacyViews:document.querySelectorAll('.review-switch,.d001-review,.specimen').length}})()`);
+ assert.ok(facts.loaded.every(Boolean));assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);assert.equal(facts.hero,'rgb(247, 245, 240)');assert.equal(facts.primary,'rgb(0, 84, 223)');assert.equal(facts.iconCount,3);assert.equal(facts.illustrations,4);assert.ok(facts.buttonHeight>=52);assert.equal(facts.mainCount,1);assert.equal(facts.legacyViews,0);
+ await eventually(async()=>{await evaluate("document.querySelectorAll('.topic-card button')[1].click()");return evaluate("document.querySelector('.selection-summary').textContent.includes('Marketing') && document.querySelectorAll('.topic-card button')[1].getAttribute('aria-pressed')==='true'");},'Topic selection did not update');
+ await evaluate("document.querySelectorAll('.topic-card button')[0].click()");
+ await eventually(()=>evaluate("document.querySelector('.selection-summary').textContent.includes('Finance')"),'Topic selection reset failed');
  for(const [path,method,status] of [['/api/v1/health','GET',200],['/api/v1/health','HEAD',200],['/auth/login','GET',503],['/api/private','GET',503],['/','POST',503]]){
    const res=await fetch(origin+path,{method,redirect:'manual'});assert.equal(res.status,status,method+' '+path);assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');
  }
@@ -48,18 +48,17 @@ try{
  assert.ok(d003Zoom<=321,'D003 200% reflow '+d003Zoom);
  await evaluate("document.documentElement.style.fontSize='';document.querySelector('#d003-spacing').remove()");
  await evaluate("document.querySelector('.foundation form button').click()");
- await eventually(()=>evaluate("document.querySelector('#foundation-name').getAttribute('aria-invalid')==='true'"),'D003 validation failed');
- await evaluate("document.querySelector('.foundation button.sk-button--secondary[ref]')?.click()"); // actual trigger is located by accessible text
- await evaluate("[...document.querySelectorAll('.foundation button')].find(b=>b.textContent.trim()==='Open dialog').click()");
+ await eventually(()=>evaluate("document.querySelector('#practice-name').getAttribute('aria-invalid')==='true'"),'D003 validation failed');
+ await evaluate("[...document.querySelectorAll('.foundation button')].find(b=>b.textContent.trim()==='Open discussion').click()");
  await eventually(()=>evaluate("document.querySelector('.foundation dialog').open"),'D003 dialog did not open');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
- await eventually(()=>evaluate("!document.querySelector('.foundation dialog').open && document.activeElement.textContent.trim()==='Open dialog'"),'Dialog escape/focus restoration failed');
+ await eventually(()=>evaluate("!document.querySelector('.foundation dialog').open && document.activeElement.textContent.trim()==='Open discussion'"),'Dialog escape/focus restoration failed');
  await evaluate("[...document.querySelectorAll('.foundation button')].find(b=>b.textContent.trim()==='error').click()");
  await eventually(()=>evaluate("!!document.querySelector('.feedback--error')"),'Error state missing');
  await evaluate("document.querySelector('.feedback--error button').click()");
  await eventually(()=>evaluate("!!document.querySelector('.feedback--success')"),'Retry state failed');
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
- const motion=await evaluate("parseFloat(getComputedStyle(document.querySelector('.foundation .sk-button')).transitionDuration)");
+ const motion=await evaluate("parseFloat(getComputedStyle(document.querySelector('.hero .sk-button')).transitionDuration)");
  assert.ok(motion<.01,'Reduced motion not honored');
  console.log('D003_BROWSER_ACCEPTANCE',JSON.stringify({d003Widths,d003Zoom,motion}));
  assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
