@@ -9,7 +9,7 @@ export interface PublicDiscoveryRepository {
   search(request: SearchRequest): Promise<ReturnType<typeof searchRecords>>
   detail(request: DetailRequest): Promise<readonly PublicRecord[]>
 }
-export function createDiscoveryService(repository: PublicDiscoveryRepository | null) {
+export function createDiscoveryService(repository: PublicDiscoveryRepository | null, allowDevelopment=false) {
   return {
     async search(input: Record<string, unknown>, scope: SectionKey | '' = '') {
       const request = normalizeSearch(input, scope)
@@ -22,7 +22,7 @@ export function createDiscoveryService(repository: PublicDiscoveryRepository | n
     },
     async detail(request: DetailRequest, authenticated = false) {
       if (!repository) return { status: 'not-found' as const }
-      return resolveDetail(await repository.detail(request), request, authenticated)
+      return resolveDetail(await repository.detail(request), request, authenticated, allowDevelopment)
     }
   }
 }

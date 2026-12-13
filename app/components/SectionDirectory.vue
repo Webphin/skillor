@@ -3,6 +3,7 @@ import { sections, boundedQuery, type SectionKey } from '~~/shared/site/navigati
 import { normalizeSearch } from '~~/shared/site/discovery'
 const props = defineProps<{ section: SectionKey }>()
 const route = useRoute()
+const config=useRuntimeConfig()
 const data = computed(() => sections.find(item => item.key === props.section)!)
 const query = ref(normalizeSearch(route.query,props.section).q)
 watch(() => route.query.q, () => { query.value = normalizeSearch(route.query,props.section).q })
@@ -19,15 +20,16 @@ async function reset() { query.value=''; await navigateTo(data.value.path) }
         <label for="section-query">Search {{ data.label }}</label>
         <div class="query-controls"><input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search ' + data.label.toLowerCase()"/><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>
       </form>
+      <p v-if="config.public.reviewPublicOnly" class="sk-caption">Development reference content</p>
       <SkCard class="catalogue-status">
         <h2 v-if="status==='pending'">Loading content</h2>
         <h2 v-else-if="error">Unable to load content</h2>
-        <h2 v-else-if="results?.status==='ready'">Search results</h2>
+        <h2 v-else-if="results?.status==='ready'">{{section==='resources'?'Available resources':'Explore '+data.label.toLowerCase()}}</h2>
         <h2 v-else>Content not connected yet</h2>
         <p v-if="route.query.q">Search within {{data.label}}: <strong>{{boundedQuery(route.query.q)}}</strong></p>
         <p v-if="status==='pending'" role="status">Loading published content…</p>
         <template v-else-if="error"><p role="alert">Please try again.</p><SkButton @click="refresh()">Retry</SkButton></template>
-        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><ul v-else><li v-for="item in results.items" :key="item.url"><NuxtLink :to="item.url">{{item.title}}</NuxtLink><p>{{item.summary}}</p></li></ul></template>
+        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><div v-else class="catalogue-grid"><SkCard v-for="item in results.items" :key="item.url"><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':'Explore'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></template>
         <p v-else>Published {{data.label.toLowerCase()}} content will appear here when its content service is connected. No sample records are represented as published content.</p>
         <NuxtLink v-if="section==='learn'" class="sk-button sk-button--secondary" to="/resources">Explore resources</NuxtLink>
         <NuxtLink v-if="route.query.q" :to="{path:'/search',query:{q:boundedQuery(route.query.q)}}">Search everywhere</NuxtLink>
@@ -42,4 +44,5 @@ async function reset() { query.value=''; await navigateTo(data.value.path) }
 .catalogue-status { margin-block-end:var(--sk-space-8); }
 .catalogue-status h2 { margin-block-start:0; }
 .catalogue-status a { margin-inline-end:var(--sk-space-3); }
+.catalogue-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:var(--sk-space-4);margin-block:var(--sk-space-4)}.catalogue-grid h3{margin-block-start:0}.catalogue-grid .sk-card{display:flex;flex-direction:column}.catalogue-grid .sk-button{align-self:flex-start;margin-block-start:auto;margin-inline-end:0}
 </style>

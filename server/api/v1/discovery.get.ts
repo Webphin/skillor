@@ -1,4 +1,4 @@
-import { publicDiscovery } from '../../services/public-discovery'
+import { discoveryFor } from '../../utils/discovery-for'
 import { sections, type SectionKey } from '../../../shared/site/navigation'
 export default defineEventHandler(async event => {
   setResponseHeader(event,'Cache-Control','no-store')
@@ -7,5 +7,5 @@ export default defineEventHandler(async event => {
   if (scope !== undefined && scope !== '' && (typeof scope !== 'string' || !sections.some(s=>s.key===scope))) {
     throw createError({statusCode:400,statusMessage:'Invalid discovery scope'})
   }
-  return publicDiscovery.search(query, (scope || '') as SectionKey | '')
+  return discoveryFor(event).search(query, (scope || '') as SectionKey | '')
 })

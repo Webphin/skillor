@@ -1,4 +1,4 @@
 <template>
   <NuxtRouteAnnouncer />
-  <NuxtLayout><NuxtPage/></NuxtLayout>
+  <NuxtLayout><NuxtPage :page-key="route => route.path"/></NuxtLayout>
 </template>

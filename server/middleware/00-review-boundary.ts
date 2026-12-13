@@ -3,11 +3,12 @@ export default defineEventHandler((event) => {
   const path = getRequestURL(event).pathname;
   setResponseHeader(event, "Cache-Control", "no-store");
   setResponseHeader(event, "X-Robots-Tag", "noindex, nofollow");
-  // Exact read-only discovery paths use the disconnected public metadata adapter.
-  // Authentication and every other API remain fail-closed.
+  // Review-only session and reference content, never real Auth0 or protected production services.
+  const method=getMethod(event)
+  const allowedRead=["/api/v1/health","/api/v1/discovery","/api/v1/discovery-detail","/api/v1/review-session","/api/v1/review-download"]
+  const allowedWrite=["/api/v1/review-sign-in","/api/v1/review-sign-out"]
   const blocked = path === "/auth" || path.startsWith("/auth/") ||
-    (path.startsWith("/api/") && !["/api/v1/health","/api/v1/discovery","/api/v1/discovery-detail"].includes(path)) ||
-    !["GET", "HEAD"].includes(getMethod(event));
+    (["GET","HEAD"].includes(method)?path.startsWith("/api/")&&!allowedRead.includes(path):method!=="POST"||!allowedWrite.includes(path));
   if (blocked) {
     throw createError({
       statusCode: 503,

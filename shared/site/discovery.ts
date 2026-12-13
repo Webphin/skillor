@@ -24,47 +24,47 @@ export function normalizeSearch(input: Record<string, unknown>, scope: SectionKe
   const page = typeof input.page==='string' && /^[1-9][0-9]{0,3}$/.test(input.page) ? Math.min(Number(input.page),100) : 1
   return { q:boundedQuery(input.q), type, scope, page }
 }
-export function discoverable(r: PublicRecord): boolean {
-  return r.publication==='published' && r.visibility==='reviewed' && isType(r.type) &&
+export function discoverable(r: PublicRecord, allowDevelopment=false): boolean {
+  return r.publication==='published' && (r.visibility==='reviewed'||allowDevelopment&&r.visibility==='development') && isType(r.type) &&
     isPublicId(r.publicId) && isSlug(r.slug) && typeof r.title==='string' && r.title.trim().length>0
 }
 export type PublicResult = { type: SearchType; title: string; summary: string; url: string }
-function parentOf(r: PublicRecord, records: readonly PublicRecord[]) {
+function parentOf(r: PublicRecord, records: readonly PublicRecord[], allowDevelopment=false) {
   const id=r.coursePublicId
   if (!isPublicId(id)) return undefined
-  return records.find(p=>p.type==='course' && p.publicId.toLowerCase()===id.toLowerCase() && discoverable(p))
+  return records.find(p=>p.type==='course' && p.publicId.toLowerCase()===id.toLowerCase() && discoverable(p,allowDevelopment))
 }
-export function publicResult(r: PublicRecord, records: readonly PublicRecord[]): PublicResult | null {
-  if (!discoverable(r)) return null
+export function publicResult(r: PublicRecord, records: readonly PublicRecord[], allowDevelopment=false): PublicResult | null {
+  if (!discoverable(r,allowDevelopment)) return null
   let url:string
   if (r.type==='lesson') {
-    const parent=parentOf(r,records)
+    const parent=parentOf(r,records,allowDevelopment)
     if(!parent) return null
     url=lessonPath(parent.publicId,parent.slug,r.publicId,r.slug)
   } else url=contentPath(sectionByType[r.type],r.publicId,r.slug)
   return {type:r.type,title:r.title.slice(0,240),summary:r.summary.slice(0,320),url}
 }
-export function searchRecords(records: readonly PublicRecord[], req: SearchRequest) {
+export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment=false) {
   const q=req.q.toLowerCase()
-  const matching=records.filter(r=>discoverable(r) && (!req.scope||sectionByType[r.type]===req.scope) &&
+  const matching=records.filter(r=>discoverable(r,allowDevelopment) && (!req.scope||sectionByType[r.type]===req.scope) &&
     (!req.type||r.type===req.type) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
-  const results=matching.map(r=>publicResult(r,records)).filter((r):r is PublicResult=>r!==null)
+  const results=matching.map(r=>publicResult(r,records,allowDevelopment)).filter((r):r is PublicResult=>r!==null)
   results.sort((a,b)=>Number(b.title.toLowerCase().includes(q))-Number(a.title.toLowerCase().includes(q))||a.title.localeCompare(b.title)||a.url.localeCompare(b.url))
   const start=(req.page-1)*PAGE_SIZE
   return {items:results.slice(start,start+PAGE_SIZE),total:results.length,page:req.page,pageSize:PAGE_SIZE}
 }
 export type DetailRequest = { section: SectionKey; publicId: string; slug: string; coursePublicId?: string; courseSlug?: string }
-export function resolveDetail(records: readonly PublicRecord[], req: DetailRequest, authenticated=false) {
+export function resolveDetail(records: readonly PublicRecord[], req: DetailRequest, authenticated=false, allowDevelopment=false) {
   const missing={status:'not-found' as const}
   if(!isSection(req.section)||!isPublicId(req.publicId)||!isSlug(req.slug))return missing
   const nested=req.coursePublicId!==undefined||req.courseSlug!==undefined
   if(nested&&(req.section!=='learn'||!isPublicId(req.coursePublicId)||!isSlug(req.courseSlug)))return missing
-  const r=records.find(item=>discoverable(item)&&sectionByType[item.type]===req.section&&
+  const r=records.find(item=>discoverable(item,allowDevelopment)&&sectionByType[item.type]===req.section&&
     item.publicId.toLowerCase()===req.publicId.toLowerCase()&&(nested?item.type==='lesson':item.type!=='lesson'))
   if(!r)return missing
-  const result=publicResult(r,records)
+  const result=publicResult(r,records,allowDevelopment)
   if(!result)return missing
-  const parent=r.type==='lesson'?parentOf(r,records):undefined
+  const parent=r.type==='lesson'?parentOf(r,records,allowDevelopment):undefined
   if(nested&&(!parent||parent.publicId.toLowerCase()!==req.coursePublicId!.toLowerCase()))return missing
   const protectedContent=r.access==='authenticated'||parent?.access==='authenticated'
   const requested=nested?'/learn/'+req.coursePublicId+'/'+req.courseSlug+'/lessons/'+req.publicId+'/'+req.slug:'/'+req.section+'/'+req.publicId+'/'+req.slug

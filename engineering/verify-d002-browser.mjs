@@ -73,7 +73,7 @@ try{
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
  // D004 actual navigation and URL semantics, separate from content service acceptance.
  await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'Desktop restored');
- const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav a')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
+ const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav > a,.learn-toggle')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
  assert.deepEqual(nav,['Learn','Articles','Careers','Projects','Webinars']);
  await evaluate("document.querySelector('.learn-toggle').click()");
  await eventually(()=>evaluate("!!document.querySelector('#learn-panel a[href=\"/resources\"]')"),'Learn submenu failed');
@@ -99,10 +99,32 @@ try{
    assert.ok(facts.scroll<=width+1,path+' overflow at '+width);assert.deepEqual([facts.main,facts.h1,facts.header,facts.footer],[1,1,1,1],path+' landmarks');
   }
  }
- const discovery=await fetch(origin+'/api/v1/discovery?q=finance&scope=articles');assert.equal(discovery.status,200);assert.equal((await discovery.json()).status,'unavailable');assert.equal(discovery.headers.get('cache-control'),'no-store');
+ const discovery=await fetch(origin+'/api/v1/discovery?q=finance&scope=articles');assert.equal(discovery.status,200);assert.equal((await discovery.json()).status,'ready');assert.equal(discovery.headers.get('cache-control'),'no-store');
  assert.equal((await fetch(origin+'/api/v1/discovery?scope=topics')).status,400);
  assert.equal((await fetch(origin+'/api/v1/discovery',{method:'POST'})).status,503);
  assert.equal((await fetch(origin+'/api/private')).status,503);
+ // Real protected-resource and session flow, not merely a successful HTTP route.
+ await viewport(1280);await send('Page.navigate',{url:origin+'/resources'});
+ await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]')"),'Resources catalogue missing');
+ await evaluate("document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]').click()");
+ await eventually(()=>evaluate("location.pathname.includes('cash-flow-worksheet') && !![...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download'))"),'Resource detail or guest prompt missing');
+ const resourcePath=await evaluate('location.pathname');
+ const downloadPath='/api/v1/review-download?id=00000009-9d04-4a17-8b01-54d001d00401';
+ assert.equal((await fetch(origin+downloadPath)).status,401);
+ await evaluate("[...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download')).click()");
+ await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Sign in page did not open');
+ await evaluate("document.querySelector('main button').click()");
+ await eventually(()=>evaluate("location.pathname==="+JSON.stringify(resourcePath)+" && !!document.querySelector('main a[href*=\"review-download\"]')"),'Sign-in return or download action failed');
+ const downloaded=await evaluate("(async()=>{const r=await fetch("+JSON.stringify(downloadPath)+");return {status:r.status,text:await r.text(),disposition:r.headers.get('content-disposition')}})()");
+ assert.equal(downloaded.status,200);assert.match(downloaded.text,/Opening cash/);assert.match(downloaded.disposition,/attachment/);
+ await evaluate("document.querySelector('.account-link').click()");
+ await eventually(()=>evaluate("location.pathname==='/' && document.querySelector('.account-link').textContent.trim()==='Sign in'"),'Sign out failed');
+ assert.equal(await evaluate("(async()=> (await fetch("+JSON.stringify(downloadPath)+")).status)()"),401);
+ assert.equal((await fetch(origin+'/api/v1/review-sign-in',{method:'POST'})).status,403);
+ const protectedLesson='/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/00000003-9d04-4a17-8b01-54d001d00401/working-capital-practice';
+ const guest=await fetch(origin+protectedLesson,{redirect:'manual'});assert.ok([301,302,303,307,308].includes(guest.status));assert.match(guest.headers.get('location'),/sign-in/);
+ const detailGuest=await fetch(origin+'/api/v1/discovery-detail?section=learn&publicId=00000003-9d04-4a17-8b01-54d001d00401&slug=working-capital-practice&coursePublicId=00000001-9d04-4a17-8b01-54d001d00401&courseSlug=business-finance').then(r=>r.json());assert.equal(detailGuest.status,'sign-in');assert.ok(!('body' in detailGuest));
+ console.log('D004_FUNCTIONAL_ACCEPTANCE',{resourceDownload:200,guestDownload:401,signInReturn:true,signOut:true,protectedLesson:true});
  console.log('D004_STATIC_ROUTE_REFLOW',48);
  console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
  assert.deepEqual(errors,[],'Browser runtime exceptions');
