@@ -1,6 +1,7 @@
 // SK-ADR-003: one light-only foundation; reference sizes at 16px root.
+@use 'sass:map';
 $breakpoints: (small: 30rem, tablet: 48rem, laptop: 64rem, desktop: 80rem, wide: 96rem);
-@mixin at($name) { @media (min-width: map-get($breakpoints, $name)) { @content; } }
+@mixin at($name) { @media (min-width: map.get($breakpoints, $name)) { @content; } }
 :root {
   --sk-space-1:.25rem; --sk-space-2:.5rem; --sk-space-3:.75rem; --sk-space-4:1rem;
   --sk-space-6:1.5rem; --sk-space-8:2rem; --sk-space-12:3rem; --sk-space-16:4rem; --sk-space-24:6rem;
@@ -16,6 +17,8 @@ $breakpoints: (small: 30rem, tablet: 48rem, laptop: 64rem, desktop: 80rem, wide:
 @media (min-width:64rem) { :root { --sk-gutter:var(--sk-space-8); --sk-header-height:4.5rem; } }
 *,*::before,*::after { box-sizing:border-box; }
 body { min-inline-size:0; }
+:where(h1,h2,h3,h4) { color:var(--sk-heading); }
+:where(button,a,input,select,textarea) { overflow-wrap:anywhere; }
 img,video { max-inline-size:100%; height:auto; }
 .sk-container { width:100%; max-width:var(--sk-container-standard); margin-inline:auto; padding-inline:var(--sk-gutter); min-inline-size:0; }
 .sk-container--full { max-width:none; }
@@ -50,6 +53,6 @@ img,video { max-inline-size:100%; height:auto; }
 .sk-table-scroll :where(th,td) { padding:var(--sk-space-3); border-bottom:1px solid var(--sk-border); }
 .sk-dialog { width:min(calc(100% - 2rem),var(--sk-container-dialog)); max-height:calc(100% - 2rem); overflow:auto; border:1px solid var(--sk-border); border-radius:var(--sk-radius-feature); color:var(--sk-text); background:var(--sk-canvas); padding:var(--sk-space-6); box-shadow:var(--sk-shadow-overlay); }
 .sk-dialog::backdrop { background:rgb(20 44 66 / .45); }
-.sk-skip { position:absolute; inset-inline-start:var(--sk-space-4); top:var(--sk-space-2); transform:translateY(-200%); z-index:10; }
-.sk-skip:focus { transform:none; }
+.sk-skip { position:absolute; inset-inline-start:var(--sk-space-4); top:var(--sk-space-2); clip-path:inset(50%); z-index:10; }
+.sk-skip:focus { clip-path:none; }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }

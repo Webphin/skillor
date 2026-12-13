@@ -1,8 +1,24 @@
 <script setup lang="ts">
-const props=defineProps<{state:'loading'|'empty'|'error'|'success';message:string}>()
-const emit=defineEmits<{retry:[]}>()
+const props = defineProps<{ state: 'loading' | 'empty' | 'error' | 'success'; message: string }>()
+const emit = defineEmits<{ retry: [] }>()
+const title = computed(() => ({ loading: 'Loading', empty: 'No results', error: 'Unable to load', success: 'Ready' })[props.state])
+const icon = computed(() => props.state === 'error' ? 'error' : props.state === 'success' ? 'success' : 'information')
 </script>
-<template><div class="feedback" :class="'feedback--'+state" :role="state==='error'?'alert':'status'" :aria-busy="state==='loading'"><SkillorIcon :name="state==='error'?'error':state==='success'?'success':'information'" :size="24"/><div><strong>{{state==='loading'?'Loading':state==='empty'?'No results':state==='error'?'Unable to load':'Ready'}}</strong><p>{{message}}</p><SkButton v-if="state==='error'" variant="secondary" @click="emit('retry')">Retry</SkButton></div></div></template>
+<template>
+  <div class="feedback" :class="'feedback--' + state" :role="state==='error'?'alert':'status'" :aria-busy="state==='loading'">
+    <SkillorIcon :name="icon" :size="24" />
+    <div>
+      <strong>{{ title }}</strong>
+      <p>{{ message }}</p>
+      <SkButton v-if="state === 'error'" variant="secondary" @click="emit('retry')">Retry</SkButton>
+    </div>
+  </div>
+</template>
 <style scoped>
-.feedback{display:flex;gap:var(--sk-space-3);align-items:flex-start;padding:var(--sk-space-4);border-radius:var(--sk-radius-control);background:var(--sk-info-bg);color:var(--sk-info);min-height:7rem;overflow-wrap:anywhere}.feedback>svg{flex:none}.feedback div{min-width:0}.feedback p{margin:.25rem 0 .75rem}.feedback--error{background:var(--sk-error-bg);color:var(--sk-error)}.feedback--success{background:var(--sk-success-bg);color:var(--sk-success)}
+.feedback { display:flex; align-items:flex-start; gap:var(--sk-space-3); padding:var(--sk-space-4); border-radius:var(--sk-radius-control); background:var(--sk-info-bg); color:var(--sk-info); min-block-size:7rem; overflow-wrap:anywhere; }
+.feedback > svg { flex:none; }
+.feedback > div { min-inline-size:0; }
+.feedback p { margin-block:var(--sk-space-1) var(--sk-space-3); color:var(--sk-text); }
+.feedback--error { background:var(--sk-error-bg); color:var(--sk-error); }
+.feedback--success { background:var(--sk-success-bg); color:var(--sk-success); }
 </style>
