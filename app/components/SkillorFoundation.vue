@@ -19,6 +19,10 @@ const message = computed(() => ({
   success: 'Example content is available.'
 })[feedback.value])
 function selectTopic(topic: string) { selectedTopic.value = topic }
+function openDiscussion(event: MouseEvent) {
+  if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
+  dialog.value?.open()
+}
 </script>
 
 <template>
@@ -61,7 +65,7 @@ function selectTopic(topic: string) { selectedTopic.value = topic }
                 <p><em>Good reasoning is not simply finding an answer.</em> It is understanding why an answer makes sense, what assumptions support it and what could change it.</p>
                 <p>Compare the figures in the example, then consider how the interpretation might change if costs increased.</p>
               </article>
-              <SkButton variant="secondary" @click="dialog?.open()">Open discussion <SkillorIcon name="arrow" :size="20" /></SkButton>
+              <SkButton variant="secondary" @click="openDiscussion">Open discussion <SkillorIcon name="arrow" :size="20" /></SkButton>
             </SkCard>
             <SkCard>
               <h3>Illustrative figures</h3>
