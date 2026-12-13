@@ -1,14 +1,15 @@
 <script setup lang="ts">
 const config = useRuntimeConfig()
-const view = ref<'d001' | 'd002'>('d002')
+const view = ref<'d001' | 'd002' | 'd003'>('d002')
 </script>
 <template>
   <div>
     <NuxtRouteAnnouncer />
     <template v-if="config.public.reviewPublicOnly">
-      <nav aria-label="Review specimens" class="review-switch"><button type="button" :aria-pressed="view==='d001'" @click="view='d001'">D001 · Colours</button><button type="button" :aria-pressed="view==='d002'" @click="view='d002'">D002 · Typography &amp; icons</button></nav>
+      <nav aria-label="Review specimens" class="review-switch"><button type="button" :aria-pressed="view==='d001'" @click="view='d001'">D001 · Colours</button><button type="button" :aria-pressed="view==='d002'" @click="view='d002'">D002 · Typography &amp; icons</button><button type="button" :aria-pressed="view==='d003'" @click="view='d003'">D003 · Layout &amp; components</button></nav>
       <ColourReview v-if="view==='d001'" />
-      <TypographyReview v-else />
+      <TypographyReview v-else-if="view==='d002'" />
+      <LayoutReview v-else />
     </template>
     <NuxtWelcome v-else />
   </div>

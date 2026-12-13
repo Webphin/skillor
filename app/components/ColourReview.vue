@@ -38,21 +38,21 @@ const selected = ref(false)
 </template>
 <style scoped>
 .d001-review{font-family:var(--sk-font-ui);font-size:var(--sk-type-body);line-height:1.55;max-width:72rem;margin:auto;padding:1.25rem;box-sizing:border-box}
-.review-header{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.5rem 0 1.5rem;color:var(--sk-heading);font-weight:700;flex-wrap:wrap}
-.hero{background:var(--sk-surface-warm);padding:clamp(1.5rem,5vw,4rem);border-radius:.75rem}
+.review-header{display:flex;justify-content:space-between;gap:var(--sk-space-4);align-items:center;padding:.5rem 0 1.5rem;color:var(--sk-heading);font-weight:700;flex-wrap:wrap}
+.hero{background:var(--sk-surface-warm);padding:clamp(1.5rem,5vw,4rem);border-radius:var(--sk-radius-card)}
 .eyebrow{font-weight:700;color:var(--sk-text-muted);font-size:.875rem}
 h1,h2,strong{color:var(--sk-heading)}h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.12;margin:.4rem 0 1rem;max-width:18ch}
 .hero p:not(.eyebrow){max-width:58ch}section:not(.hero){margin-top:3rem}h2{font-size:1.4rem;margin-bottom:.5rem}.muted,small{color:var(--sk-text-muted)}
-.controls{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-top:1.25rem}
-button,.secondary{font:inherit;padding:.65rem 1rem;border:1px solid var(--sk-control-border);border-radius:.4rem;cursor:pointer;text-decoration:none;background:var(--sk-canvas);color:var(--sk-action)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sk-space-4);margin-top:1.25rem}
+button,.secondary{font:inherit;padding:.65rem 1rem;border:1px solid var(--sk-control-border);border-radius:var(--sk-radius-control);cursor:pointer;text-decoration:none;background:var(--sk-canvas);color:var(--sk-action)}
 .primary{background:var(--sk-action);color:var(--sk-action-text);border-color:var(--sk-action)}.primary:hover{background:var(--sk-action-hover);border-color:var(--sk-action-hover)}
 button:disabled{background:var(--sk-disabled);color:var(--sk-disabled-text);cursor:not-allowed}
-.swatches,.accent-grid,.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem;margin-top:1rem}
-.swatches article,.accent-card,.sample-controls{border:1px solid var(--sk-border);padding:1rem;border-radius:.5rem;background:var(--sk-canvas)}
+.swatches,.accent-grid,.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--sk-space-4);margin-top:1rem}
+.swatches article,.accent-card,.sample-controls{border:1px solid var(--sk-border);padding:1rem;border-radius:var(--sk-radius-card);background:var(--sk-canvas)}
 .swatch{height:4rem;border-radius:.25rem;margin-bottom:.8rem}.swatches small{display:block}
 .accent-sample{display:flex;gap:.65rem;align-items:center;padding:.75rem;border-radius:.25rem}.accent-dot{width:1rem;height:1rem;border-radius:50%;flex:none}
 .accent-card p{color:var(--sk-text-muted);font-size:.875rem;margin-bottom:0}
-.status{display:flex;flex-direction:column;padding:1rem;border-radius:.4rem}.status strong{color:inherit}
+.status{display:flex;flex-direction:column;padding:1rem;border-radius:var(--sk-radius-control)}.status strong{color:inherit}
 .sample-controls label{display:block;margin-bottom:.4rem;font-weight:600}
 input{font:inherit;box-sizing:border-box;max-width:100%;padding:.6rem;border:1px solid var(--sk-control-border);border-radius:.3rem;color:var(--sk-text);background:var(--sk-canvas)}
 .selection{padding:.8rem;background:var(--sk-surface);border:1px solid var(--sk-border)}.chosen{background:var(--sk-surface-selected);border-color:var(--sk-action)}
@@ -60,8 +60,8 @@ footer{margin-top:3rem;padding:1rem 0;border-top:1px solid var(--sk-border);colo
 
 .d001-review,.d001-review *{box-sizing:border-box;overflow-wrap:anywhere}
 .d001-review :where(section,article,div,header,footer,p,h1,h2,span,button,a,input){min-inline-size:0}
-.controls :where(button,a){max-inline-size:100%;white-space:normal;min-height:44px}
-input{width:100%;max-width:24rem;min-height:44px}
+.controls :where(button,a){max-inline-size:100%;white-space:normal;min-height:var(--sk-control-standard)}
+input{width:100%;max-width:24rem;min-height:var(--sk-control-standard)}
 .accent-dot{flex-shrink:0}
 @media(max-width:480px){.hero,.swatches article,.accent-card,.sample-controls{padding:clamp(.75rem,3vw,1.25rem)}}
 </style>

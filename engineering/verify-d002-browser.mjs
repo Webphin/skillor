@@ -58,6 +58,33 @@ try{
  // 200% text sizing plus user text-spacing override, not a claim of full WCAG conformance.
  const zoom=await evaluate(`(()=>{document.documentElement.style.fontSize='200%';const s=document.createElement('style');s.id='user-text-spacing';s.textContent='.specimen *{letter-spacing:.12em!important;word-spacing:.16em!important}.specimen p{line-height:1.5!important;margin-bottom:2em!important}';document.head.append(s);return {width:document.documentElement.scrollWidth,viewport:innerWidth,offenders:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,cls:typeof e.className==='string'?e.className:'svg',right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)})).filter(e=>e.right>innerWidth+1||e.left< -1).slice(0,12)}})()`);
  assert.ok(zoom.width<=zoom.viewport+1,'Text resizing/spacing causes horizontal overflow: '+JSON.stringify(zoom));
+ // D003 is exercised on the same integrated application, with D001/D002 regressions above.
+ await evaluate("document.documentElement.style.fontSize='';document.querySelector('#user-text-spacing').remove();document.querySelectorAll('.review-switch button')[2].click()");
+ await eventually(()=>evaluate("!!document.querySelector('.d003')"),'D003 review switch failed');
+ const d003Widths=[];
+ for(const width of [320,375,479,480,767,768,1023,1024,1279,1280,1535,1536,1920]){
+   await viewport(width);await eventually(()=>evaluate('innerWidth==='+width),'D003 viewport not applied');
+   const actual=await evaluate('document.documentElement.scrollWidth');assert.ok(actual<=width+1,'D003 overflow at '+width+': '+actual);d003Widths.push({width,actual});
+ }
+ await viewport(320);await eventually(()=>evaluate('innerWidth===320'),'320 viewport not applied');
+ const d003Zoom=await evaluate(`(()=>{document.documentElement.style.fontSize='200%';const s=document.createElement('style');s.id='d003-spacing';s.textContent='.d003 *{letter-spacing:.12em!important;word-spacing:.16em!important}.d003 p{line-height:1.5!important;margin-bottom:2em!important}';document.head.append(s);return document.documentElement.scrollWidth})()`);
+ assert.ok(d003Zoom<=321,'D003 200% reflow '+d003Zoom);
+ await evaluate("document.documentElement.style.fontSize='';document.querySelector('#d003-spacing').remove()");
+ await evaluate("document.querySelector('.d003 form button').click()");
+ await eventually(()=>evaluate("document.querySelector('#d003-name').getAttribute('aria-invalid')==='true'"),'D003 validation failed');
+ await evaluate("document.querySelector('.d003 button.sk-button--secondary[ref]')?.click()"); // actual trigger is located by accessible text
+ await evaluate("[...document.querySelectorAll('.d003 button')].find(b=>b.textContent.trim()==='Open dialog').click()");
+ await eventually(()=>evaluate("document.querySelector('.d003 dialog').open"),'D003 dialog did not open');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("!document.querySelector('.d003 dialog').open && document.activeElement.textContent.trim()==='Open dialog'"),'Dialog escape/focus restoration failed');
+ await evaluate("[...document.querySelectorAll('.d003 button')].find(b=>b.textContent.trim()==='error').click()");
+ await eventually(()=>evaluate("!!document.querySelector('.feedback--error')"),'Error state missing');
+ await evaluate("document.querySelector('.feedback--error button').click()");
+ await eventually(()=>evaluate("!!document.querySelector('.feedback--success')"),'Retry state failed');
+ await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ const motion=await evaluate("parseFloat(getComputedStyle(document.querySelector('.d003 .sk-button')).transitionDuration)");
+ assert.ok(motion<.01,'Reduced motion not honored');
+ console.log('D003_BROWSER_ACCEPTANCE',JSON.stringify({d003Widths,d003Zoom,motion}));
  assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
