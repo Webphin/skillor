@@ -1,8 +1,10 @@
+import {createHash} from 'node:crypto';
 // Deterministic GitHub-only lifecycle. Provider operations are injected for tests.
 export const REPO='codewptech/skillor', SHA=/^[0-9a-f]{40}$/, NAME=/^[a-z0-9][a-z0-9-]{0,125}$/;
 export const key=(n,h,b)=>n+':'+h+':'+b;
 export function spec(p){if(!p||p.state!=='open'||p.base?.ref!=='development'||p.base?.repo?.full_name!==REPO||p.head?.repo?.full_name!==REPO||['main','development'].includes(p.head.ref)||!Number.isSafeInteger(p.number)||p.number<1||!SHA.test(p.head.sha)||!SHA.test(p.base.sha))return null;return {id:String(p.number),head:p.head.sha,base:p.base.sha,branch:p.head.ref,author:p.user?.login,kind:'specific'};}
-export const label=r=>r.kind==='combined'?'skillor-review-combined-v4':'skillor-review-pr-'+r.id+'-'+r.head.slice(0,12)+'-'+r.base.slice(0,12)+'-v4';
+// GitHub limits Codespaces display names to 48 characters. Hash the full candidate identity.
+export const label=r=>r.kind==='combined'?'skillor-review-combined-v4':'skillor-review-pr-'+createHash('sha256').update(key(r.id,r.head,r.base)).digest('hex').slice(0,24)+'-v4';
 export const owns=(s,r)=>s?.repository?.full_name===REPO&&NAME.test(s.name||'')&&s.name===r.name&&s.display_name===label(r);
 export const clean=s=>s?.git_status?.has_uncommitted_changes===false&&s?.git_status?.has_unpushed_changes===false;
 export const stopped=s=>['Shutdown','Stopped','Archived'].includes(s?.state);
