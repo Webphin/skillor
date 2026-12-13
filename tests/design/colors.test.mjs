@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const css=readFileSync(new URL('../../app/assets/css/colors.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../../app/assets/scss/_tokens.scss',import.meta.url),'utf8');
 const tokens=Object.fromEntries([...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m=>[m[1],m[2].trim()]));
 function value(n){const v=tokens[n];if(!v)throw Error('Missing '+n);return v.startsWith('var(--')?value(v.slice(6,-1)):v;}
 function luminance(c){const s=c.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*s[0]+.7152*s[1]+.0722*s[2];}
