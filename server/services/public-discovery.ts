@@ -17,7 +17,7 @@ export function createDiscoveryService(repository: PublicDiscoveryRepository | n
       const results = await repository.search(request)
       // A persistence adapter must enforce published visibility and bounded results.
       // The public response is projected explicitly even if an adapter adds fields.
-      return { status: 'ready' as const, request, total: results.total, page: request.page, pageSize: results.pageSize,
+      return { status: 'ready' as const, request, total: results.total, page: request.page, pageSize: results.pageSize, categories:results.categories,
         items: results.items.map(({type,title,summary,url})=>({type,title,summary,url})) }
     },
     async detail(request: DetailRequest, authenticated = false) {

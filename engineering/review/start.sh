@@ -29,6 +29,10 @@ if [[ "$REVIEW_MODE" == auth && -z "${SKILLOR_REVIEW_CONFIRMED_TARGET:-}" ]]; th
   [[ "$confirmation" == DEVELOPMENT ]] || exit 1
   export SKILLOR_REVIEW_CONFIRMED_TARGET="$target"
 fi
+# Seed structured reference data only in the confirmed development database.
+if [[ "$REVIEW_MODE" == auth ]]; then
+  node engineering/review/import-content.mjs --seed
+fi
 dir=/tmp/skillor-review
 mkdir -p "$dir"
 exec 9>"$dir/lock";flock 9

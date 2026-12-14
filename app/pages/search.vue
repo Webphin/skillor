@@ -33,8 +33,9 @@ useHead({title:'Search | Skillor'})
         <p v-if="submitted">Search: <strong>{{submitted}}</strong></p>
         <p v-if="status==='pending'" role="status">Searching published content…</p>
         <template v-else-if="error"><p role="alert">Search is temporarily unavailable.</p><SkButton @click="refresh()">Retry</SkButton></template>
-        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><ul v-else><li v-for="item in results.items" :key="item.url"><NuxtLink :to="item.url">{{item.title}}</NuxtLink><p>{{item.summary}}</p></li></ul></template>
+        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><ul v-else><li v-for="item in results.items" :key="item.url"><NuxtLink :to="item.url">{{item.title}}</NuxtLink><p class="sk-caption">{{item.type.charAt(0).toUpperCase()+item.type.slice(1)}}</p><p>{{item.summary}}</p></li></ul></template>
         <p v-else class="search-unavailable" role="status">Published content search is not connected yet. Site destinations are shown separately below.</p>
+        <nav v-if="results?.status==='ready'&&results.total>results.pageSize" aria-label="Search result pages"><NuxtLink v-if="results.page>1" :to="{path:'/search',query:{...route.query,page:results.page-1}}">Previous</NuxtLink> <span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span> <NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:'/search',query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <section v-if="navigationMatches.length" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Matching site destinations</h2><ul class="sk-stack"><li v-for="item in navigationMatches" :key="item.path"><NuxtLink :to="item.path">{{item.label}}</NuxtLink><p>{{item.description}}</p></li></ul></section>
         <NuxtLink to="/learn">Browse Learn</NuxtLink>
       </div>

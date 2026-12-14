@@ -6,12 +6,13 @@ const route = useRoute()
 const config=useRuntimeConfig()
 const data = computed(() => sections.find(item => item.key === props.section)!)
 const query = ref(normalizeSearch(route.query,props.section).q)
-watch(() => route.query.q, () => { query.value = normalizeSearch(route.query,props.section).q })
+const category=ref(normalizeSearch(route.query,props.section).category||'')
+watch(() => route.fullPath, () => { query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'' })
 const request = computed(() => ({...normalizeSearch(route.query,props.section),scope:props.section}))
 const { data:results, status, error, refresh } = await useFetch('/api/v1/discovery',{query:request})
 useHead(() => ({ title: data.value.title + ' | Skillor' }))
-async function search() { await navigateTo({path:data.value.path,query:boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}}) }
-async function reset() { query.value=''; await navigateTo(data.value.path) }
+async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{})}}) }
+async function reset() { query.value=''; category.value=''; await navigateTo(data.value.path) }
 </script>
 <template>
   <SkContainer>
@@ -19,8 +20,9 @@ async function reset() { query.value=''; await navigateTo(data.value.path) }
       <form class="directory-search sk-field" role="search" @submit.prevent="search">
         <label for="section-query">Search {{ data.label }}</label>
         <div class="query-controls"><input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search ' + data.label.toLowerCase()"/><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>
+        <label v-if="results?.status==='ready'" for="section-category">Category</label><select v-if="results?.status==='ready'" id="section-category" v-model="category" @change="search"><option value="">All categories</option><option v-for="c in [...new Set([...(results.categories||[]),...(category?[category]:[])])]" :key="c">{{c}}</option></select>
       </form>
-      <p v-if="config.public.reviewPublicOnly" class="sk-caption">Development reference content</p>
+      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
       <SkCard class="catalogue-status">
         <h2 v-if="status==='pending'">Loading content</h2>
         <h2 v-else-if="error">Unable to load content</h2>
@@ -31,6 +33,7 @@ async function reset() { query.value=''; await navigateTo(data.value.path) }
         <template v-else-if="error"><p role="alert">Please try again.</p><SkButton @click="refresh()">Retry</SkButton></template>
         <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><div v-else class="catalogue-grid"><SkCard v-for="item in results.items" :key="item.url"><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':'Explore'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></template>
         <p v-else>Published {{data.label.toLowerCase()}} content will appear here when its content service is connected. No sample records are represented as published content.</p>
+        <nav v-if="results?.status==='ready'&&results.total>results.pageSize" aria-label="Catalogue pages"><NuxtLink v-if="results.page>1" :to="{path:data.path,query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:data.path,query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <NuxtLink v-if="section==='learn'" class="sk-button sk-button--secondary" to="/resources">Explore resources</NuxtLink>
         <NuxtLink v-if="route.query.q" :to="{path:'/search',query:{q:boundedQuery(route.query.q)}}">Search everywhere</NuxtLink>
       </SkCard>

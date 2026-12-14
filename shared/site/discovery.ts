@@ -10,7 +10,7 @@ export type PublicRecord = {
   access: 'open' | 'authenticated'
   coursePublicId?: string
 }
-export type SearchRequest = { q: string; type: SearchType | ''; scope: SectionKey | ''; page: number }
+export type SearchRequest = { q: string; type: SearchType | ''; scope: SectionKey | ''; page: number; category?:string }
 const sectionByType: Record<SearchType, SectionKey> = {
   course:'learn', lesson:'learn', article:'articles', career:'careers',
   project:'projects', webinar:'webinars', resource:'resources'
@@ -22,7 +22,8 @@ export function normalizeSearch(input: Record<string, unknown>, scope: SectionKe
   if (scope && !isSection(scope)) throw Error('Invalid scope')
   const type = isType(input.type) && (!scope || sectionByType[input.type]===scope) ? input.type : ''
   const page = typeof input.page==='string' && /^[1-9][0-9]{0,3}$/.test(input.page) ? Math.min(Number(input.page),100) : 1
-  return { q:boundedQuery(input.q), type, scope, page }
+  const category=typeof input.category==='string'?input.category.trim().slice(0,120):''
+  return { q:boundedQuery(input.q), type, scope, page,...(category?{category}:{}) }
 }
 export function discoverable(r: PublicRecord, allowDevelopment=false): boolean {
   return r.publication==='published' && (r.visibility==='reviewed'||allowDevelopment&&r.visibility==='development') && isType(r.type) &&
@@ -47,11 +48,12 @@ export function publicResult(r: PublicRecord, records: readonly PublicRecord[], 
 export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment=false) {
   const q=req.q.toLowerCase()
   const matching=records.filter(r=>discoverable(r,allowDevelopment) && (!req.scope||sectionByType[r.type]===req.scope) &&
-    (!req.type||r.type===req.type) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
+    (!req.type||r.type===req.type) && (!req.category||r.classification.includes(req.category)) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
   const results=matching.map(r=>publicResult(r,records,allowDevelopment)).filter((r):r is PublicResult=>r!==null)
   results.sort((a,b)=>Number(b.title.toLowerCase().includes(q))-Number(a.title.toLowerCase().includes(q))||a.title.localeCompare(b.title)||a.url.localeCompare(b.url))
   const start=(req.page-1)*PAGE_SIZE
-  return {items:results.slice(start,start+PAGE_SIZE),total:results.length,page:req.page,pageSize:PAGE_SIZE}
+  const categories=[...new Set(records.filter(r=>discoverable(r,allowDevelopment)&&(!req.scope||sectionByType[r.type]===req.scope)&&(!req.type||r.type===req.type)).flatMap(r=>r.classification))].sort()
+  return {items:results.slice(start,start+PAGE_SIZE),total:results.length,page:req.page,pageSize:PAGE_SIZE,categories}
 }
 export type DetailRequest = { section: SectionKey; publicId: string; slug: string; coursePublicId?: string; courseSlug?: string }
 export function resolveDetail(records: readonly PublicRecord[], req: DetailRequest, authenticated=false, allowDevelopment=false) {
