@@ -18,8 +18,10 @@ GH_TOKEN="$lifecycle" gh api "repos/$app" --jq .full_name | grep -Fxq "$app"
 GH_TOKEN="$lifecycle" gh api user/codespaces --jq '.codespaces | length' >/dev/null
 tmp=$(mktemp -d); trap 'unset lifecycle; rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/.github/workflows"
-cp "$src/"{engine.mjs,github.mjs,run.mjs,review-links.mjs,review-state.json} "$tmp/"
+cp "$src/"{engine.mjs,github.mjs,run.mjs,review-links.mjs,review-state.json,runtime.sh,native-resume.sh} "$tmp/"
 cp "$src/workflow.yml" "$tmp/.github/workflows/lifecycle.yml"
+cp "$src/prepare-review.yml" "$tmp/.github/workflows/prepare-review.yml"
+cp -R "$src/test" "$tmp/test"
 printf '# Skillor private review lifecycle\nGitHub only. See the private review index issue. No external infrastructure.\n' > "$tmp/README.md"
 cd "$tmp"
 git init -b main
