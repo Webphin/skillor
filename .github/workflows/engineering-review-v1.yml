@@ -24,7 +24,7 @@ jobs:
           POSTGRES_DB: skillor_d005_ci
         ports: ['5432:5432']
         options: >-
-          --health-cmd 'pg_isready -U skillor -d skillor_d005_ci'
+          --health-cmd=pg_isready
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
