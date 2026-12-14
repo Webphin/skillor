@@ -2,7 +2,6 @@
 import {safeReturnTo} from '~~/shared/site/navigation'
 const config=useRuntimeConfig()
 const route=useRoute()
-const account=useState<boolean>('review-account',()=>false)
 const busy=ref(false),failed=ref(false)
 const returnTo=computed(()=>safeReturnTo(route.query.returnTo))
 const loginUrl=computed(()=>'/auth/login?'+new URLSearchParams({returnTo:returnTo.value}))
@@ -10,7 +9,7 @@ const signupUrl=computed(()=>loginUrl.value+'&screen_hint=signup')
 if(!config.public.reviewPublicOnly&&!config.public.reviewAuth)await navigateTo(loginUrl.value,{external:true})
 async function signIn(){
   busy.value=true;failed.value=false
-  try{await $fetch('/api/v1/review-sign-in',{method:'POST',headers:{'x-skillor-review-action':'1'}});account.value=true;await refreshNuxtData('review-account-status');await navigateTo(returnTo.value)}
+  try{const destination=returnTo.value;await $fetch('/api/v1/review-sign-in',{method:'POST',headers:{'x-skillor-review-action':'1'}});window.location.assign(destination)}
   catch{failed.value=true}finally{busy.value=false}
 }
 useHead({title:'Sign in | Skillor'})

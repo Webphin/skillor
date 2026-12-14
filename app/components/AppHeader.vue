@@ -7,6 +7,11 @@ const config = useRuntimeConfig()
 const menuOpen = ref(false)
 const learnOpen = ref(false)
 const searchOpen = ref(false)
+const profileOpen = ref(false)
+const profileButton = ref<HTMLButtonElement|null>(null)
+const profilePanel = ref<HTMLElement|null>(null)
+const signingOut = ref(false)
+const signOutError = ref(false)
 const query = ref('')
 const menuButton = ref<HTMLButtonElement|null>(null)
 const learnButton = ref<HTMLButtonElement|null>(null)
@@ -14,15 +19,28 @@ const searchButton = ref<HTMLButtonElement|null>(null)
 const searchInput = ref<HTMLInputElement|null>(null)
 const account=useState<boolean>('review-account',()=>false)
 const {data}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
-watch(data,v=>{account.value=!!v?.signedIn},{immediate:true})
+watch(data,v=>{account.value=!!v?.signedIn;if(!account.value)profileOpen.value=false},{immediate:true})
 const loginLink=computed(()=>'/auth/login?'+new URLSearchParams({returnTo:safeReturnTo(route.fullPath)}))
 const signupLink=computed(()=>loginLink.value+'&screen_hint=signup')
-async function signOut(){await $fetch('/api/v1/review-sign-out',{method:'POST',headers:{'x-skillor-review-action':'1'}});account.value=false;await refreshNuxtData('review-account-status');await navigateTo('/')}
+async function signOut(){
+  if(signingOut.value)return
+  signingOut.value=true;signOutError.value=false
+  try{await $fetch('/api/v1/review-sign-out',{method:'POST',headers:{'x-skillor-review-action':'1'}});window.location.assign('/')}
+  catch{signOutError.value=true;signingOut.value=false}
+}
 const active = (path: string) => route.path === path || route.path.startsWith(path + '/')
 function closePanels(restore = false) {
-  const target = searchOpen.value ? searchButton.value : menuOpen.value ? menuButton.value : learnOpen.value ? learnButton.value : null
-  searchOpen.value = false; menuOpen.value = false; learnOpen.value = false
+  const target = profileOpen.value ? profileButton.value : searchOpen.value ? searchButton.value : menuOpen.value ? menuButton.value : learnOpen.value ? learnButton.value : null
+  searchOpen.value = false; menuOpen.value = false; learnOpen.value = false; profileOpen.value = false
   if (restore) nextTick(() => target?.focus())
+}
+function toggleProfile(){
+  const next=!profileOpen.value
+  closePanels();profileOpen.value=next;signOutError.value=false
+  nextTick(()=>{if(next)profilePanel.value?.querySelector<HTMLElement>('a,button')?.focus();else profileButton.value?.focus()})
+}
+function onProfileFocusOut(event:FocusEvent){
+  if(event.relatedTarget instanceof Node&&event.currentTarget instanceof HTMLElement&&!event.currentTarget.contains(event.relatedTarget))profileOpen.value=false
 }
 function toggleMenu() {
   const next = !menuOpen.value
@@ -77,11 +95,16 @@ watch(() => route.fullPath, () => closePanels())
         </nav>
         <div class="header-actions">
           <button ref="searchButton" class="header-control search-toggle" type="button" aria-label="Search Skillor" aria-controls="header-search" :aria-expanded="searchOpen" @click="toggleSearch"><SkillorIcon name="search" :size="24"/><span>Search</span></button>
-          <template v-if="!config.public.reviewPublicOnly">
-            <a v-if="account" class="account-link" href="/auth/logout">Sign out</a>
-            <a v-else class="account-link" :href="loginLink">Sign in</a>
-          </template>
-          <button v-else-if="account" class="account-link" type="button" @click="signOut">Sign out</button>
+          <div v-if="account" class="profile-entry" @focusout="onProfileFocusOut">
+            <button ref="profileButton" class="header-control profile-toggle" type="button" aria-label="Account profile" :aria-expanded="profileOpen" :aria-controls="profileOpen?'profile-panel':undefined" @click="toggleProfile"><SkillorIcon name="profile" :size="28" weight="regular"/></button>
+            <div v-if="profileOpen" id="profile-panel" ref="profilePanel" class="profile-panel" role="group" aria-label="Account options">
+              <p class="profile-label">Your account</p>
+              <a v-if="!config.public.reviewPublicOnly" class="account-action" href="/auth/logout">Sign out</a>
+              <button v-else class="account-action" type="button" :disabled="signingOut" @click="signOut">{{signingOut?'Signing out…':'Sign out'}}</button>
+              <p v-if="signOutError" role="alert">Unable to sign out. Please retry.</p>
+            </div>
+          </div>
+          <a v-else-if="!config.public.reviewPublicOnly" class="account-link" :href="loginLink">Sign in</a>
           <NuxtLink v-else class="account-link" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in</NuxtLink>
           <button ref="menuButton" class="header-control menu-toggle" type="button" aria-label="Menu" aria-controls="mobile-navigation" :aria-expanded="menuOpen" @click="toggleMenu"><SkillorIcon :name="menuOpen ? 'close' : 'menu'" :size="24"/></button>
         </div>
@@ -111,6 +134,14 @@ watch(() => route.fullPath, () => closePanels())
 .header-actions,.learn-entry { display:flex; align-items:center; gap:var(--sk-space-1); min-inline-size:0; }
 .header-control,.learn-toggle,.account-link { display:inline-flex; align-items:center; justify-content:center; gap:var(--sk-space-2); min-block-size:var(--sk-control-standard); min-inline-size:var(--sk-control-standard); border:0; background:transparent; color:var(--sk-heading); text-decoration:none; border-radius:var(--sk-radius-control); cursor:pointer; font-weight:600; padding:var(--sk-space-2); }
 .header-control:hover,.learn-toggle:hover,.account-link:hover { background:var(--sk-surface); color:var(--sk-action); }
+.profile-entry { position:relative; flex:none; }
+.profile-toggle { border-radius:50%; }
+.profile-toggle[aria-expanded=true] { background:var(--sk-surface); color:var(--sk-action); }
+.profile-panel { position:absolute; inset-block-start:calc(100% + var(--sk-space-2)); inset-inline-end:0; width:min(14rem,calc(100vw - 2rem)); padding:var(--sk-space-2); background:var(--sk-canvas); border:1px solid var(--sk-border); box-shadow:var(--sk-shadow-overlay); border-radius:var(--sk-radius-card); z-index:2; }
+.profile-label { color:var(--sk-text-muted); font-size:var(--sk-type-secondary); margin:var(--sk-space-2); }
+.account-action { display:flex; align-items:center; width:100%; min-height:var(--sk-control-standard); padding:var(--sk-space-2); border:0; border-radius:var(--sk-radius-small); background:transparent; color:var(--sk-heading); text-align:start; text-decoration:none; font:inherit; cursor:pointer; }
+.account-action:hover { background:var(--sk-surface); color:var(--sk-action); }
+.profile-panel [role=alert] { margin:var(--sk-space-2); color:var(--sk-error); }
 .search-toggle span { display:none; }
 .desktop-nav { display:none; }
 .mobile-nav { display:grid; gap:var(--sk-space-1); padding-block:var(--sk-space-3) var(--sk-space-4); max-block-size:min(65vh,30rem); overflow:auto; }

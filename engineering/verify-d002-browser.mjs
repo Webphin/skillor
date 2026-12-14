@@ -118,7 +118,14 @@ try{
  await eventually(()=>evaluate("location.pathname==="+JSON.stringify(resourcePath)+" && !!document.querySelector('main a[href*=\"review-download\"]')"),'Sign-in return or download action failed');
  const downloaded=await evaluate("(async()=>{const r=await fetch("+JSON.stringify(downloadPath)+");return {status:r.status,text:await r.text(),disposition:r.headers.get('content-disposition')}})()");
  assert.equal(downloaded.status,200);assert.match(downloaded.text,/Opening cash/);assert.match(downloaded.disposition,/attachment/);
- await evaluate("document.querySelector('.account-link').click()");
+ await eventually(()=>evaluate("!!document.querySelector('.profile-toggle svg') && !document.querySelector('.account-link')"),'Signed-in profile icon missing');
+ await evaluate("document.querySelector('.profile-toggle').click()");
+ await eventually(()=>evaluate("document.querySelector('.profile-toggle').getAttribute('aria-expanded')==='true' && document.activeElement.classList.contains('account-action')"),'Profile disclosure/focus failed');
+ await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Profile mobile viewport failed');
+ await eventually(()=>evaluate("!document.querySelector('#profile-panel')"),'Breakpoint did not close profile');
+ await evaluate("document.querySelector('.profile-toggle').click()");
+ await eventually(()=>evaluate("(()=>{const p=document.querySelector('#profile-panel');if(!p)return false;const b=p.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth})()"),'Mobile profile overflow');
+ await evaluate("document.querySelector('.account-action').click()");
  await eventually(()=>evaluate("location.pathname==='/' && document.querySelector('.account-link').textContent.trim()==='Sign in'"),'Sign out failed');
  assert.equal(await evaluate("(async()=> (await fetch("+JSON.stringify(downloadPath)+")).status)()"),401);
  assert.equal((await fetch(origin+'/api/v1/review-sign-in',{method:'POST'})).status,403);
