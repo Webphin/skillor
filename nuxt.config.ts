@@ -31,11 +31,13 @@ export default defineNuxtConfig({
     reviewAuth,
     public: { reviewPublicOnly, reviewAuth },
     auth0: {
-      domain: process.env.NUXT_AUTH0_DOMAIN,
-      clientId: process.env.NUXT_AUTH0_CLIENT_ID,
-      clientSecret: process.env.NUXT_AUTH0_CLIENT_SECRET,
-      sessionSecret: process.env.NUXT_AUTH0_SESSION_SECRET,
-      appBaseUrl: process.env.NUXT_AUTH0_APP_BASE_URL,
+      // Runtime environment overrides are resolved by Nuxt. Do not bake
+      // preview secrets into generated .output files.
+      domain: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_DOMAIN,
+      clientId: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_CLIENT_ID,
+      clientSecret: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_CLIENT_SECRET,
+      sessionSecret: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_SESSION_SECRET,
+      appBaseUrl: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_APP_BASE_URL,
     },
   },
 });

@@ -13,6 +13,15 @@ review_node_path() {
 }
 review_node_path
 printf 'REVIEW_NODE=%s NPM=%s\n' "$(node --version)" "$(npm --version)"
-npm ci --no-audit --no-fund
+source engineering/review/mode.sh
+review_mode
+# No real credentials passed to dependency lifecycle scripts. The explicit
+# application build receives validated environment variables only in auth mode.
+env -u DATABASE_URL -u DIRECT_URL -u NUXT_AUTH0_DOMAIN -u NUXT_AUTH0_CLIENT_ID -u NUXT_AUTH0_CLIENT_SECRET -u NUXT_AUTH0_SESSION_SECRET -u NUXT_AUTH0_APP_BASE_URL -u SKILLOR_REVIEW_AUTH -u SKILLOR_REVIEW_PUBLIC_ONLY npm ci --no-audit --no-fund
 npx --no-install prisma generate
-SKILLOR_REVIEW_PUBLIC_ONLY=1 npm run build
+# Keep secrets out of generated configuration defaults: Nuxt runtime reads
+# NUXT_AUTH0_* from environment. Authenticated startup guard requires actual
+# validated runtime configuration and build mode.
+npm run build
+printf '%s\n' "$REVIEW_MODE" > .output/.skillor-review-mode
+git rev-parse HEAD > .output/.skillor-review-commit

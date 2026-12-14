@@ -13,13 +13,16 @@ review_node_path() {
 }
 review_node_path
 printf 'REVIEW_NODE=%s NPM=%s\n' "$(node --version)" "$(npm --version)"
-if [[ -n "${DATABASE_URL:-}${DIRECT_URL:-}${NUXT_AUTH0_CLIENT_SECRET:-}${NUXT_AUTH0_SESSION_SECRET:-}${AWS_SECRET_ACCESS_KEY:-}" ]]; then echo 'Inherited application credentials forbidden'; exit 1; fi
+source engineering/review/mode.sh
+review_mode
 test -f .output/server/index.mjs
+test "$(cat .output/.skillor-review-mode 2>/dev/null || true)" = "$REVIEW_MODE" || { echo 'Review build mode mismatch; rebuild before starting' >&2; exit 1; }
+test "$(cat .output/.skillor-review-commit 2>/dev/null || true)" = "$(git rev-parse HEAD)" || { echo 'Review build revision mismatch; rebuild before starting' >&2; exit 1; }
 dir=/tmp/skillor-review
 mkdir -p "$dir"
 exec 9>"$dir/lock";flock 9
 sha=$(git rev-parse HEAD)
-if [[ $(cat "$dir/commit" 2>/dev/null || true) == "$sha" ]] && curl -fsS --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1; then exit 0; fi
+if [[ $(cat "$dir/commit" 2>/dev/null || true) == "$sha" && $(cat "$dir/mode" 2>/dev/null || true) == "$REVIEW_MODE" ]] && curl -fsS --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1; then exit 0; fi
 if [[ -s "$dir/pid" ]]; then
  pid=$(cat "$dir/pid")
  if [[ $pid =~ ^[1-9][0-9]*$ && -r /proc/$pid/cmdline ]] && tr '\0' ' ' < "/proc/$pid/cmdline" | grep -Fxq 'node .output/server/index.mjs '; then
@@ -27,8 +30,8 @@ if [[ -s "$dir/pid" ]]; then
  fi
 fi
 if curl -fsS --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1;then echo 'Unmanaged or stale process occupies review port';exit 1;fi
-rm -f "$dir/commit"
+rm -f "$dir/commit" "$dir/mode"
 nohup env HOST=0.0.0.0 PORT=3000 NITRO_HOST=0.0.0.0 NITRO_PORT=3000 NODE_ENV=production node .output/server/index.mjs >"$dir/server.log" 2>&1 </dev/null 9>&- &
 echo "$!" > "$dir/pid"
-for i in $(seq 1 40); do if curl -fsS --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1; then printf '%s\n' "$sha" > "$dir/commit";exit 0;fi;sleep 1;done
+for i in $(seq 1 40); do if curl -fsS --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1; then printf '%s\n' "$sha" > "$dir/commit";printf '%s\n' "$REVIEW_MODE" > "$dir/mode";exit 0;fi;sleep 1;done
 echo 'Preview failed'; exit 1
