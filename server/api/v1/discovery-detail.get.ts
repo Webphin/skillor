@@ -1,29 +1,25 @@
-import { discoveryFor,referenceFor } from '../../utils/discovery-for'
-import { hasReferenceContent,hasAccount } from '../../utils/account-session'
-import { pgReferenceRepository } from '../../services/pg-reference'
-import { publicResult,resolveDetail } from '../../../shared/site/discovery'
-import { sections, type SectionKey } from '../../../shared/site/navigation'
-export default defineEventHandler(async event => {
-  setResponseHeader(event,'Cache-Control','no-store')
-  const q = getQuery(event)
-  const value=(v:unknown)=>typeof v==='string'?v:''
-  const section=value(q.section)
-  if(!sections.some(s=>s.key===section)) throw createError({statusCode:404,statusMessage:'Page not found'})
-  const request={section:section as SectionKey,publicId:value(q.publicId),slug:value(q.slug),...(q.coursePublicId!==undefined||q.courseSlug!==undefined?{coursePublicId:value(q.coursePublicId),courseSlug:value(q.courseSlug)}:{})}
-  if(!hasReferenceContent(event))return discoveryFor(event).detail(request,hasAccount(event))
-  // One consistent snapshot: authorization and body resolution cannot race
-  // with unpublishing or access changes between separate queries.
-  const referenceRecords=await referenceFor(event)!.content()
-  const result=resolveDetail(referenceRecords,request,hasAccount(event),true)
-  if(result.status!=='found')return result
-  const record=referenceRecords.find(r=>r.publicId.toLowerCase()===value(q.publicId).toLowerCase()&&r.publication==='published')
-  if(!record)throw createError({statusCode:404,statusMessage:'Page not found'})
-  const related=referenceRecords.filter(r=>record.type==='course'?r.coursePublicId===record.publicId:r.type===record.type&&r.publicId!==record.publicId&&r.classification.some(c=>record.classification.includes(c))).map(r=>publicResult(r,referenceRecords,true)).filter(Boolean).slice(0,12)
-  const modules=record.modules?.map(m=>({title:m.title,lessons:m.lessons.map(id=>related.find(l=>l?.url.includes('/'+id+'/'))).filter(Boolean)}))||[]
-  const siblings=record.type==='lesson'?referenceRecords.filter(r=>r.coursePublicId===record.coursePublicId).map(r=>publicResult(r,referenceRecords,true)).filter(Boolean):[]
-  const i=siblings.findIndex(r=>r?.url===result.metadata.url)
-  const subject=event.context.skillorSubject
-  const registrationAvailable=record.type==='webinar'&&record.eventStatus==='upcoming'&&useRuntimeConfig(event).reviewAuth
-  const registered=registrationAvailable&&hasAccount(event)&&typeof subject==='string'?await pgReferenceRepository.registered(record.publicId,subject):false
-  return {...result,body:record.body,markdown:record.markdown||'',related,modules,previous:i>0?siblings[i-1]:null,next:i>=0?siblings[i+1]||null:null,download:!!record.download,eventStatus:record.eventStatus||null,registrationAvailable,registered,illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
+import {discoveryFor,referenceFor} from '../../utils/discovery-for'
+import {hasReferenceContent,hasAccount} from '../../utils/account-session'
+import {pgReferenceRepository} from '../../services/pg-reference'
+import {publicResult} from '../../../shared/site/discovery'
+import {curriculum,practicePrompt} from '../../../shared/site/d005-domain'
+import {sections,type SectionKey} from '../../../shared/site/navigation'
+export default defineEventHandler(async event=>{
+ setResponseHeader(event,'Cache-Control','private, no-store')
+ const q=getQuery(event),value=(v:unknown)=>typeof v==='string'?v:'',section=value(q.section)
+ if(!sections.some(s=>s.key===section))throw createError({statusCode:404,statusMessage:'Page not found'})
+ const request={section:section as SectionKey,publicId:value(q.publicId),slug:value(q.slug),...(q.coursePublicId!==undefined||q.courseSlug!==undefined?{coursePublicId:value(q.coursePublicId),courseSlug:value(q.courseSlug)}:{})}
+ const authenticated=hasAccount(event)
+ if(!hasReferenceContent(event))return discoveryFor(event).detail(request,authenticated)
+ const {records,result,record}=await referenceFor(event)!.selected(request,authenticated)
+ if(result.status!=='found'||!record)return result
+ const courseId=record.type==='course'?record.publicId:record.coursePublicId
+ const modules=courseId?curriculum(records,courseId):[]
+ const ordered=modules.flatMap(m=>m.lessons)
+ const i=ordered.findIndex(r=>r.url===result.metadata.url)
+ const related=records.filter(r=>r.type===record.type&&r.publicId!==record.publicId).sort((a,b)=>Number(b.classification.some(c=>record.classification.includes(c)))-Number(a.classification.some(c=>record.classification.includes(c)))||a.title.localeCompare(b.title)).map(r=>publicResult(r,records,true)).filter(Boolean).slice(0,6)
+ const subject=event.context.skillorSubject
+ const registrationAvailable=record.type==='webinar'&&record.eventStatus==='upcoming'&&useRuntimeConfig(event).reviewAuth
+ const registered=registrationAvailable&&authenticated&&typeof subject==='string'?await pgReferenceRepository.registered(record.publicId,subject):false
+ return {...result,body:record.body||[],markdown:record.markdown||'',notes:record.notes||'',solution:record.solution||'',related,modules,previous:i>0?ordered[i-1]:null,next:i>=0?ordered[i+1]||null:null,download:!!record.download,eventStatus:record.eventStatus||null,registrationAvailable,registered,hasPractice:!!record.practice?.length,practice:authenticated&&record.practice?practicePrompt(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
 })

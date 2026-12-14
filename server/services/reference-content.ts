@@ -1,11 +1,13 @@
-// Credential-free CI fixture adapter. The authenticated review reads PostgreSQL.
-import {searchRecords, type PublicRecord} from '../../shared/site/discovery.ts'
-import records from '../../content/development/d004-reference.json' with {type:'json'}
-export type ReferenceSection={title:string;paragraphs:readonly string[];table?:{headers:readonly string[];rows:readonly (readonly string[])[]}}
-export type ReferenceRecord=PublicRecord & {body:readonly string[];markdown?:string;download?:string;sections?:readonly ReferenceSection[];modules?:readonly {title:string;lessons:readonly string[]}[]}
-export const referenceRecords=records as readonly ReferenceRecord[]
+// The credential-free CI fixture uses exactly the same D005 reference package.
+import {searchRecords,type DetailRequest} from '../../shared/site/discovery.ts'
+import {metadata,detailFrom,type DomainRecord} from '../../shared/site/d005-domain.ts'
+import records from '../../content/development/d005-reference.json' with {type:'json'}
+export type ReferenceRecord=DomainRecord
+export const referenceRecords=records as unknown as readonly DomainRecord[]
 export const referenceRepository={
- async search(request:Parameters<typeof searchRecords>[1]) {return searchRecords(referenceRecords,request,true)},
- async detail(){return referenceRecords},
- async content(){return referenceRecords}
+ async search(request:Parameters<typeof searchRecords>[1]){return searchRecords(metadata(referenceRecords),request,true)},
+ async detail(){return metadata(referenceRecords)},
+ async content(){return metadata(referenceRecords)},
+ async selected(request:DetailRequest,authenticated:boolean){const records=metadata(referenceRecords),result=detailFrom(records,request,authenticated);const meta=result.status==='found'?records.find(r=>r.publicId.toLowerCase()===request.publicId.toLowerCase()):undefined;const record=meta?referenceRecords.find(r=>r.publicId===meta.publicId):undefined;return {records,result,record}},
+ async download(id:string){const r=metadata(referenceRecords).find(r=>r.publicId===id&&(r.type==='resource'||r.type==='webinar'));return r?referenceRecords.find(x=>x.publicId===id):undefined}
 }

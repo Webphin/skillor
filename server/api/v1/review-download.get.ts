@@ -5,9 +5,9 @@ export default defineEventHandler(async event=>{
   setResponseHeader(event,'Cache-Control','private, no-store')
   if(!hasAccount(event))throw createError({statusCode:401,statusMessage:'Sign in required'})
   const id=getQuery(event).id
-  const referenceRecords=await referenceFor(event)!.content()
-  const record=referenceRecords.find(r=>(r.type==='resource'||r.type==='webinar')&&r.publicId===id&&r.publication==='published'&&r.download)
-  if(!record)throw createError({statusCode:404,statusMessage:'Resource not found'})
+  if(typeof id!=='string'||!/^[0-9a-f-]{36}$/i.test(id))throw createError({statusCode:404,statusMessage:'Resource not found'})
+  const record=await referenceFor(event)!.download(id)
+  if(!record?.download)throw createError({statusCode:404,statusMessage:'Resource not found'})
   setResponseHeader(event,'Content-Type','text/csv; charset=utf-8')
   setResponseHeader(event,'Content-Disposition','attachment; filename="'+record.slug+'.csv"')
   setResponseHeader(event,'X-Content-Type-Options','nosniff')
