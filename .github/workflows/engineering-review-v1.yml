@@ -60,6 +60,9 @@ jobs:
       - name: Test native review lifecycle policy
         run: |
           node --test engineering/review/test/*.test.mjs
+          node --test engineering/review/control/test/*.test.mjs
+          bash -n engineering/review/control/runtime.sh
+          bash -n engineering/review/control/native-resume.sh
           node --check engineering/review/lifecycle.mjs
           bash -n engineering/review/start.sh
           bash -n engineering/review/control/bootstrap.sh
@@ -74,6 +77,26 @@ jobs:
         run: |
           npm run build
           node engineering/verify-d002-browser.mjs
+      - name: Build authenticated review with synthetic configuration only
+        env:
+          SKILLOR_REVIEW_AUTH: "1"
+          DATABASE_URL: postgresql://ci:dummy@ep-d004-ci-placeholder-pooler.us-east-2.aws.neon.tech/ci?sslmode=require
+          DIRECT_URL: postgresql://ci:dummy@ep-d004-ci-placeholder.us-east-2.aws.neon.tech/ci?sslmode=require
+          NUXT_AUTH0_CLIENT_ID: synthetic-ci-client
+          NUXT_AUTH0_DOMAIN: skillor-us-prod.us.auth0.com
+          NUXT_AUTH0_CLIENT_SECRET: synthetic-ci-not-a-secret
+          NUXT_AUTH0_SESSION_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          CODESPACE_NAME: synthetic-ci
+          GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: app.github.dev
+        run: |
+          bash -n engineering/review/mode.sh
+          bash -n engineering/review/authenticated.sh
+          npm run typecheck
+          npm run build
+          if grep -R -F -q 'synthetic-ci-not-a-secret' .output; then
+            echo 'Build contains injected client secret'; exit 1
+          fi
+          printf '\nAuthenticated review build verified with synthetic configuration; no tenant or database login attempted.\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Record baseline result
         run: |
           set -eu

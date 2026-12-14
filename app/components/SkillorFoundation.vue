@@ -27,12 +27,6 @@ function openDiscussion(event: MouseEvent) {
 
 <template>
   <div class="foundation">
-    <a class="sk-skip sk-button" href="#main-content">Skip to content</a>
-    <header class="site-header">
-      <SkContainer><div class="header-inner"><strong class="brand">Skillor</strong><span class="sk-secondary">Learning foundations</span></div></SkContainer>
-    </header>
-
-    <main id="main-content" tabindex="-1">
       <div class="hero-surface">
         <SkContainer>
           <section class="hero">
@@ -60,7 +54,7 @@ function openDiscussion(event: MouseEvent) {
             <SkCard class="reading-card">
               <article class="sk-editorial">
                 <p class="sk-secondary">Illustrative business case</p>
-                <h2>What makes a business decision good?</h2>
+                <h3>What makes a business decision good?</h3>
                 <p>A useful decision begins with a clear understanding of the problem. Before selecting a course of action, examine the information available and consider the people affected by the outcome.</p>
                 <p><em>Good reasoning is not simply finding an answer.</em> It is understanding why an answer makes sense, what assumptions support it and what could change it.</p>
                 <p>Compare the figures in the example, then consider how the interpretation might change if costs increased.</p>
@@ -119,17 +113,11 @@ function openDiscussion(event: MouseEvent) {
       <SkDialog ref="dialog" title="Consider the decision" title-id="discussion-title">
         <p>Which information would you need before deciding whether the business should expand?</p>
       </SkDialog>
-    </main>
-
-    <footer class="site-footer"><SkContainer><p>Skillor · Design foundation</p><p class="sk-secondary">Illustrative learning experience; final navigation and content follow their approved implementation stages.</p></SkContainer></footer>
   </div>
 </template>
 
 <style scoped>
 .foundation { overflow-wrap:anywhere; }
-.site-header { border-block-end:1px solid var(--sk-border); }
-.header-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--sk-space-3); min-block-size:var(--sk-header-height); padding-block:var(--sk-space-2); }
-.brand { color:var(--sk-brand); font-size:var(--sk-type-h2); letter-spacing:-.025em; }
 .hero-surface { background:var(--sk-surface-warm); }
 .hero { display:grid; align-items:center; gap:var(--sk-space-8); padding-block:var(--sk-section-gap); min-inline-size:0; }
 .hero-copy { min-inline-size:0; }
@@ -140,7 +128,7 @@ function openDiscussion(event: MouseEvent) {
 .selection-summary { margin-block:var(--sk-space-4) 0; color:var(--sk-text-muted); }
 .reading-layout,.practice-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--sk-space-6); }
 .reading-card > .sk-button { margin-block-start:var(--sk-space-4); }
-.reading-card .sk-editorial h2 { margin-block-start:0; color:var(--sk-heading); }
+.reading-card .sk-editorial h3 { margin-block-start:0; color:var(--sk-heading); }
 .sk-editorial .sk-secondary { font-family:var(--sk-font-ui); }
 .sk-table-scroll { border:1px solid var(--sk-border); border-radius:var(--sk-radius-control); }
 .sk-table-scroll table { min-inline-size:19rem; }
@@ -151,8 +139,6 @@ function openDiscussion(event: MouseEvent) {
 .lesson-art { display:grid; place-content:center; justify-items:center; text-align:center; aspect-ratio:16/9; gap:var(--sk-space-2); background:var(--sk-surface); color:var(--sk-heading); border-radius:var(--sk-radius-control); }
 .field-error { color:var(--sk-error); margin:0; }
 .feedback-area { margin-block-start:var(--sk-space-6); }
-.site-footer { padding-block:var(--sk-space-6); border-block-start:1px solid var(--sk-border); }
-.site-footer p { margin-block:var(--sk-space-2); }
 @media(min-width:48rem) { .hero { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); } }
 @media(min-width:64rem) { .reading-layout { grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); } .practice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:30rem) { .foundation :deep(.sk-card),.foundation :deep(.sk-dialog) { padding:var(--sk-space-4); } }

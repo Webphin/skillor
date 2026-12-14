@@ -1,11 +1,15 @@
 import process from 'node:process';
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { assertReviewEnvironment } from './shared/site/auth-review';
 const reviewPublicOnly = process.env.SKILLOR_REVIEW_PUBLIC_ONLY === "1";
+const reviewAuth = process.env.SKILLOR_REVIEW_AUTH === "1";
+if (reviewPublicOnly && reviewAuth) throw new Error('Review modes are mutually exclusive');
+if (reviewAuth) process.env.NUXT_AUTH0_APP_BASE_URL = assertReviewEnvironment(process.env);
 
 export default defineNuxtConfig({
   css: ["~/assets/scss/main.scss"],
   // A deliberately separate preview build: no synthetic Auth0 tenant, credentials or session.
-  modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : ["@auth0/auth0-nuxt"])],
+  modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : [reviewAuth ? ["@auth0/auth0-nuxt", { ssrUser: false, hydrateUser: false }] as [string, { ssrUser: boolean; hydrateUser: boolean }] : "@auth0/auth0-nuxt"])],
   ...(reviewPublicOnly ? {
     ignore: ["**/server/middleware/user-sync.ts", "**/server/plugins/user-sync-worker.ts"],
     // The production-only handlers are separately checked in the standard build.
@@ -13,7 +17,7 @@ export default defineNuxtConfig({
     typescript: { serverTsConfig: { exclude: ["../server/middleware/user-sync.ts", "../server/plugins/user-sync-worker.ts"] } },
   } : {}),
   compatibilityDate: "2025-07-15",
-  devtools: { enabled: true },
+  devtools: { enabled: !reviewAuth },
   routeRules: {
     "/_nuxt/**": {
       headers: { "cache-control": "public, max-age=31536000, immutable" },
@@ -24,13 +28,16 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     reviewPublicOnly,
-    public: { reviewPublicOnly },
+    reviewAuth,
+    public: { reviewPublicOnly, reviewAuth },
     auth0: {
-      domain: process.env.NUXT_AUTH0_DOMAIN,
-      clientId: process.env.NUXT_AUTH0_CLIENT_ID,
-      clientSecret: process.env.NUXT_AUTH0_CLIENT_SECRET,
-      sessionSecret: process.env.NUXT_AUTH0_SESSION_SECRET,
-      appBaseUrl: process.env.NUXT_AUTH0_APP_BASE_URL,
+      // Runtime environment overrides are resolved by Nuxt. Do not bake
+      // preview secrets into generated .output files.
+      domain: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_DOMAIN,
+      clientId: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_CLIENT_ID,
+      clientSecret: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_CLIENT_SECRET,
+      sessionSecret: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_SESSION_SECRET,
+      appBaseUrl: reviewAuth || reviewPublicOnly ? '' : process.env.NUXT_AUTH0_APP_BASE_URL,
     },
   },
 });

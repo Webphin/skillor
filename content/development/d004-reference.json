@@ -1,0 +1,514 @@
+[
+  {
+    "type": "course",
+    "publicId": "00000001-9d04-4a17-8b01-54d001d00401",
+    "slug": "business-finance",
+    "title": "Business finance essentials",
+    "summary": "Learn to distinguish revenue, profit and cash flow.",
+    "classification": [
+      "Finance"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "A business can earn a profit without collecting cash immediately. This course introduces the income statement, cash-flow timing and decisions about working capital.",
+      "Start with the introductory lesson, then compare cash collections and payment obligations in the practice lesson."
+    ],
+    "modules": [
+      {
+        "title": "Financial statements and cash timing",
+        "lessons": [
+          "00000002-9d04-4a17-8b01-54d001d00401"
+        ]
+      },
+      {
+        "title": "Working capital and decisions",
+        "lessons": [
+          "00000003-9d04-4a17-8b01-54d001d00401"
+        ]
+      }
+    ],
+    "markdown": "## Business finance essentials\n\nA business can earn a profit without collecting cash immediately. This course introduces the income statement, cash-flow timing and decisions about working capital.\n\nStart with the introductory lesson, then compare cash collections and payment obligations in the practice lesson."
+  },
+  {
+    "type": "lesson",
+    "publicId": "00000002-9d04-4a17-8b01-54d001d00401",
+    "slug": "profit-and-cash-flow",
+    "title": "Profit and cash flow",
+    "summary": "Compare accounting profit with actual cash movements.",
+    "classification": [
+      "Finance"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "A credit sale increases revenue but may not increase cash until the customer pays. Profit measures revenue less expenses; cash flow measures money moving in and out.",
+      "Example: a business invoices ₹100,000 and pays ₹75,000 in costs. If it collects ₹60,000 this month, profit is ₹25,000, but these cash flows produce a ₹15,000 shortfall. Explain why a profitable business may still need working capital."
+    ],
+    "coursePublicId": "00000001-9d04-4a17-8b01-54d001d00401",
+    "markdown": "## Profit and cash flow\n\nA credit sale increases revenue but may not increase cash until the customer pays. Profit measures revenue less expenses; cash flow measures money moving in and out.\n\nExample: a business invoices ₹100,000 and pays ₹75,000 in costs. If it collects ₹60,000 this month, profit is ₹25,000, but these cash flows produce a ₹15,000 shortfall. Explain why a profitable business may still need working capital."
+  },
+  {
+    "type": "lesson",
+    "publicId": "00000003-9d04-4a17-8b01-54d001d00401",
+    "slug": "working-capital-practice",
+    "title": "Working capital practice",
+    "summary": "Apply cash timing to a practical business decision.",
+    "classification": [
+      "Finance"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "authenticated",
+    "body": [
+      "Assume opening cash of ₹20,000, customer receipts of ₹60,000, supplier payments of ₹50,000 and salaries of ₹25,000. Calculate ending cash and identify a timing risk.",
+      "Ending cash is ₹5,000. Consider whether delaying a discretionary purchase or improving collections would provide a safer buffer. Explain the trade-offs rather than assuming one correct response."
+    ],
+    "coursePublicId": "00000001-9d04-4a17-8b01-54d001d00401",
+    "markdown": "## Working capital practice\n\nAssume opening cash of ₹20,000, customer receipts of ₹60,000, supplier payments of ₹50,000 and salaries of ₹25,000. Calculate ending cash and identify a timing risk.\n\nEnding cash is ₹5,000. Consider whether delaying a discretionary purchase or improving collections would provide a safer buffer. Explain the trade-offs rather than assuming one correct response."
+  },
+  {
+    "type": "article",
+    "publicId": "00000004-9d04-4a17-8b01-54d001d00401",
+    "slug": "profit-versus-cash",
+    "title": "Why profit and cash are different",
+    "summary": "Understand the distinction using a simple business case.",
+    "classification": [
+      "Finance"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "Profit reflects economic performance during a period, while cash flow reflects the timing of receipts and payments.",
+      "A retailer may show a positive margin while cash is tied up in unsold inventory. Evaluate both statements before deciding whether the business can afford expansion."
+    ],
+    "sections": [
+      {
+        "title": "Profit and cash measure different things",
+        "paragraphs": [
+          "Profit reflects economic performance during a period, while cash flow reflects the timing of receipts and payments.",
+          "A retailer may show a positive margin while cash is tied up in unsold inventory. Evaluate both statements before deciding whether the business can afford expansion."
+        ]
+      },
+      {
+        "title": "Worked example",
+        "paragraphs": [
+          "Consider a retailer that invoices ₹100,000, pays ₹75,000 in expenses and collects ₹60,000. Under these simplifying assumptions, profit is ₹25,000 and the net cash movement is negative ₹15,000."
+        ],
+        "table": {
+          "headers": [
+            "Measure",
+            "Amount (₹)"
+          ],
+          "rows": [
+            [
+              "Revenue",
+              "100,000"
+            ],
+            [
+              "Expenses",
+              "75,000"
+            ],
+            [
+              "Profit",
+              "25,000"
+            ],
+            [
+              "Cash receipts",
+              "60,000"
+            ],
+            [
+              "Net cash movement",
+              "−15,000"
+            ]
+          ]
+        }
+      },
+      {
+        "title": "Questions to consider",
+        "paragraphs": [
+          "What could improve cash flow without increasing revenue? Which costs must be paid before customers settle their invoices?"
+        ]
+      }
+    ],
+    "markdown": "## Profit and cash measure different things\n\nProfit reflects economic performance during a period, while cash flow reflects the timing of receipts and payments.\n\nA retailer may show a positive margin while cash is tied up in unsold inventory. Evaluate both statements before deciding whether the business can afford expansion.\n\n## Worked example\n\nConsider a retailer that invoices ₹100,000, pays ₹75,000 in expenses and collects ₹60,000. Under these simplifying assumptions, profit is ₹25,000 and the net cash movement is negative ₹15,000.\n\n| Measure | Amount (₹) |\n| --- | --- |\n| Revenue | 100,000 |\n| Expenses | 75,000 |\n| Profit | 25,000 |\n| Cash receipts | 60,000 |\n| Net cash movement | −15,000 |\n\n## Questions to consider\n\nWhat could improve cash flow without increasing revenue? Which costs must be paid before customers settle their invoices?\n\n## Decision checklist\n\n- Identify the accounting period and the cash collection period.\n- Separate operating costs from payments for assets.\n- Explain the assumptions and the limits of your cash estimate."
+  },
+  {
+    "type": "article",
+    "publicId": "00000005-9d04-4a17-8b01-54d001d00401",
+    "slug": "customer-segments",
+    "title": "Understanding customer segments",
+    "summary": "Explore how segmentation supports business decisions.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "A segment groups customers with similar needs or behaviours. Useful segmentation helps a business choose a relevant product, message and distribution channel.",
+      "Consider a training provider serving working professionals and full-time students. Compare their scheduling needs and evaluate how the service might respond."
+    ],
+    "sections": [
+      {
+        "title": "What segmentation means",
+        "paragraphs": [
+          "A segment groups customers with similar needs or behaviours. Useful segmentation helps a business choose a relevant product, message and distribution channel.",
+          "Consider a training provider serving working professionals and full-time students. Compare their scheduling needs and evaluate how the service might respond."
+        ]
+      },
+      {
+        "title": "Apply the concept",
+        "paragraphs": [
+          "Compare two groups using needs, purchasing context and the cost of reaching them. Avoid assuming that age alone explains behaviour."
+        ]
+      }
+    ],
+    "markdown": "## What segmentation means\n\nA segment groups customers with similar needs or behaviours. Useful segmentation helps a business choose a relevant product, message and distribution channel.\n\nConsider a training provider serving working professionals and full-time students. Compare their scheduling needs and evaluate how the service might respond.\n\n## Apply the concept\n\nCompare two groups using needs, purchasing context and the cost of reaching them. Avoid assuming that age alone explains behaviour."
+  },
+  {
+    "type": "career",
+    "publicId": "00000006-9d04-4a17-8b01-54d001d00401",
+    "slug": "financial-analyst",
+    "title": "Financial analyst",
+    "summary": "Explore typical analysis tasks and skills.",
+    "classification": [
+      "Finance"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "Financial analysts interpret financial statements, build models and communicate findings. A role may involve forecasting, budgeting or evaluating business performance.",
+      "Practice interpreting a simple profit and loss statement. Explain the assumptions behind your conclusions, and communicate uncertainty clearly."
+    ],
+    "markdown": "## Financial analyst\n\nFinancial analysts interpret financial statements, build models and communicate findings. A role may involve forecasting, budgeting or evaluating business performance.\n\nPractice interpreting a simple profit and loss statement. Explain the assumptions behind your conclusions, and communicate uncertainty clearly."
+  },
+  {
+    "type": "project",
+    "publicId": "00000007-9d04-4a17-8b01-54d001d00401",
+    "slug": "monthly-budget",
+    "title": "Build a monthly business budget",
+    "summary": "Practise estimating revenue, costs and cash requirements.",
+    "classification": [
+      "Finance"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "authenticated",
+    "body": [
+      "Create a monthly budget with expected revenue, variable costs and fixed costs. Compare the base case against a 10% reduction in sales.",
+      "Deliver a table with assumptions and a short explanation of which expenses are flexible. Discuss the difference between profitability and cash availability."
+    ],
+    "sections": [
+      {
+        "title": "Instructions",
+        "paragraphs": [
+          "Create a monthly budget with expected revenue, variable costs and fixed costs. Compare the base case against a 10% reduction in sales.",
+          "Deliver a table with assumptions and a short explanation of which expenses are flexible. Discuss the difference between profitability and cash availability."
+        ]
+      },
+      {
+        "title": "Deliverables",
+        "paragraphs": [
+          "A base-case budget, a downside scenario, a cash-flow estimate and a short written recommendation. State every assumption."
+        ]
+      }
+    ],
+    "markdown": "## Instructions\n\nCreate a monthly budget with expected revenue, variable costs and fixed costs. Compare the base case against a 10% reduction in sales.\n\nDeliver a table with assumptions and a short explanation of which expenses are flexible. Discuss the difference between profitability and cash availability.\n\n## Deliverables\n\nA base-case budget, a downside scenario, a cash-flow estimate and a short written recommendation. State every assumption."
+  },
+  {
+    "type": "webinar",
+    "publicId": "00000008-9d04-4a17-8b01-54d001d00401",
+    "slug": "business-decisions",
+    "title": "Business decision-making workshop",
+    "summary": "Explore the structure of a learning workshop.",
+    "classification": [
+      "Management"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "Reference workshop outline: identify a business problem, examine relevant evidence, compare alternatives and communicate a recommendation.",
+      "This is development reference content, not a scheduled event. No live meeting or registration is advertised."
+    ],
+    "eventStatus": "upcoming",
+    "sections": [
+      {
+        "title": "Session overview",
+        "paragraphs": [
+          "Reference workshop outline: identify a business problem, examine relevant evidence, compare alternatives and communicate a recommendation.",
+          "This is development reference content, not a scheduled event. No live meeting or registration is advertised."
+        ]
+      },
+      {
+        "title": "Participation",
+        "paragraphs": [
+          "This is an unscheduled development exercise. A test registration demonstrates eligibility; no actual meeting link or recording exists."
+        ]
+      }
+    ],
+    "markdown": "## Session overview\n\nReference workshop outline: identify a business problem, examine relevant evidence, compare alternatives and communicate a recommendation.\n\nThis is development reference content, not a scheduled event. No live meeting or registration is advertised.\n\n## Participation\n\nThis is an unscheduled development exercise. A test registration demonstrates eligibility; no actual meeting link or recording exists."
+  },
+  {
+    "type": "resource",
+    "publicId": "00000009-9d04-4a17-8b01-54d001d00401",
+    "slug": "cash-flow-worksheet",
+    "title": "Cash flow worksheet",
+    "summary": "A practical CSV worksheet for tracking receipts and payments.",
+    "classification": [
+      "Finance"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "Use this worksheet to estimate cash movements. Enter opening cash, receipts and payments; ending cash equals opening cash plus receipts minus payments.",
+      "The example figures are illustrative. Replace them with your own assumptions and compare different scenarios."
+    ],
+    "download": "Month,Opening cash,Receipts,Payments,Ending cash\nJanuary,20000,60000,75000,5000\nFebruary,5000,90000,65000,30000\n",
+    "markdown": "## Cash flow worksheet\n\nUse this worksheet to estimate cash movements. Enter opening cash, receipts and payments; ending cash equals opening cash plus receipts minus payments.\n\nThe example figures are illustrative. Replace them with your own assumptions and compare different scenarios."
+  },
+  {
+    "type": "resource",
+    "publicId": "00000010-9d04-4a17-8b01-54d001d00401",
+    "slug": "budget-template",
+    "title": "Monthly budget template",
+    "summary": "A CSV starting point for a simple business budget.",
+    "classification": [
+      "Finance"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "List expected revenue and expenses. Separate fixed costs from costs that change with sales.",
+      "Use the difference between revenue and total expenses as a first estimate of profit, and prepare a separate cash forecast."
+    ],
+    "download": "Item,Planned amount,Actual amount\nRevenue,100000,\nVariable costs,40000,\nFixed costs,35000,\n",
+    "markdown": "## Monthly budget template\n\nList expected revenue and expenses. Separate fixed costs from costs that change with sales.\n\nUse the difference between revenue and total expenses as a first estimate of profit, and prepare a separate cash forecast."
+  },
+  {
+    "type": "resource",
+    "publicId": "00000011-9d04-4a17-8b01-54d001d00401",
+    "slug": "customer-interview-guide",
+    "title": "Customer interview guide",
+    "summary": "A structured guide for exploring customer needs.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "Ask open questions about current behaviour, unmet needs and the context in which the problem occurs. Avoid leading questions.",
+      "Record observations separately from interpretations. Look for patterns before drawing conclusions."
+    ],
+    "download": "Question,Notes\nWhat problem are you trying to solve?,\nHow do you solve it today?,\nWhat works well?,\nWhat is difficult?,\n",
+    "markdown": "## Customer interview guide\n\nAsk open questions about current behaviour, unmet needs and the context in which the problem occurs. Avoid leading questions.\n\nRecord observations separately from interpretations. Look for patterns before drawing conclusions."
+  },
+  {
+    "type": "career",
+    "publicId": "00000012-9d04-4a17-8b01-54d001d00401",
+    "slug": "marketing-specialist",
+    "title": "Marketing specialist",
+    "summary": "Explore customer research and campaign measurement.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "Marketing specialists research audiences, support campaigns and measure results. They need communication, analytical and planning skills.",
+      "Compare two campaigns with different costs and outcomes. Explain which metrics matter for the campaign objective."
+    ],
+    "markdown": "## Marketing specialist\n\nMarketing specialists research audiences, support campaigns and measure results. They need communication, analytical and planning skills.\n\nCompare two campaigns with different costs and outcomes. Explain which metrics matter for the campaign objective."
+  },
+  {
+    "type": "course",
+    "publicId": "00000013-9d04-4a17-8b01-54d001d00401",
+    "slug": "customer-research",
+    "title": "Customer research fundamentals",
+    "summary": "Learn how to collect and interpret evidence about customer needs.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "This course uses a hypothetical small-business decision to introduce customer research, interviews and synthesis.",
+      "The aim is to distinguish observations from assumptions and decide what evidence would reduce uncertainty."
+    ],
+    "markdown": "## Customer research fundamentals\n\nThis course uses a hypothetical small-business decision to introduce customer research, interviews and synthesis.\n\nThe aim is to distinguish observations from assumptions and decide what evidence would reduce uncertainty.",
+    "modules": [
+      {
+        "title": "Questions and evidence",
+        "lessons": [
+          "00000014-9d04-4a17-8b01-54d001d00401",
+          "00000015-9d04-4a17-8b01-54d001d00401"
+        ]
+      },
+      {
+        "title": "Decision-making",
+        "lessons": [
+          "00000016-9d04-4a17-8b01-54d001d00401"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "lesson",
+    "publicId": "00000014-9d04-4a17-8b01-54d001d00401",
+    "slug": "research-questions",
+    "title": "Framing research questions",
+    "summary": "Turn an uncertain business decision into researchable questions.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "A useful research question connects evidence to a decision. For a new learning product, ask what tasks learners are trying to complete and which constraints affect participation.",
+      "Compare open questions with questions that suggest an answer. Describe why a neutral prompt provides more useful evidence."
+    ],
+    "markdown": "## Framing research questions\n\nA useful research question connects evidence to a decision. For a new learning product, ask what tasks learners are trying to complete and which constraints affect participation.\n\nCompare open questions with questions that suggest an answer. Describe why a neutral prompt provides more useful evidence.",
+    "coursePublicId": "00000013-9d04-4a17-8b01-54d001d00401"
+  },
+  {
+    "type": "lesson",
+    "publicId": "00000015-9d04-4a17-8b01-54d001d00401",
+    "slug": "interview-evidence",
+    "title": "Interpreting interview evidence",
+    "summary": "Separate direct observations from interpretation.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "authenticated",
+    "body": [
+      "Imagine four hypothetical interviews with students. Two describe difficulty scheduling study; one describes confusion about course choices; one mentions internet access.",
+      "Group observations by theme, retain minority views and explain why four interviews cannot establish population percentages."
+    ],
+    "markdown": "## Interpreting interview evidence\n\nImagine four hypothetical interviews with students. Two describe difficulty scheduling study; one describes confusion about course choices; one mentions internet access.\n\nGroup observations by theme, retain minority views and explain why four interviews cannot establish population percentages.",
+    "coursePublicId": "00000013-9d04-4a17-8b01-54d001d00401"
+  },
+  {
+    "type": "lesson",
+    "publicId": "00000016-9d04-4a17-8b01-54d001d00401",
+    "slug": "research-decisions",
+    "title": "From evidence to decisions",
+    "summary": "Compare possible responses and identify further evidence.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "authenticated",
+    "body": [
+      "Create three options for a study-support product: a shorter lesson, clearer course navigation and downloadable notes.",
+      "For each option, write the evidence supporting it, the most important uncertainty and a low-cost way to test the assumption."
+    ],
+    "markdown": "## From evidence to decisions\n\nCreate three options for a study-support product: a shorter lesson, clearer course navigation and downloadable notes.\n\nFor each option, write the evidence supporting it, the most important uncertainty and a low-cost way to test the assumption.",
+    "coursePublicId": "00000013-9d04-4a17-8b01-54d001d00401"
+  },
+  {
+    "type": "article",
+    "publicId": "00000017-9d04-4a17-8b01-54d001d00401",
+    "slug": "process-bottlenecks",
+    "title": "Recognizing a process bottleneck",
+    "summary": "Use capacity and work queues to understand delays.",
+    "classification": [
+      "Operations"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "Consider a hypothetical service with two stages. The first handles ten requests each hour and the second handles six. If arrivals exceed six per hour, unfinished work can accumulate.",
+      "Changing the first stage alone will not remove the constraint. Compare changes to capacity, process quality and arrival patterns."
+    ],
+    "markdown": "## Recognizing a process bottleneck\n\nConsider a hypothetical service with two stages. The first handles ten requests each hour and the second handles six. If arrivals exceed six per hour, unfinished work can accumulate.\n\nChanging the first stage alone will not remove the constraint. Compare changes to capacity, process quality and arrival patterns."
+  },
+  {
+    "type": "career",
+    "publicId": "00000018-9d04-4a17-8b01-54d001d00401",
+    "slug": "operations-analyst",
+    "title": "Operations analyst",
+    "summary": "Explore process analysis, capacity planning and practical skills.",
+    "classification": [
+      "Operations"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "An operations analyst investigates how work moves through an organization. Typical tasks may include tracking delays, measuring capacity and comparing improvement options.",
+      "Practise mapping a service process and explaining where extra information would improve a recommendation."
+    ],
+    "markdown": "## Operations analyst\n\nAn operations analyst investigates how work moves through an organization. Typical tasks may include tracking delays, measuring capacity and comparing improvement options.\n\nPractise mapping a service process and explaining where extra information would improve a recommendation."
+  },
+  {
+    "type": "project",
+    "publicId": "00000019-9d04-4a17-8b01-54d001d00401",
+    "slug": "service-capacity",
+    "title": "Analyse service capacity",
+    "summary": "Build a small capacity and queue analysis.",
+    "classification": [
+      "Operations"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "authenticated",
+    "body": [
+      "Create a hypothetical two-stage process with hourly demand and capacity. Identify which stage constrains throughput and estimate unfinished work over four hours.",
+      "Prepare a table, state simplifying assumptions and compare a capacity improvement with a reduction in avoidable rework."
+    ],
+    "markdown": "## Analyse service capacity\n\nCreate a hypothetical two-stage process with hourly demand and capacity. Identify which stage constrains throughput and estimate unfinished work over four hours.\n\nPrepare a table, state simplifying assumptions and compare a capacity improvement with a reduction in avoidable rework."
+  },
+  {
+    "type": "webinar",
+    "publicId": "00000020-9d04-4a17-8b01-54d001d00401",
+    "slug": "customer-research-workshop",
+    "title": "Customer research workshop",
+    "summary": "Reference workshop for practicing interview design.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "This unscheduled reference session demonstrates the structure of an educational workshop, not an actual advertised event.",
+      "Draft a neutral question, discuss the evidence it could collect and compare different interpretations."
+    ],
+    "markdown": "## Customer research workshop\n\nThis unscheduled reference session demonstrates the structure of an educational workshop, not an actual advertised event.\n\nDraft a neutral question, discuss the evidence it could collect and compare different interpretations.\n\n## Reference materials\n\nUse the downloadable practice sheet to separate observations from interpretations. No recording or real meeting exists for this development example.",
+    "eventStatus": "previous",
+    "download": "Activity,Notes\nResearch question,\nObservation,\nInterpretation,\nNext evidence,\n"
+  },
+  {
+    "type": "resource",
+    "publicId": "00000021-9d04-4a17-8b01-54d001d00401",
+    "slug": "process-mapping-template",
+    "title": "Process mapping template",
+    "summary": "A CSV worksheet to document process steps and capacity.",
+    "classification": [
+      "Operations"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "List each step in a hypothetical service process, its capacity, dependencies and observed delays. Use the table to identify questions for further investigation."
+    ],
+    "markdown": "## Process mapping template\n\nList each step in a hypothetical service process, its capacity, dependencies and observed delays. Use the table to identify questions for further investigation.",
+    "download": "Step,Capacity per hour,Observed delay,Notes\nIntake,,,\nReview,,,\nCompletion,,,\n"
+  }
+]

@@ -56,3 +56,8 @@ img,video { max-inline-size:100%; height:auto; }
 .sk-skip { position:absolute; inset-inline-start:var(--sk-space-4); top:var(--sk-space-2); clip-path:inset(50%); z-index:10; }
 .sk-skip:focus { clip-path:none; }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+
+/* Sticky navigation must not obscure fragment destinations or keyboard focus. */
+html { scroll-padding-block-start:calc(var(--sk-header-height) + var(--sk-space-4)); }
+.sk-skip { z-index:30; }
+@media(max-width:40rem) { html { scroll-padding-block-start:calc(var(--sk-header-height) * 2 + var(--sk-space-4)); } }

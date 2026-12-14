@@ -71,6 +71,82 @@ try{
  assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
+ // D004 actual navigation and URL semantics, separate from content service acceptance.
+ await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'Desktop restored');
+ const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav > a,.learn-toggle')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
+ assert.deepEqual(nav,['Learn','Articles','Careers','Projects','Webinars']);
+ assert.equal(await evaluate("document.querySelectorAll('.learn-entry > button').length"),1);
+ assert.equal(await evaluate("document.querySelectorAll('.learn-entry > a').length"),0);
+ const learnPoint=await evaluate("(()=>{const b=document.querySelector('.learn-toggle span').getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}})()");
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',...learnPoint});
+ await eventually(()=>evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor!=='rgba(0, 0, 0, 0)'"),'Unified Learn hover highlight missing');
+ await evaluate("document.querySelector('.learn-toggle span').click()");
+ await eventually(()=>evaluate("document.querySelector('.learn-toggle').getAttribute('aria-expanded')==='true' && !!document.querySelector('#learn-panel a[href=\"/resources\"]') && !!document.querySelector('#learn-panel a[href=\"/learn\"]')"),'Learn label click did not open dropdown');
+ await evaluate("document.querySelector('.learn-toggle svg').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+ await eventually(()=>evaluate("!document.querySelector('#learn-panel')"),'Arrow click did not close dropdown');
+ await evaluate("document.querySelector('.learn-toggle').click()");
+ await eventually(()=>evaluate("!!document.querySelector('#learn-panel')"),'Learn button click failed');
+ assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#learn-panel a')).map(a=>a.textContent.trim())"),['Learn','Resources']);
+ await evaluate("document.querySelector('#learn-panel a[href=\"/learn\"]').click()");
+ await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('.learn-toggle').classList.contains('is-active') && !document.querySelector('#learn-panel')"),'Learn catalogue navigation failed');
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:850});
+ assert.equal(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).boxShadow"),'none');
+ assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor"),'rgba(0, 0, 0, 0)');
+ await evaluate("document.querySelector('.search-toggle').click()");
+ await eventually(()=>evaluate("document.activeElement.id==='global-header-query'"),'Search focus failed');
+ await evaluate("(()=>{const el=document.querySelector('#global-header-query');el.value='articles';el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#header-search').requestSubmit()})()");
+ await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Global search route failed');
+ await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Mobile viewport restored');
+ await evaluate("document.querySelector('.menu-toggle').click()");
+ await eventually(()=>evaluate("!!document.querySelector('#mobile-navigation a[href=\"/articles\"]') && !!document.activeElement.closest('#mobile-navigation')"),'Mobile menu failed or focus not placed');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("!document.querySelector('#mobile-navigation')&&document.activeElement.classList.contains('menu-toggle')"),'Mobile menu focus restoration failed');
+ for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/guidance','/about','/contact','/privacy','/terms','/search']){const res=await fetch(origin+path);assert.equal(res.status,200,path);const html=await res.text();assert.ok(html.includes('app-header')&&html.includes('app-footer'),path+' shared shell');}
+ for(const path of ['/not-a-page','/topics/finance','/articles/42/title','/articles/550e8400-e29b-41d4-a716-446655440000/title','/learn/550e8400-e29b-41d4-a716-446655440000/finance/lessons/7c499a13-705d-40ca-8a55-965b1c2350aa/lesson']){const res=await fetch(origin+path);assert.equal(res.status,404,path);}
+ // Every actual static route gets the same cumulative shell and responsive checks.
+ for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/search','/about','/guidance','/contact','/privacy','/terms']){
+  await send('Page.navigate',{url:origin+path});
+  await eventually(()=>evaluate("location.pathname==="+JSON.stringify(path)+" && document.readyState==='complete' && !!document.querySelector('main h1')"),'Route did not render '+path);
+  for(const width of [320,768,1024,1280]){
+   await viewport(width);await eventually(()=>evaluate('innerWidth==='+width),'Viewport not applied');
+   const facts=await evaluate("({scroll:document.documentElement.scrollWidth,main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,header:document.querySelectorAll('.app-header').length,footer:document.querySelectorAll('.app-footer').length})");
+   assert.ok(facts.scroll<=width+1,path+' overflow at '+width);assert.deepEqual([facts.main,facts.h1,facts.header,facts.footer],[1,1,1,1],path+' landmarks');
+  }
+ }
+ const discovery=await fetch(origin+'/api/v1/discovery?q=finance&scope=articles');assert.equal(discovery.status,200);assert.equal((await discovery.json()).status,'ready');assert.equal(discovery.headers.get('cache-control'),'no-store');
+ assert.equal((await fetch(origin+'/api/v1/discovery?scope=topics')).status,400);
+ assert.equal((await fetch(origin+'/api/v1/discovery',{method:'POST'})).status,503);
+ assert.equal((await fetch(origin+'/api/private')).status,503);
+ // Real protected-resource and session flow, not merely a successful HTTP route.
+ await viewport(1280);await send('Page.navigate',{url:origin+'/resources'});
+ await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]')"),'Resources catalogue missing');
+ await evaluate("document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]').click()");
+ await eventually(()=>evaluate("location.pathname.includes('cash-flow-worksheet') && !![...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download'))"),'Resource detail or guest prompt missing');
+ const resourcePath=await evaluate('location.pathname');
+ const downloadPath='/api/v1/review-download?id=00000009-9d04-4a17-8b01-54d001d00401';
+ assert.equal((await fetch(origin+downloadPath)).status,401);
+ await evaluate("[...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download')).click()");
+ await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Sign in page did not open');
+ await eventually(async()=>{const current=await evaluate("location.pathname");if(current==='/sign-in')await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(resourcePath)+" && !!document.querySelector('main a[href*=\"review-download\"]')");},'Sign-in return or download action failed');
+ const downloaded=await evaluate("(async()=>{const r=await fetch("+JSON.stringify(downloadPath)+");return {status:r.status,text:await r.text(),disposition:r.headers.get('content-disposition')}})()");
+ assert.equal(downloaded.status,200);assert.match(downloaded.text,/Opening cash/);assert.match(downloaded.disposition,/attachment/);
+ await eventually(()=>evaluate("!!document.querySelector('.profile-toggle svg') && !document.querySelector('.account-link')"),'Signed-in profile icon missing');
+ await evaluate("document.querySelector('.profile-toggle').click()");
+ await eventually(()=>evaluate("document.querySelector('.profile-toggle').getAttribute('aria-expanded')==='true' && document.activeElement.classList.contains('account-action')"),'Profile disclosure/focus failed');
+ await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Profile mobile viewport failed');
+ await eventually(()=>evaluate("!document.querySelector('#profile-panel')"),'Breakpoint did not close profile');
+ await evaluate("document.querySelector('.profile-toggle').click()");
+ await eventually(()=>evaluate("(()=>{const p=document.querySelector('#profile-panel');if(!p)return false;const b=p.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth})()"),'Mobile profile overflow');
+ await evaluate("document.querySelector('.account-action').click()");
+ await eventually(()=>evaluate("location.pathname==='/' && document.querySelector('.account-link').textContent.trim()==='Sign in'"),'Sign out failed');
+ assert.equal(await evaluate("(async()=> (await fetch("+JSON.stringify(downloadPath)+")).status)()"),401);
+ assert.equal((await fetch(origin+'/api/v1/review-sign-in',{method:'POST'})).status,403);
+ const protectedLesson='/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/00000003-9d04-4a17-8b01-54d001d00401/working-capital-practice';
+ const guest=await fetch(origin+protectedLesson,{redirect:'manual'});assert.ok([301,302,303,307,308].includes(guest.status));assert.match(guest.headers.get('location'),/sign-in/);
+ const detailGuest=await fetch(origin+'/api/v1/discovery-detail?section=learn&publicId=00000003-9d04-4a17-8b01-54d001d00401&slug=working-capital-practice&coursePublicId=00000001-9d04-4a17-8b01-54d001d00401&courseSlug=business-finance').then(r=>r.json());assert.equal(detailGuest.status,'sign-in');assert.ok(!('body' in detailGuest));
+ console.log('D004_FUNCTIONAL_ACCEPTANCE',{resourceDownload:200,guestDownload:401,signInReturn:true,signOut:true,protectedLesson:true});
+ console.log('D004_STATIC_ROUTE_REFLOW',48);
+ console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
  assert.deepEqual(errors,[],'Browser runtime exceptions');
  console.log('CUMULATIVE_BROWSER_ACCEPTANCE',JSON.stringify({facts,d003Widths,d003Zoom,motion,fontRequests,remoteRequests}));
 } catch(e){console.error(serverLines.join('').slice(-5000));throw e;}finally{for(const p of pending.values())clearTimeout(p.timer);socket?.close();browser?.kill();server?.kill();if(profile){await delay(400);try{rmSync(profile,{recursive:true,force:true});}catch{}}}

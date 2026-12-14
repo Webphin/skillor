@@ -1,34 +1,28 @@
 #!/usr/bin/env bash
-set -euo pipefail
-review_node_path() {
-  local d
-  for d in /usr/local/share/nvm/current/bin /usr/local/bin /usr/bin /opt/node/bin "$HOME/.nvm/current/bin" /usr/local/share/nvm/versions/node/v24*/bin "$HOME"/.nvm/versions/node/v24*/bin; do
-    if [[ -x "$d/node" && -x "$d/npm" && -x "$d/npx" ]] && [[ $("$d/node" -p 'process.versions.node.split(".")[0]') == 24 ]]; then
-      export PATH="$d:$PATH"; hash -r; return 0
-    fi
-  done
-  if command -v node >/dev/null && command -v npm >/dev/null && command -v npx >/dev/null && [[ $(node -p 'process.versions.node.split(".")[0]') == 24 ]]; then return 0; fi
-  echo 'REVIEW_STAGE_FAILED=node-toolchain; Node 24 and npm not found; inspect Codespace creation logs for recovery mode' >&2
-  return 127
-}
-review_node_path
-printf 'REVIEW_NODE=%s NPM=%s\n' "$(node --version)" "$(npm --version)"
-if [[ -n "${DATABASE_URL:-}${DIRECT_URL:-}${NUXT_AUTH0_CLIENT_SECRET:-}${NUXT_AUTH0_SESSION_SECRET:-}${AWS_SECRET_ACCESS_KEY:-}" ]]; then echo 'Inherited application credentials forbidden'; exit 1; fi
-test -f .output/server/index.mjs
-dir=/tmp/skillor-review
-mkdir -p "$dir"
-exec 9>"$dir/lock";flock 9
-sha=$(git rev-parse HEAD)
-if [[ $(cat "$dir/commit" 2>/dev/null || true) == "$sha" ]] && curl -fsS --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1; then exit 0; fi
-if [[ -s "$dir/pid" ]]; then
- pid=$(cat "$dir/pid")
- if [[ $pid =~ ^[1-9][0-9]*$ && -r /proc/$pid/cmdline ]] && tr '\0' ' ' < "/proc/$pid/cmdline" | grep -Fxq 'node .output/server/index.mjs '; then
-  kill "$pid";for i in $(seq 1 20);do kill -0 "$pid" 2>/dev/null || break;sleep .25;done
- fi
+# Native Codespaces hook: never blocks provider startup, never launches an
+# unapproved revision, never reads secrets from disk, never keeps compute awake.
+set -Eeuo pipefail
+umask 077
+cd /workspaces/skillor
+state=/workspaces/.skillor-review
+mkdir -p "$state"
+stamp(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >> "$state/native-resume.log"; }
+if [[ ! -s "$state/desired" || ! -s "$state/runtime.sh" ]]; then
+ stamp 'awaiting first verified controller activation'
+ exit 0
 fi
-if curl -fsS --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1;then echo 'Unmanaged or stale process occupies review port';exit 1;fi
-rm -f "$dir/commit"
-nohup env HOST=0.0.0.0 PORT=3000 NITRO_HOST=0.0.0.0 NITRO_PORT=3000 NODE_ENV=production node .output/server/index.mjs >"$dir/server.log" 2>&1 </dev/null 9>&- &
-echo "$!" > "$dir/pid"
-for i in $(seq 1 40); do if curl -fsS --max-time 2 http://127.0.0.1:3000/api/v1/health >/dev/null 2>&1; then printf '%s\n' "$sha" > "$dir/commit";exit 0;fi;sleep 1;done
-echo 'Preview failed'; exit 1
+IFS=: read -r expected mode < "$state/desired"
+if [[ ! "$expected" =~ ^[0-9a-f]{40}$ || ! "$mode" =~ ^(auth|public-only)$ || "$(git rev-parse HEAD)" != "$expected" || -n "$(git status --porcelain)" ]]; then
+ stamp 'refusing unapproved or dirty revision'
+ exit 0
+fi
+if [[ "$mode" == auth ]]; then
+ if [[ ! -s "$state/approved-target.json" ]]; then stamp 'approved target absent';exit 0;fi
+ mkdir -p "$HOME/.config/skillor-review"
+ cp "$state/approved-target.json" "$HOME/.config/skillor-review/approved-target.json"
+ chmod 600 "$HOME/.config/skillor-review/approved-target.json"
+fi
+# The runtime validates credentials and target again before any database write.
+# No network polling, interactive prompt or build in the lifecycle hook.
+nohup setsid bash "$state/runtime.sh" "$expected" "$mode" >> "$state/native-resume.log" 2>&1 </dev/null &
+stamp 'activation delegated'

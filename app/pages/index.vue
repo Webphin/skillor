@@ -1,0 +1,1 @@
+<template><SkillorFoundation/><HomeDiscovery/></template>
