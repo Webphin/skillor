@@ -60,6 +60,7 @@ export default defineEventHandler(async (event) => {
   // restrictions, not a client hint or subject prefix, isolate the two databases.
   if (config.reviewAuth && !isDatabaseSubject(auth0User)) return;
   event.context.skillorAccount = true;
+  event.context.skillorSubject = auth0User.sub;
 
   const user = {
     sub: auth0User.sub,

@@ -66,7 +66,8 @@ watch(() => route.fullPath, () => closePanels())
         <BrandLogo />
         <nav class="desktop-nav" aria-label="Primary navigation">
           <div class="learn-entry">
-            <button ref="learnButton" class="learn-toggle" type="button" :class="{'is-active':active('/learn')}" aria-controls="learn-panel" :aria-expanded="learnOpen" @click="toggleLearn">Learn <SkillorIcon name="expand" :size="18"/></button>
+            <NuxtLink class="learn-link" to="/learn" :aria-current="route.path==='/learn'?'page':active('/learn')?'location':undefined">Learn</NuxtLink>
+            <button ref="learnButton" class="learn-toggle" type="button" aria-label="Learn destinations" aria-controls="learn-panel" :aria-expanded="learnOpen" @click="toggleLearn"><SkillorIcon name="expand" :size="18"/></button>
             <div v-if="learnOpen" id="learn-panel" class="learn-panel">
               <NuxtLink to="/learn">Course catalogue</NuxtLink>
               <NuxtLink to="/resources">Resources</NuxtLink>
@@ -120,7 +121,7 @@ watch(() => route.fullPath, () => closePanels())
 .header-search label { font-weight:600; }
 .search-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--sk-space-2); }
 .search-row input { flex:1 1 12rem; min-inline-size:0; max-inline-size:100%; min-block-size:var(--sk-control-standard); border:1px solid var(--sk-control-border); border-radius:var(--sk-radius-control); padding:var(--sk-space-2) var(--sk-space-3); }
-@media(min-width:64rem) { .header-row { gap:var(--sk-space-4); flex-wrap:nowrap; } .desktop-nav { display:flex; align-items:center; gap:var(--sk-space-1); } .menu-toggle,.mobile-nav { display:none; } .learn-entry { position:relative; gap:0; } .learn-toggle { padding:var(--sk-space-2); gap:var(--sk-space-1); } .learn-toggle[aria-expanded=true] svg { transform:rotate(180deg); } .learn-panel { position:absolute; inset-block-start:100%; inset-inline-start:0; min-inline-size:13rem; padding:var(--sk-space-2); background:var(--sk-canvas); border:1px solid var(--sk-border); box-shadow:var(--sk-shadow-overlay); border-radius:var(--sk-radius-card); } }
+@media(min-width:64rem) { .header-row { gap:var(--sk-space-4); flex-wrap:nowrap; } .desktop-nav { display:flex; align-items:center; gap:var(--sk-space-1); } .menu-toggle,.mobile-nav { display:none; } .learn-entry { position:relative; gap:0; } .learn-link {border-start-end-radius:0!important;border-end-end-radius:0!important;padding-inline-end:0.25rem!important} .learn-toggle { padding:var(--sk-space-2); min-inline-size:var(--sk-control-standard); border-start-start-radius:0;border-end-start-radius:0; } .learn-toggle[aria-expanded=true] svg { transform:rotate(180deg); } .learn-panel { position:absolute; inset-block-start:100%; inset-inline-start:0; min-inline-size:13rem; padding:var(--sk-space-2); background:var(--sk-canvas); border:1px solid var(--sk-border); box-shadow:var(--sk-shadow-overlay); border-radius:var(--sk-radius-card); } }
 @media(min-width:80rem) { .desktop-nav { gap:var(--sk-space-3); } .search-toggle span { display:inline; } }
 @media(max-width:23rem) { .header-row { gap:0; } .header-actions { gap:0; } .account-link { font-size:var(--sk-type-secondary); } }
 </style>

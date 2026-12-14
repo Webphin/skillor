@@ -73,8 +73,9 @@ try{
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
  // D004 actual navigation and URL semantics, separate from content service acceptance.
  await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'Desktop restored');
- const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav > a,.learn-toggle')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
+ const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav > a,.learn-link')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
  assert.deepEqual(nav,['Learn','Articles','Careers','Projects','Webinars']);
+ assert.equal(await evaluate("document.querySelector('.learn-link').getAttribute('href')"),'/learn');
  await evaluate("document.querySelector('.learn-toggle').click()");
  await eventually(()=>evaluate("!!document.querySelector('#learn-panel a[href=\"/resources\"]')"),'Learn submenu failed');
  await evaluate("document.querySelector('.learn-toggle').click()");

@@ -14,6 +14,7 @@ export default defineEventHandler((event) => {
       if(!['/auth/login','/auth/callback','/auth/logout'].includes(path)||method!=='GET')throw createError({statusCode:404,statusMessage:'Not found'});
       return;
     }
+    if(path==='/api/v1/review-webinar-registration'&&method==='POST')return;
     if(!['GET','HEAD'].includes(method)||path.startsWith('/api/')&&!allowedRead.includes(path))throw createError({statusCode:503,statusMessage:'Outside the private authentication review scope'});
     return;
   }

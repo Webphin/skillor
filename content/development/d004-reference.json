@@ -134,7 +134,7 @@
         ]
       }
     ],
-    "markdown": "## Profit and cash measure different things\n\nProfit reflects economic performance during a period, while cash flow reflects the timing of receipts and payments.\n\nA retailer may show a positive margin while cash is tied up in unsold inventory. Evaluate both statements before deciding whether the business can afford expansion.\n\n## Worked example\n\nConsider a retailer that invoices ₹100,000, pays ₹75,000 in expenses and collects ₹60,000. Under these simplifying assumptions, profit is ₹25,000 and the net cash movement is negative ₹15,000.\n\n| Measure | Amount (₹) |\n| --- | --- |\n| Revenue | 100,000 |\n| Expenses | 75,000 |\n| Profit | 25,000 |\n| Cash receipts | 60,000 |\n| Net cash movement | −15,000 |\n\n## Questions to consider\n\nWhat could improve cash flow without increasing revenue? Which costs must be paid before customers settle their invoices?"
+    "markdown": "## Profit and cash measure different things\n\nProfit reflects economic performance during a period, while cash flow reflects the timing of receipts and payments.\n\nA retailer may show a positive margin while cash is tied up in unsold inventory. Evaluate both statements before deciding whether the business can afford expansion.\n\n## Worked example\n\nConsider a retailer that invoices ₹100,000, pays ₹75,000 in expenses and collects ₹60,000. Under these simplifying assumptions, profit is ₹25,000 and the net cash movement is negative ₹15,000.\n\n| Measure | Amount (₹) |\n| --- | --- |\n| Revenue | 100,000 |\n| Expenses | 75,000 |\n| Profit | 25,000 |\n| Cash receipts | 60,000 |\n| Net cash movement | −15,000 |\n\n## Questions to consider\n\nWhat could improve cash flow without increasing revenue? Which costs must be paid before customers settle their invoices?\n\n## Decision checklist\n\n- Identify the accounting period and the cash collection period.\n- Separate operating costs from payments for assets.\n- Explain the assumptions and the limits of your cash estimate."
   },
   {
     "type": "article",
@@ -328,5 +328,186 @@
       "Compare two campaigns with different costs and outcomes. Explain which metrics matter for the campaign objective."
     ],
     "markdown": "## Marketing specialist\n\nMarketing specialists research audiences, support campaigns and measure results. They need communication, analytical and planning skills.\n\nCompare two campaigns with different costs and outcomes. Explain which metrics matter for the campaign objective."
+  },
+  {
+    "type": "course",
+    "publicId": "00000013-9d04-4a17-8b01-54d001d00401",
+    "slug": "customer-research",
+    "title": "Customer research fundamentals",
+    "summary": "Learn how to collect and interpret evidence about customer needs.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "This course uses a hypothetical small-business decision to introduce customer research, interviews and synthesis.",
+      "The aim is to distinguish observations from assumptions and decide what evidence would reduce uncertainty."
+    ],
+    "markdown": "## Customer research fundamentals\n\nThis course uses a hypothetical small-business decision to introduce customer research, interviews and synthesis.\n\nThe aim is to distinguish observations from assumptions and decide what evidence would reduce uncertainty.",
+    "modules": [
+      {
+        "title": "Questions and evidence",
+        "lessons": [
+          "00000014-9d04-4a17-8b01-54d001d00401",
+          "00000015-9d04-4a17-8b01-54d001d00401"
+        ]
+      },
+      {
+        "title": "Decision-making",
+        "lessons": [
+          "00000016-9d04-4a17-8b01-54d001d00401"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "lesson",
+    "publicId": "00000014-9d04-4a17-8b01-54d001d00401",
+    "slug": "research-questions",
+    "title": "Framing research questions",
+    "summary": "Turn an uncertain business decision into researchable questions.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "A useful research question connects evidence to a decision. For a new learning product, ask what tasks learners are trying to complete and which constraints affect participation.",
+      "Compare open questions with questions that suggest an answer. Describe why a neutral prompt provides more useful evidence."
+    ],
+    "markdown": "## Framing research questions\n\nA useful research question connects evidence to a decision. For a new learning product, ask what tasks learners are trying to complete and which constraints affect participation.\n\nCompare open questions with questions that suggest an answer. Describe why a neutral prompt provides more useful evidence.",
+    "coursePublicId": "00000013-9d04-4a17-8b01-54d001d00401"
+  },
+  {
+    "type": "lesson",
+    "publicId": "00000015-9d04-4a17-8b01-54d001d00401",
+    "slug": "interview-evidence",
+    "title": "Interpreting interview evidence",
+    "summary": "Separate direct observations from interpretation.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "authenticated",
+    "body": [
+      "Imagine four hypothetical interviews with students. Two describe difficulty scheduling study; one describes confusion about course choices; one mentions internet access.",
+      "Group observations by theme, retain minority views and explain why four interviews cannot establish population percentages."
+    ],
+    "markdown": "## Interpreting interview evidence\n\nImagine four hypothetical interviews with students. Two describe difficulty scheduling study; one describes confusion about course choices; one mentions internet access.\n\nGroup observations by theme, retain minority views and explain why four interviews cannot establish population percentages.",
+    "coursePublicId": "00000013-9d04-4a17-8b01-54d001d00401"
+  },
+  {
+    "type": "lesson",
+    "publicId": "00000016-9d04-4a17-8b01-54d001d00401",
+    "slug": "research-decisions",
+    "title": "From evidence to decisions",
+    "summary": "Compare possible responses and identify further evidence.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "authenticated",
+    "body": [
+      "Create three options for a study-support product: a shorter lesson, clearer course navigation and downloadable notes.",
+      "For each option, write the evidence supporting it, the most important uncertainty and a low-cost way to test the assumption."
+    ],
+    "markdown": "## From evidence to decisions\n\nCreate three options for a study-support product: a shorter lesson, clearer course navigation and downloadable notes.\n\nFor each option, write the evidence supporting it, the most important uncertainty and a low-cost way to test the assumption.",
+    "coursePublicId": "00000013-9d04-4a17-8b01-54d001d00401"
+  },
+  {
+    "type": "article",
+    "publicId": "00000017-9d04-4a17-8b01-54d001d00401",
+    "slug": "process-bottlenecks",
+    "title": "Recognizing a process bottleneck",
+    "summary": "Use capacity and work queues to understand delays.",
+    "classification": [
+      "Operations"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "Consider a hypothetical service with two stages. The first handles ten requests each hour and the second handles six. If arrivals exceed six per hour, unfinished work can accumulate.",
+      "Changing the first stage alone will not remove the constraint. Compare changes to capacity, process quality and arrival patterns."
+    ],
+    "markdown": "## Recognizing a process bottleneck\n\nConsider a hypothetical service with two stages. The first handles ten requests each hour and the second handles six. If arrivals exceed six per hour, unfinished work can accumulate.\n\nChanging the first stage alone will not remove the constraint. Compare changes to capacity, process quality and arrival patterns."
+  },
+  {
+    "type": "career",
+    "publicId": "00000018-9d04-4a17-8b01-54d001d00401",
+    "slug": "operations-analyst",
+    "title": "Operations analyst",
+    "summary": "Explore process analysis, capacity planning and practical skills.",
+    "classification": [
+      "Operations"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "An operations analyst investigates how work moves through an organization. Typical tasks may include tracking delays, measuring capacity and comparing improvement options.",
+      "Practise mapping a service process and explaining where extra information would improve a recommendation."
+    ],
+    "markdown": "## Operations analyst\n\nAn operations analyst investigates how work moves through an organization. Typical tasks may include tracking delays, measuring capacity and comparing improvement options.\n\nPractise mapping a service process and explaining where extra information would improve a recommendation."
+  },
+  {
+    "type": "project",
+    "publicId": "00000019-9d04-4a17-8b01-54d001d00401",
+    "slug": "service-capacity",
+    "title": "Analyse service capacity",
+    "summary": "Build a small capacity and queue analysis.",
+    "classification": [
+      "Operations"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "authenticated",
+    "body": [
+      "Create a hypothetical two-stage process with hourly demand and capacity. Identify which stage constrains throughput and estimate unfinished work over four hours.",
+      "Prepare a table, state simplifying assumptions and compare a capacity improvement with a reduction in avoidable rework."
+    ],
+    "markdown": "## Analyse service capacity\n\nCreate a hypothetical two-stage process with hourly demand and capacity. Identify which stage constrains throughput and estimate unfinished work over four hours.\n\nPrepare a table, state simplifying assumptions and compare a capacity improvement with a reduction in avoidable rework."
+  },
+  {
+    "type": "webinar",
+    "publicId": "00000020-9d04-4a17-8b01-54d001d00401",
+    "slug": "customer-research-workshop",
+    "title": "Customer research workshop",
+    "summary": "Reference workshop for practicing interview design.",
+    "classification": [
+      "Marketing"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "This unscheduled reference session demonstrates the structure of an educational workshop, not an actual advertised event.",
+      "Draft a neutral question, discuss the evidence it could collect and compare different interpretations."
+    ],
+    "markdown": "## Customer research workshop\n\nThis unscheduled reference session demonstrates the structure of an educational workshop, not an actual advertised event.\n\nDraft a neutral question, discuss the evidence it could collect and compare different interpretations.",
+    "eventStatus": "reference"
+  },
+  {
+    "type": "resource",
+    "publicId": "00000021-9d04-4a17-8b01-54d001d00401",
+    "slug": "process-mapping-template",
+    "title": "Process mapping template",
+    "summary": "A CSV worksheet to document process steps and capacity.",
+    "classification": [
+      "Operations"
+    ],
+    "publication": "published",
+    "visibility": "development",
+    "access": "open",
+    "body": [
+      "List each step in a hypothetical service process, its capacity, dependencies and observed delays. Use the table to identify questions for further investigation."
+    ],
+    "markdown": "## Process mapping template\n\nList each step in a hypothetical service process, its capacity, dependencies and observed delays. Use the table to identify questions for further investigation.",
+    "download": "Step,Capacity per hour,Observed delay,Notes\nIntake,,,\nReview,,,\nCompletion,,,\n"
   }
 ]
