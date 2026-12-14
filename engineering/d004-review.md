@@ -20,3 +20,5 @@ Owner amendment (14 December): desktop Learn is one accessible disclosure button
 Owner naming amendment: for a navigation dropdown that also has a main page, its first entry repeats the exact parent label and links to the main page. Learn → Learn (/learn), Resources (/resources). No invented overview label or additional page. Unified hover/active background and one disclosure target remain unchanged.
 
 Review recovery amendment: isolate the Node server in its own session, persist lifecycle stage markers and server log in private workspace state, and verify readiness after the launch SSH connection has ended. Do not confuse historical verification with current availability. Cold resume test is a distinct controller acceptance gate; no keepalive or timeout extension.
+
+Review infrastructure v2 alignment: same native resume bridge, controller templates and tests as infrastructure-only PR54. No product design or content changes. Existing private runtime, exact development target and billing policy preserved. Verify the actual provider and native restart separately from CI.

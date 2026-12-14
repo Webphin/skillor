@@ -53,8 +53,10 @@ test('authenticated startup checks the confirmation before session access and ne
   const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
   assert.match(middleware,/reviewTargetConfirmed\(process.env\)/)
   assert.ok(middleware.indexOf('reviewTargetConfirmed(process.env)') < middleware.indexOf('auth0.getSession()'))
-  assert.match(start,/read -r confirmation/)
-  assert.match(start,/export SKILLOR_REVIEW_CONFIRMED_TARGET=/)
+  assert.match(start,/approved-target\.json/)
+  assert.doesNotMatch(start,/read -r confirmation/)
+  const runtime=readFileSync(new URL('../../engineering/review/control/runtime.sh',import.meta.url),'utf8')
+  assert.match(runtime,/test -n "\$SKILLOR_REVIEW_CONFIRMED_TARGET"/)
   for(const file of ['shared/site/auth-review.ts','.env.example','engineering/review/authenticated.sh','server/middleware/user-sync.ts','.github/workflows/engineering-review-v1.yml']){
     assert.doesNotMatch(readFileSync(new URL('../../'+file,import.meta.url),'utf8'),/SKILLOR_REVIEW_CLIENT_ID|SKILLOR_REVIEW_DB_HOST/)
   }
@@ -75,15 +77,19 @@ test('managed launch validates a pinned target without an interactive prompt; pu
   assert.match(mode,/approved-target\.json/)
   assert.match(mode,/Approved development target mismatch/)
   assert.match(mode,/unset DATABASE_URL DIRECT_URL NUXT_AUTH0_DOMAIN/)
-  assert.ok(start.includes('&& -z "${SKILLOR_REVIEW_CONFIRMED_TARGET:-}"'))
+  assert.match(start,/refusing unapproved or dirty revision/)
+  assert.match(start,/activation delegated/)
 })
 
-test('workspace resume recovers a missing or mismatched build before server startup',()=>{
+test('workspace resume delegates asynchronously to the exact approved shared runtime',()=>{
  const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
- assert.match(start,/recovering missing or outdated build/)
- assert.ok(start.indexOf('flock 9')<start.indexOf('bash engineering/review/build.sh'))
- assert.ok(start.indexOf('bash engineering/review/build.sh')<start.indexOf('nohup setsid env'))
- assert.match(start,/127\.0\.0\.1:3000\//)
+ const runtime=readFileSync(new URL('../../engineering/review/control/runtime.sh',import.meta.url),'utf8')
+ assert.match(start,/\$state\/desired/)
+ assert.match(start,/nohup setsid bash/)
+ assert.doesNotMatch(start,/npm ci|npm run build|read -r confirmation/)
+ assert.match(runtime,/flock -w 360/)
+ assert.ok(runtime.indexOf('flock -w 360')<runtime.indexOf('bash engineering/review/build.sh'))
+ assert.match(runtime,/nohup setsid bash/)
+ assert.match(runtime,/lifecycle\.log/)
+ assert.match(runtime,/127\.0\.0\.1:3000\/api\/v1\/health/)
 })
-
-test('review service is detached from lifecycle and SSH sessions and has persistent non-secret diagnostics',()=>{const s=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8');assert.match(s,/nohup setsid env/);assert.match(s,/lifecycle\.log/);assert.match(s,/startup healthy revision=/);assert.match(s,/9>&- &/);})

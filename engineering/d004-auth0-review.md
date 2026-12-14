@@ -24,3 +24,6 @@ https://support.auth0.com/center/s/article/missing-connection-id-in-Auth0-logs
 https://github.com/auth0/auth0-nuxt/tree/main/packages/auth0-nuxt
 
 D005/D012/D013 authoritative publishing and deeper identity architecture remain separate decisions. Do not claim complete D004 runtime acceptance until all gates are verified.
+
+## Review runtime v2 supersedes manual launch instructions
+The private controller activates exact verified revisions using the controller-owned runtime. Native postStart delegates asynchronously only for a persisted approved target and exact revision. Do not ask the owner to run launcher commands or type confirmation again. No new secret, no Auth0 Action, no production change. Cold resume and live Auth0 acceptance remain separate tests.

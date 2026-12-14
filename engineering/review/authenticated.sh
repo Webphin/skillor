@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-# Explicit owner launch from a trusted, private Codespace on the reviewed PR.
-# Uses the six existing repository Codespaces secrets. No duplicate values.
-# Managed preview launches use a controller-approved target; manual enrollment is fallback only.
-[[ "${CODESPACES:-}" == true ]] || { echo 'Requires a trusted private Codespace' >&2; exit 1; }
-[[ -z "$(git status --porcelain)" ]] || { echo 'Clean reviewed worktree required' >&2; exit 1; }
-export SKILLOR_REVIEW_AUTH=1
-unset SKILLOR_REVIEW_PUBLIC_ONLY
-bash engineering/review/build.sh
-bash engineering/review/start.sh
-echo 'Authenticated review started; complete live acceptance checklist before approval.'
+# Compatibility entry point for operators only. Owner review uses the controller.
+cd /workspaces/skillor
+state=/workspaces/.skillor-review
+[[ -s "$state/desired" && -s "$state/runtime.sh" ]] || { echo 'No verified controller activation';exit 1; }
+IFS=: read -r expected mode < "$state/desired"
+[[ "$mode" == auth && "$(git rev-parse HEAD)" == "$expected" && -z "$(git status --porcelain)" ]] || { echo 'No approved authenticated revision';exit 1; }
+exec bash "$state/runtime.sh" "$expected" "$mode"
