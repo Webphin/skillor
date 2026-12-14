@@ -86,6 +86,7 @@ try{
  await eventually(()=>evaluate("!document.querySelector('#learn-panel')"),'Arrow click did not close dropdown');
  await evaluate("document.querySelector('.learn-toggle').click()");
  await eventually(()=>evaluate("!!document.querySelector('#learn-panel')"),'Learn button click failed');
+ assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#learn-panel a')).map(a=>a.textContent.trim())"),['Learn','Resources']);
  await evaluate("document.querySelector('#learn-panel a[href=\"/learn\"]').click()");
  await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('.learn-toggle').classList.contains('is-active') && !document.querySelector('#learn-panel')"),'Learn catalogue navigation failed');
  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:850});

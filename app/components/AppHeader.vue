@@ -86,7 +86,7 @@ watch(() => route.fullPath, () => closePanels())
           <div class="learn-entry">
             <button ref="learnButton" class="learn-toggle" type="button" :class="{'is-active':active('/learn')||active('/resources')}" aria-controls="learn-panel" :aria-expanded="learnOpen" @click="toggleLearn"><span>Learn</span><SkillorIcon name="expand" :size="18"/></button>
             <div v-if="learnOpen" id="learn-panel" class="learn-panel">
-              <NuxtLink to="/learn" :aria-current="route.path==='/learn'?'page':active('/learn')?'location':undefined">Course catalogue</NuxtLink>
+              <NuxtLink to="/learn" :aria-current="route.path==='/learn'?'page':active('/learn')?'location':undefined">Learn</NuxtLink>
               <NuxtLink to="/resources" :aria-current="route.path==='/resources'?'page':active('/resources')?'location':undefined">Resources</NuxtLink>
             </div>
           </div>
