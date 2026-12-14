@@ -5,7 +5,7 @@ const kinds=['course','article','career','project','webinar','resource','lesson'
 type Kind=typeof kinds[number]
 type Db=Prisma.TransactionClient
 function table(kind:Kind){if(!kinds.includes(kind))throw Error('Invalid domain');return 'skillor_d005_review.'+kind}
-const columns="r.public_id::text AS \"publicId\",r.slug,r.title,r.summary,r.classification,r.publication,'development' AS visibility,r.access"
+const columns="r.public_id::text AS \"publicId\",r.slug,r.title,r.summary,r.classification,r.publication,'development' AS visibility,r.access,COALESCE(r.extras->'tags','[]'::jsonb) AS tags"
 export async function readMetadata(tx:Db):Promise<DomainRecord[]>{
  const parts=kinds.map(k=>k==='lesson'?
  "SELECT '"+k+"' AS type,"+columns+",c.public_id::text AS \"coursePublicId\",NULL::text AS \"eventStatus\",NULL::jsonb AS event FROM "+table(k)+" r JOIN skillor_d005_review.module m ON m.id=r.module_id JOIN skillor_d005_review.course c ON c.id=m.course_id WHERE r.publication='published' AND m.publication='published' AND c.publication='published'":
@@ -19,7 +19,7 @@ export async function readMetadata(tx:Db):Promise<DomainRecord[]>{
  return rows.map(r=>({...r,...(r.type==='webinar'&&r.event?{eventStatus:webinarStatus(r.event).group}:{}),...(r.type==='course'?{modules:modules.filter(m=>m.courseId===r.publicId).map(({key,title,publication,lessons})=>({key,title,publication,lessons}))}: {})}))
 }
 export async function readBody(tx:Db,record:DomainRecord):Promise<DomainRecord>{
- const rows=await tx.$queryRawUnsafe<{markdown:string;extras:Pick<DomainRecord,'body'|'notes'|'practice'|'solution'|'download'>}[]>('SELECT markdown,extras FROM '+table(record.type)+' WHERE public_id=$1::uuid AND publication=\'published\'',record.publicId)
+ const rows=await tx.$queryRawUnsafe<{markdown:string;extras:Pick<DomainRecord,'body'|'notes'|'practice'|'solution'|'download'|'details'|'meetingUrl'|'recordingUrl'|'recordingAccess'>}[]>('SELECT markdown,extras FROM '+table(record.type)+' WHERE public_id=$1::uuid AND publication=\'published\'',record.publicId)
  if(!rows[0])throw Error('Content not found')
  const media=await readAttachments(tx,record)
  return {...record,...rows[0].extras,markdown:rows[0].markdown,media:media.map(({key,title,filename,mime,size})=>({key,title,filename,mime,size}))}

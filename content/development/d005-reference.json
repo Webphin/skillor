@@ -33,7 +33,20 @@
         "publication": "published"
       }
     ],
-    "markdown": "## Business finance essentials\n\nA business can earn a profit without collecting cash immediately. This course introduces the income statement, cash-flow timing and decisions about working capital.\n\nStart with the introductory lesson, then compare cash collections and payment obligations in the practice lesson."
+    "markdown": "## Business finance essentials\n\nA business can earn a profit without collecting cash immediately. This course introduces the income statement, cash-flow timing and decisions about working capital.\n\nStart with the introductory lesson, then compare cash collections and payment obligations in the practice lesson.",
+    "details": {
+      "language": "English",
+      "difficulty": "Foundation",
+      "outcomes": [
+        "Distinguish profit from cash flow",
+        "Explain working capital using current assets and liabilities"
+      ],
+      "audience": "Learners exploring business finance"
+    },
+    "tags": [
+      "business fundamentals",
+      "working capital"
+    ]
   },
   {
     "type": "lesson",

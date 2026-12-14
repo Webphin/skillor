@@ -1,1 +1,1 @@
-<template><ContentDetail section="learn"/></template>
+<template><ContentDetail :key="$route.path" section="learn"/></template>

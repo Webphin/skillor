@@ -144,6 +144,21 @@ try{
  const protectedLesson='/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/00000003-9d04-4a17-8b01-54d001d00401/working-capital-practice';
  const guest=await fetch(origin+protectedLesson,{redirect:'manual'});assert.ok([301,302,303,307,308].includes(guest.status));assert.match(guest.headers.get('location'),/sign-in/);
  const detailGuest=await fetch(origin+'/api/v1/discovery-detail?section=learn&publicId=00000003-9d04-4a17-8b01-54d001d00401&slug=working-capital-practice&coursePublicId=00000001-9d04-4a17-8b01-54d001d00401&courseSlug=business-finance').then(r=>r.json());assert.equal(detailGuest.status,'sign-in');assert.ok(!('body' in detailGuest));
+ // D005 classroom: actual browser session, ordered navigation and submitted formative answer.
+ await send('Page.navigate',{url:origin+protectedLesson});
+ await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'D005 protected lesson gate missing');
+ await eventually(async()=>{if(await evaluate("location.pathname")==='/sign-in')await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(protectedLesson)+" && !!document.querySelector('.classroom-curriculum a[aria-current=page]')");},'D005 classroom session return failed');
+ await eventually(async()=>{await evaluate("[...document.querySelectorAll('.lesson-panels button')].find(b=>b.textContent.trim()==='Practice').click()");return evaluate("!!document.querySelector('#practice-wc')");},'D005 practice panel unavailable');
+ await evaluate("(()=>{const e=document.querySelector('#practice-wc');e.value='40';e.dispatchEvent(new Event('input',{bubbles:true}));e.closest('form').requestSubmit()})()");
+ await eventually(()=>evaluate("!!document.querySelector('.practice-groups [role=status]') && document.querySelector('.practice-groups [role=status]').textContent.includes('Correct')"),'D005 numeric answer feedback failed');
+ await viewport(320);await eventually(()=>evaluate('innerWidth===320'),'D005 mobile classroom viewport failed');
+ assert.ok(await evaluate('document.documentElement.scrollWidth<=321'),'D005 classroom overflow');
+ await viewport(1280);
+ await evaluate("document.querySelector('.lesson-navigation a').click()");
+ await eventually(()=>evaluate("location.pathname.endsWith('/profit-and-cash-flow')&&document.querySelector('.classroom-curriculum a[aria-current=page]').getAttribute('href').endsWith('/profit-and-cash-flow')"),'D005 previous lesson did not update selected curriculum');
+ await evaluate("document.querySelector('.lesson-navigation a').click()");
+ await eventually(()=>evaluate("location.pathname.endsWith('/working-capital-practice')&&document.querySelector('.classroom-curriculum a[aria-current=page]').getAttribute('href').endsWith('/working-capital-practice')"),'D005 next lesson did not update selected curriculum');
+ console.log('D005_CLASSROOM_BROWSER_ACCEPTANCE',{protectedReturn:true,numericFeedback:true,previousNext:true,mobile:true});
  console.log('D004_FUNCTIONAL_ACCEPTANCE',{resourceDownload:200,guestDownload:401,signInReturn:true,signOut:true,protectedLesson:true});
  console.log('D004_STATIC_ROUTE_REFLOW',48);
  console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
