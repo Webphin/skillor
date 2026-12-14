@@ -73,12 +73,24 @@ try{
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
  // D004 actual navigation and URL semantics, separate from content service acceptance.
  await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'Desktop restored');
- const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav > a,.learn-link')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
+ const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav > a,.learn-toggle')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
  assert.deepEqual(nav,['Learn','Articles','Careers','Projects','Webinars']);
- assert.equal(await evaluate("document.querySelector('.learn-link').getAttribute('href')"),'/learn');
+ assert.equal(await evaluate("document.querySelectorAll('.learn-entry > button').length"),1);
+ assert.equal(await evaluate("document.querySelectorAll('.learn-entry > a').length"),0);
+ const learnPoint=await evaluate("(()=>{const b=document.querySelector('.learn-toggle span').getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2}})()");
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',...learnPoint});
+ await eventually(()=>evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor!=='rgba(0, 0, 0, 0)'"),'Unified Learn hover highlight missing');
+ await evaluate("document.querySelector('.learn-toggle span').click()");
+ await eventually(()=>evaluate("document.querySelector('.learn-toggle').getAttribute('aria-expanded')==='true' && !!document.querySelector('#learn-panel a[href=\"/resources\"]') && !!document.querySelector('#learn-panel a[href=\"/learn\"]')"),'Learn label click did not open dropdown');
+ await evaluate("document.querySelector('.learn-toggle svg').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+ await eventually(()=>evaluate("!document.querySelector('#learn-panel')"),'Arrow click did not close dropdown');
  await evaluate("document.querySelector('.learn-toggle').click()");
- await eventually(()=>evaluate("!!document.querySelector('#learn-panel a[href=\"/resources\"]')"),'Learn submenu failed');
- await evaluate("document.querySelector('.learn-toggle').click()");
+ await eventually(()=>evaluate("!!document.querySelector('#learn-panel')"),'Learn button click failed');
+ await evaluate("document.querySelector('#learn-panel a[href=\"/learn\"]').click()");
+ await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('.learn-toggle').classList.contains('is-active') && !document.querySelector('#learn-panel')"),'Learn catalogue navigation failed');
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:850});
+ assert.equal(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).boxShadow"),'none');
+ assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor"),'rgba(0, 0, 0, 0)');
  await evaluate("document.querySelector('.search-toggle').click()");
  await eventually(()=>evaluate("document.activeElement.id==='global-header-query'"),'Search focus failed');
  await evaluate("(()=>{const el=document.querySelector('#global-header-query');el.value='articles';el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#header-search').requestSubmit()})()");

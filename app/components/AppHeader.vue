@@ -84,11 +84,10 @@ watch(() => route.fullPath, () => closePanels())
         <BrandLogo />
         <nav class="desktop-nav" aria-label="Primary navigation">
           <div class="learn-entry">
-            <NuxtLink class="learn-link" to="/learn" :aria-current="route.path==='/learn'?'page':active('/learn')?'location':undefined">Learn</NuxtLink>
-            <button ref="learnButton" class="learn-toggle" type="button" aria-label="Learn destinations" aria-controls="learn-panel" :aria-expanded="learnOpen" @click="toggleLearn"><SkillorIcon name="expand" :size="18"/></button>
+            <button ref="learnButton" class="learn-toggle" type="button" :class="{'is-active':active('/learn')||active('/resources')}" aria-controls="learn-panel" :aria-expanded="learnOpen" @click="toggleLearn"><span>Learn</span><SkillorIcon name="expand" :size="18"/></button>
             <div v-if="learnOpen" id="learn-panel" class="learn-panel">
-              <NuxtLink to="/learn">Course catalogue</NuxtLink>
-              <NuxtLink to="/resources">Resources</NuxtLink>
+              <NuxtLink to="/learn" :aria-current="route.path==='/learn'?'page':active('/learn')?'location':undefined">Course catalogue</NuxtLink>
+              <NuxtLink to="/resources" :aria-current="route.path==='/resources'?'page':active('/resources')?'location':undefined">Resources</NuxtLink>
             </div>
           </div>
           <NuxtLink v-for="item in primary.slice(1)" :key="item.key" :to="item.path" :aria-current="route.path===item.path ? 'page' : active(item.path) ? 'location' : undefined">{{ item.label }}</NuxtLink>
@@ -147,12 +146,12 @@ watch(() => route.fullPath, () => closePanels())
 .mobile-nav { display:grid; gap:var(--sk-space-1); padding-block:var(--sk-space-3) var(--sk-space-4); max-block-size:min(65vh,30rem); overflow:auto; }
 .mobile-nav a,.desktop-nav a { color:var(--sk-heading); text-decoration:none; display:flex; align-items:center; min-block-size:var(--sk-control-standard); padding:var(--sk-space-2); font-weight:600; border-radius:var(--sk-radius-small); }
 .mobile-nav a:hover,.desktop-nav a:hover { color:var(--sk-action); background:var(--sk-surface); }
-.mobile-nav [aria-current],.desktop-nav [aria-current],.learn-toggle.is-active { color:var(--sk-action); box-shadow:inset 0 -2px var(--sk-action); }
+.mobile-nav [aria-current],.desktop-nav [aria-current],.learn-toggle.is-active,.learn-toggle[aria-expanded=true] { color:var(--sk-action); background:var(--sk-surface); text-decoration:none; }
 .header-search { display:grid; gap:var(--sk-space-2); padding-block:var(--sk-space-3) var(--sk-space-4); }
 .header-search label { font-weight:600; }
 .search-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--sk-space-2); }
 .search-row input { flex:1 1 12rem; min-inline-size:0; max-inline-size:100%; min-block-size:var(--sk-control-standard); border:1px solid var(--sk-control-border); border-radius:var(--sk-radius-control); padding:var(--sk-space-2) var(--sk-space-3); }
-@media(min-width:64rem) { .header-row { gap:var(--sk-space-4); flex-wrap:nowrap; } .desktop-nav { display:flex; align-items:center; gap:var(--sk-space-1); } .menu-toggle,.mobile-nav { display:none; } .learn-entry { position:relative; gap:0; } .learn-link {border-start-end-radius:0!important;border-end-end-radius:0!important;padding-inline-end:0.25rem!important} .learn-toggle { padding:var(--sk-space-2); min-inline-size:var(--sk-control-standard); border-start-start-radius:0;border-end-start-radius:0; } .learn-toggle[aria-expanded=true] svg { transform:rotate(180deg); } .learn-panel { position:absolute; inset-block-start:100%; inset-inline-start:0; min-inline-size:13rem; padding:var(--sk-space-2); background:var(--sk-canvas); border:1px solid var(--sk-border); box-shadow:var(--sk-shadow-overlay); border-radius:var(--sk-radius-card); } }
+@media(min-width:64rem) { .header-row { gap:var(--sk-space-4); flex-wrap:nowrap; } .desktop-nav { display:flex; align-items:center; gap:var(--sk-space-1); } .menu-toggle,.mobile-nav { display:none; } .learn-entry { position:relative; gap:0; } .learn-toggle { padding:var(--sk-space-2); gap:var(--sk-space-2); min-inline-size:var(--sk-control-standard); border-radius:var(--sk-radius-small); font:inherit; font-weight:600; } .learn-toggle svg { flex:none; } .learn-toggle[aria-expanded=true] svg { transform:rotate(180deg); } .learn-panel { position:absolute; inset-block-start:100%; inset-inline-start:0; min-inline-size:13rem; padding:var(--sk-space-2); background:var(--sk-canvas); border:1px solid var(--sk-border); box-shadow:var(--sk-shadow-overlay); border-radius:var(--sk-radius-card); } }
 @media(min-width:80rem) { .desktop-nav { gap:var(--sk-space-3); } .search-toggle span { display:inline; } }
 @media(max-width:23rem) { .header-row { gap:0; } .header-actions { gap:0; } .account-link { font-size:var(--sk-type-secondary); } }
 </style>
