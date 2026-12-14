@@ -66,3 +66,12 @@ test('navbar uses direct full-page Auth0 login in real authentication modes',()=
   assert.match(header,/<template v-if="!config\.public\.reviewPublicOnly">\s*<a v-if="account" class="account-link" href="\/auth\/logout">Sign out<\/a>\s*<a v-else class="account-link" :href="loginLink">Sign in<\/a>\s*<\/template>/)
   assert.match(header,/<NuxtLink v-else class="account-link" :to="\{path:'\/sign-in',query:\{returnTo:route\.fullPath\}\}">Sign in<\/NuxtLink>/)
 })
+
+test('managed launch validates a pinned target without an interactive prompt; public-only strips inherited credentials',()=>{
+  const mode=readFileSync(new URL('../../engineering/review/mode.sh',import.meta.url),'utf8')
+  const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
+  assert.match(mode,/approved-target\.json/)
+  assert.match(mode,/Approved development target mismatch/)
+  assert.match(mode,/unset DATABASE_URL DIRECT_URL NUXT_AUTH0_DOMAIN/)
+  assert.ok(start.includes('&& -z "${SKILLOR_REVIEW_CONFIRMED_TARGET:-}"'))
+})

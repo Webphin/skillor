@@ -18,19 +18,16 @@ review_mode
 test -f .output/server/index.mjs
 test "$(cat .output/.skillor-review-mode 2>/dev/null || true)" = "$REVIEW_MODE" || { echo 'Review build mode mismatch; rebuild before starting' >&2; exit 1; }
 test "$(cat .output/.skillor-review-commit 2>/dev/null || true)" = "$(git rev-parse HEAD)" || { echo 'Review build revision mismatch; rebuild before starting' >&2; exit 1; }
-if [[ "$REVIEW_MODE" == auth ]]; then
-  # Confirmation is intentionally independent of parsing: a valid pair of URLs
-  # could still be production. Never auto-approve based on its format.
-  unset SKILLOR_REVIEW_CONFIRMED_TARGET
+if [[ "$REVIEW_MODE" == auth && -z "${SKILLOR_REVIEW_CONFIRMED_TARGET:-}" ]]; then
+  # Only initial manual enrollment needs confirmation. Managed launches use
+  # the exact controller-approved target and fail closed on any mismatch.
   target=$(node --input-type=module -e "import {reviewTarget} from './shared/site/auth-review.ts'; process.stdout.write(JSON.stringify(reviewTarget(process.env)))")
-  [[ -t 0 && -t 1 ]] || { echo 'Authenticated review requires interactive owner confirmation in a private terminal' >&2; exit 1; }
-  printf '%s\n' 'Verify these derived targets against the Development application and Neon development branch:' "$target"
+  [[ -t 0 && -t 1 ]] || { echo 'Authenticated review has no approved development target' >&2; exit 1; }
+  printf '%s\n' 'Verify these derived development targets:' "$target"
   printf '%s' 'Both are development (not production)? Type DEVELOPMENT to start: '
   read -r confirmation
-  [[ "$confirmation" == DEVELOPMENT ]] || { echo 'Not confirmed; no authenticated server started' >&2; exit 1; }
+  [[ "$confirmation" == DEVELOPMENT ]] || exit 1
   export SKILLOR_REVIEW_CONFIRMED_TARGET="$target"
-else
-  unset SKILLOR_REVIEW_CONFIRMED_TARGET
 fi
 dir=/tmp/skillor-review
 mkdir -p "$dir"
