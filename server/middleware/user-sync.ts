@@ -1,4 +1,4 @@
-import { assertReviewEnvironment, isDatabaseSubject, reviewLoginOptions } from "../../shared/site/auth-review";
+import { assertReviewEnvironment, isDatabaseSubject, reviewLoginOptions, reviewTargetConfirmed } from "../../shared/site/auth-review";
 import { safeReturnTo } from "../../shared/site/navigation";
 import { syncUser } from "../services/user-sync.service";
 import { enqueueUserSync } from "../utils/user-sync-queue";
@@ -18,8 +18,11 @@ export default defineEventHandler(async (event) => {
     let origin: string;
     try { origin = assertReviewEnvironment(process.env); }
     catch { throw createError({statusCode:503,statusMessage:'Development environment not verified'}); }
-    if (config.auth0.appBaseUrl !== origin || config.auth0.clientId !== process.env.SKILLOR_REVIEW_CLIENT_ID ||
-        config.auth0.domain !== process.env.NUXT_AUTH0_DOMAIN) {
+    if (!reviewTargetConfirmed(process.env) || config.auth0.appBaseUrl !== origin ||
+        config.auth0.clientId !== process.env.NUXT_AUTH0_CLIENT_ID ||
+        config.auth0.domain !== process.env.NUXT_AUTH0_DOMAIN ||
+        config.auth0.clientSecret !== process.env.NUXT_AUTH0_CLIENT_SECRET ||
+        config.auth0.sessionSecret !== process.env.NUXT_AUTH0_SESSION_SECRET) {
       throw createError({statusCode:503,statusMessage:'Development Auth0 configuration mismatch'});
     }
     setResponseHeader(event,'Cache-Control','private, no-store');

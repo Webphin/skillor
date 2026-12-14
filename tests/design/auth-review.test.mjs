@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {isDatabaseSubject,reviewLoginOptions,assertReviewEnvironment,codespaceBaseUrl,isolatedDatabase} from '../../shared/site/auth-review.ts'
+import {isDatabaseSubject,reviewLoginOptions,assertReviewEnvironment,codespaceBaseUrl,consistentDatabasePair,reviewTarget,reviewTargetConfirmed} from '../../shared/site/auth-review.ts'
 import {safeReturnTo} from '../../shared/site/navigation.ts'
 import {readFileSync} from 'node:fs'
 test('database subject filter rejects other providers, never pretends to identify database connection',()=>{
@@ -25,14 +25,37 @@ test('Codespace origin derives from trusted environment, never shared secret',()
   assert.throws(()=>codespaceBaseUrl({CODESPACE_NAME:'example',GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'evil.example'}))
   assert.throws(()=>codespaceBaseUrl({}))
 })
-test('isolated Neon URLs fail closed on absent or differing endpoints, users, database or SSL',()=>{
-  const base={SKILLOR_REVIEW_DB_HOST:'ep-test.us-east-2.aws.neon.tech',DIRECT_URL:'postgresql://test:pw@ep-test.us-east-2.aws.neon.tech/db?sslmode=require',DATABASE_URL:'postgresql://test:pw@ep-test-pooler.us-east-2.aws.neon.tech/db?sslmode=require'}
-  assert.equal(isolatedDatabase(base),true)
-  for(const override of [{SKILLOR_REVIEW_DB_HOST:''},{DIRECT_URL:base.DIRECT_URL.replace('ep-test','ep-prod')},{DATABASE_URL:base.DATABASE_URL.replace('/db?','/other?')},{DATABASE_URL:base.DATABASE_URL.replace('test:pw','other:pw')},{DATABASE_URL:base.DATABASE_URL.replace('require','disable')}])assert.equal(isolatedDatabase({...base,...override}),false)
+const databaseEnv={DIRECT_URL:'postgresql://test:pw@ep-test.us-east-2.aws.neon.tech/db?sslmode=require',DATABASE_URL:'postgresql://test:pw@ep-test-pooler.us-east-2.aws.neon.tech/db?sslmode=require'}
+const reviewEnv={...databaseEnv,NUXT_AUTH0_DOMAIN:'skillor-us-prod.us.auth0.com',NUXT_AUTH0_CLIENT_ID:'development-client',NUXT_AUTH0_CLIENT_SECRET:'not-a-real-secret',NUXT_AUTH0_SESSION_SECRET:'a'.repeat(64),CODESPACE_NAME:'sample',GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'app.github.dev'}
+test('Neon URL pair rejects absent or differing endpoints, users, database or TLS',()=>{
+  assert.equal(consistentDatabasePair(databaseEnv),true)
+  for(const override of [{DIRECT_URL:''},{DIRECT_URL:databaseEnv.DIRECT_URL.replace('ep-test','ep-prod')},{DATABASE_URL:databaseEnv.DATABASE_URL.replace('/db?','/other?')},{DATABASE_URL:databaseEnv.DATABASE_URL.replace('test:pw','other:pw')},{DATABASE_URL:databaseEnv.DATABASE_URL.replace('require','disable')},{DIRECT_URL:databaseEnv.DIRECT_URL.replace('aws.neon.tech','evil.example')}])assert.equal(consistentDatabasePair({...databaseEnv,...override}),false)
 })
-
-test('independently verified client ID and database required for authenticated review startup',()=>{
-  const env={SKILLOR_REVIEW_DB_HOST:'ep-test.us-east-2.aws.neon.tech',DIRECT_URL:'postgresql://test:pw@ep-test.us-east-2.aws.neon.tech/db?sslmode=require',DATABASE_URL:'postgresql://test:pw@ep-test-pooler.us-east-2.aws.neon.tech/db?sslmode=require',NUXT_AUTH0_DOMAIN:'skillor-us-prod.us.auth0.com',NUXT_AUTH0_CLIENT_ID:'development-client',SKILLOR_REVIEW_CLIENT_ID:'development-client',NUXT_AUTH0_CLIENT_SECRET:'not-a-real-secret',NUXT_AUTH0_SESSION_SECRET:'a'.repeat(64),CODESPACE_NAME:'sample',GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'app.github.dev'}
-  assert.equal(assertReviewEnvironment(env),'https://sample-3000.app.github.dev')
-  for(const override of [{SKILLOR_REVIEW_CLIENT_ID:''},{NUXT_AUTH0_CLIENT_ID:'production-client'},{NUXT_AUTH0_DOMAIN:'other.auth0.com'},{NUXT_AUTH0_CLIENT_SECRET:''},{NUXT_AUTH0_SESSION_SECRET:'short'},{SKILLOR_REVIEW_DB_HOST:'ep-prod.us-east-2.aws.neon.tech'},{CODESPACE_NAME:''}])assert.throws(()=>assertReviewEnvironment({...env,...override}))
+test('authenticated build accepts only six existing secrets plus native Codespace metadata',()=>{
+  assert.equal(assertReviewEnvironment(reviewEnv),'https://sample-3000.app.github.dev')
+  for(const key of ['DATABASE_URL','DIRECT_URL','NUXT_AUTH0_DOMAIN','NUXT_AUTH0_CLIENT_ID','NUXT_AUTH0_CLIENT_SECRET','NUXT_AUTH0_SESSION_SECRET'])assert.throws(()=>assertReviewEnvironment({...reviewEnv,[key]:''}))
+  for(const override of [{NUXT_AUTH0_DOMAIN:'other.auth0.com'},{NUXT_AUTH0_SESSION_SECRET:'short'},{CODESPACE_NAME:''}])assert.throws(()=>assertReviewEnvironment({...reviewEnv,...override}))
+})
+test('confirmation receipt contains only non-secret targets and cannot survive target changes',()=>{
+  const target=reviewTarget(reviewEnv)
+  assert.equal(target.databaseHost,'ep-test.us-east-2.aws.neon.tech')
+  assert.equal(target.clientId,'development-client')
+  assert.doesNotMatch(JSON.stringify(target),/not-a-real-secret|postgresql:|:pw@/)
+  assert.equal(reviewTargetConfirmed(reviewEnv),false)
+  const confirmed={...reviewEnv,SKILLOR_REVIEW_CONFIRMED_TARGET:JSON.stringify(target)}
+  assert.equal(reviewTargetConfirmed(confirmed),true)
+  assert.equal(reviewTargetConfirmed({...confirmed,NUXT_AUTH0_CLIENT_ID:'other-client'}),false)
+  assert.equal(reviewTargetConfirmed({...confirmed,CODESPACE_NAME:'other'}),false)
+  assert.equal(reviewTargetConfirmed({...confirmed,DIRECT_URL:databaseEnv.DIRECT_URL.replace('/db?','/other?'),DATABASE_URL:databaseEnv.DATABASE_URL.replace('/db?','/other?')}),false)
+})
+test('authenticated startup checks the confirmation before session access and never requests duplicate configuration',()=>{
+  const middleware=readFileSync(new URL('../../server/middleware/user-sync.ts',import.meta.url),'utf8')
+  const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
+  assert.match(middleware,/reviewTargetConfirmed\(process.env\)/)
+  assert.ok(middleware.indexOf('reviewTargetConfirmed(process.env)') < middleware.indexOf('auth0.getSession()'))
+  assert.match(start,/read -r confirmation/)
+  assert.match(start,/export SKILLOR_REVIEW_CONFIRMED_TARGET=/)
+  for(const file of ['shared/site/auth-review.ts','.env.example','engineering/review/authenticated.sh','server/middleware/user-sync.ts','.github/workflows/engineering-review-v1.yml']){
+    assert.doesNotMatch(readFileSync(new URL('../../'+file,import.meta.url),'utf8'),/SKILLOR_REVIEW_CLIENT_ID|SKILLOR_REVIEW_DB_HOST/)
+  }
 })

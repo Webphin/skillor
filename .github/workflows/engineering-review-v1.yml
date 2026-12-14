@@ -77,10 +77,8 @@ jobs:
       - name: Build authenticated review with synthetic configuration only
         env:
           SKILLOR_REVIEW_AUTH: "1"
-          SKILLOR_REVIEW_DB_HOST: ep-d004-ci-placeholder.us-east-2.aws.neon.tech
           DATABASE_URL: postgresql://ci:dummy@ep-d004-ci-placeholder-pooler.us-east-2.aws.neon.tech/ci?sslmode=require
           DIRECT_URL: postgresql://ci:dummy@ep-d004-ci-placeholder.us-east-2.aws.neon.tech/ci?sslmode=require
-          SKILLOR_REVIEW_CLIENT_ID: synthetic-ci-client
           NUXT_AUTH0_CLIENT_ID: synthetic-ci-client
           NUXT_AUTH0_DOMAIN: skillor-us-prod.us.auth0.com
           NUXT_AUTH0_CLIENT_SECRET: synthetic-ci-not-a-secret

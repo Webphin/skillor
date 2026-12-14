@@ -20,14 +20,12 @@ export function reviewLoginOptions(returnTo: string, signup: unknown) {
   }
 }
 export function assertReviewEnvironment(env: Record<string, string | undefined>) {
-  if (!isolatedDatabase(env)) throw new Error('Verified isolated Neon development endpoint required')
+  if (!consistentDatabasePair(env)) throw new Error('Matching Neon database URLs with TLS required')
   for (const key of ['NUXT_AUTH0_DOMAIN','NUXT_AUTH0_CLIENT_ID','NUXT_AUTH0_CLIENT_SECRET','NUXT_AUTH0_SESSION_SECRET']) {
     if (!env[key]) throw new Error('Missing required development credential: ' + key)
   }
   if (env.NUXT_AUTH0_DOMAIN !== 'skillor-us-prod.us.auth0.com') throw new Error('Unexpected development Auth0 domain')
-  // Non-secret reference copied independently from Development application settings.
-  // Do not derive it from the injected client ID: that would defeat the check.
-  if (!env.SKILLOR_REVIEW_CLIENT_ID || env.NUXT_AUTH0_CLIENT_ID !== env.SKILLOR_REVIEW_CLIENT_ID) throw new Error('Verified development client ID required')
+  if (!/^[A-Za-z0-9_-]+$/.test(env.NUXT_AUTH0_CLIENT_ID || '')) throw new Error('Invalid Auth0 client ID')
   if (!/^[a-f0-9]{64,}$/i.test(env.NUXT_AUTH0_SESSION_SECRET || '')) throw new Error('Use a secure hexadecimal session secret')
   return codespaceBaseUrl(env)
 }
@@ -36,17 +34,35 @@ export function codespaceBaseUrl(env: Record<string, string | undefined>): strin
   if (!name || !domain || !/^[a-z0-9-]+$/.test(name) || domain !== 'app.github.dev') throw new Error('Expected a GitHub Codespaces HTTPS forwarding origin')
   return 'https://' + name + '-3000.' + domain
 }
-export function isolatedDatabase(env: Record<string, string | undefined>): boolean {
-  // Explicit expected direct endpoint from the independently verified development branch.
-  const host = env.SKILLOR_REVIEW_DB_HOST
-  if (!host || !/^[a-z0-9.-]+\.neon\.tech$/.test(host) || host.includes('-pooler.')) return false
+// Consistency is not proof of environment ownership. The owner verifies
+// the actual target against Neon and Auth0 before the launcher enables writes.
+export function consistentDatabasePair(env: Record<string, string | undefined>): boolean {
   try {
     const direct = new URL(env.DIRECT_URL || ''), pooled = new URL(env.DATABASE_URL || '')
+    const host = direct.hostname
     const normalized = pooled.hostname.replace(/-pooler\./, '.')
-    return ['postgres:', 'postgresql:'].includes(direct.protocol) &&
-      ['postgres:', 'postgresql:'].includes(pooled.protocol) && direct.hostname === host &&
+    return /^[a-z0-9.-]+\.neon\.tech$/.test(host) && !host.includes('-pooler.') &&
+      ['postgres:', 'postgresql:'].includes(direct.protocol) &&
+      ['postgres:', 'postgresql:'].includes(pooled.protocol) &&
       normalized === host && direct.pathname === pooled.pathname &&
-      direct.username === pooled.username && direct.pathname.length > 1 &&
-      direct.searchParams.get('sslmode') === 'require' && pooled.searchParams.get('sslmode') === 'require'
+      direct.username.length > 0 && direct.username === pooled.username && direct.pathname.length > 1 &&
+      direct.password.length > 0 && pooled.password.length > 0 &&
+      (!direct.port || direct.port === '5432') && (!pooled.port || pooled.port === '5432') &&
+      ['require','verify-ca','verify-full'].includes(direct.searchParams.get('sslmode') || '') &&
+      ['require','verify-ca','verify-full'].includes(pooled.searchParams.get('sslmode') || '')
+  } catch { return false }
+}
+// Derived entirely from the existing six secrets and Codespace metadata.
+// No passwords, full connection strings or session secrets are returned.
+export function reviewTarget(env: Record<string, string | undefined>) {
+  const origin = assertReviewEnvironment(env)
+  const direct = new URL(env.DIRECT_URL!)
+  return { origin, domain: env.NUXT_AUTH0_DOMAIN!, clientId: env.NUXT_AUTH0_CLIENT_ID!,
+    databaseHost: direct.hostname, database: direct.pathname.slice(1), role: direct.username }
+}
+export function reviewTargetConfirmed(env: Record<string, string | undefined>): boolean {
+  try {
+    // Internal launch receipt, never a repository secret or user-entered value.
+    return env.SKILLOR_REVIEW_CONFIRMED_TARGET === JSON.stringify(reviewTarget(env))
   } catch { return false }
 }
