@@ -4,7 +4,7 @@ import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes,
 
 export type PublicRecord = {
   type: SearchType; publicId: string; slug: string; title: string; summary: string
-  classification: readonly string[]
+  classification: readonly string[]; tags?: readonly string[]
   publication: 'draft' | 'published' | 'archived'
   visibility: 'reviewed' | 'development'
   access: 'open' | 'authenticated'
@@ -50,7 +50,7 @@ export function publicResult(r: PublicRecord, records: readonly PublicRecord[], 
 export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment=false) {
   const q=req.q.toLowerCase()
   const matching=records.filter(r=>discoverable(r,allowDevelopment) && (!req.scope||sectionByType[r.type]===req.scope) &&
-    (!req.type||r.type===req.type) && (!req.category||r.classification.includes(req.category)) && (!req.eventStatus||r.eventStatus===req.eventStatus) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
+    (!req.type||r.type===req.type) && (!req.category||r.classification.includes(req.category)) && (!req.eventStatus||r.eventStatus===req.eventStatus) && (!q||[r.title,r.summary,...r.classification,...(r.tags||[])].some(v=>v.toLowerCase().includes(q))))
   const results=matching.map(r=>publicResult(r,records,allowDevelopment)).filter((r):r is PublicResult=>r!==null)
   results.sort((a,b)=>Number(b.title.toLowerCase().includes(q))-Number(a.title.toLowerCase().includes(q))||a.title.localeCompare(b.title)||a.url.localeCompare(b.url))
   const start=(req.page-1)*PAGE_SIZE

@@ -3,7 +3,7 @@ export type WebinarEvent={state:'scheduled'|'rescheduled'|'live'|'completed'|'ca
 export function validateWebinarEvent(v:unknown):asserts v is WebinarEvent{
  const e=v as WebinarEvent
  const timestamp=(s:unknown)=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(s)&&Number.isFinite(Date.parse(s))
- if(!e||!['scheduled','rescheduled','live','completed','cancelled'].includes(e.state)||!timestamp(e.startAt)||!timestamp(e.endAt)||Date.parse(e.startAt)>=Date.parse(e.endAt)||typeof e.reference!=='boolean'||typeof e.timeZone!=='string'||e.timeZone.length>64)throw Error('Invalid webinar event')
+ if(!e||typeof e!=='object'||Object.keys(e).some(k=>!['state','startAt','endAt','timeZone','reference'].includes(k))||!['scheduled','rescheduled','live','completed','cancelled'].includes(e.state)||!timestamp(e.startAt)||!timestamp(e.endAt)||Date.parse(e.startAt)>=Date.parse(e.endAt)||typeof e.reference!=='boolean'||typeof e.timeZone!=='string'||e.timeZone.length>64)throw Error('Invalid webinar event')
  try{new Intl.DateTimeFormat('en',{timeZone:e.timeZone}).format()}catch{throw Error('Invalid webinar time zone')}
 }
 export function webinarStatus(e:WebinarEvent,now=Date.now()){
@@ -20,6 +20,6 @@ export function validWebinarLink(raw:unknown,kind:'meeting'|'recording'){
  if(typeof raw!=='string'||raw.length>2048||/[\u0000-\u0020\u007f\\]/.test(raw))return false
  try{const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.port)return false
  const zoom=u.hostname==='zoom.us'||u.hostname.endsWith('.zoom.us')
- return kind==='meeting'?zoom&&/^\/(j|my)\//.test(u.pathname):zoom&&u.pathname.startsWith('/rec/')||['www.youtube.com','youtu.be'].includes(u.hostname)
+ return kind==='meeting'?zoom&&/^\/(j|my)\//.test(u.pathname):zoom&&u.pathname.startsWith('/rec/')
  }catch{return false}
 }

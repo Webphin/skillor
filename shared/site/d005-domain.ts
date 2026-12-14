@@ -1,12 +1,13 @@
 import {validateWebinarEvent,validWebinarLink,webinarStatus,type WebinarEvent} from './d005-webinar.ts'
-import {validateReferencePackage} from './reference-package.ts'
+import {isPublicId,isSlug,searchTypes} from './navigation.ts'
 import {publicResult,resolveDetail,type DetailRequest,type PublicRecord} from './discovery.ts'
 export type Question={id:string;kind:'single'|'multiple';prompt:string;options:string[];correct:number[];explanation:string}|{id:string;kind:'number';prompt:string;answer:number;tolerance:number;explanation:string}
 export type PracticeGroup={id:string;stimulus?:string;questions:Question[]}
 export type ModuleRecord={key:string;title:string;publication:'published'|'draft'|'archived';lessons:string[]}
 export type AttachmentRef={key:string;title:string}
 export type AttachmentInfo=AttachmentRef & {filename:string;mime:string;size:number}
-export type DomainRecord=PublicRecord & {event?:WebinarEvent;meetingUrl?:string;recordingUrl?:string;recordingAccess?:'open'|'authenticated';attachments?:AttachmentRef[];media?:AttachmentInfo[];body?:string[];markdown?:string;download?:string;modules?:ModuleRecord[];notes?:string;solution?:string;practice?:PracticeGroup[];moduleKey?:string;moduleOrder?:number;lessonOrder?:number}
+export type EditorialDetails={author?:string;reviewer?:string;editorialType?:string;language?:string;difficulty?:string;durationMinutes?:number;outcomes?:string[];audience?:string;prerequisites?:string;exams?:string[];seoTitle?:string;seoDescription?:string}
+export type DomainRecord=PublicRecord & {details?:EditorialDetails;event?:WebinarEvent;meetingUrl?:string;recordingUrl?:string;recordingAccess?:'open'|'authenticated';attachments?:AttachmentRef[];media?:AttachmentInfo[];body?:string[];markdown?:string;download?:string;modules?:ModuleRecord[];notes?:string;solution?:string;practice?:PracticeGroup[];moduleKey?:string;moduleOrder?:number;lessonOrder?:number}
 const key=(v:unknown)=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v)
 const str=(v:unknown,max=4000)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
 export function validatePractice(groups:unknown):asserts groups is PracticeGroup[]{
@@ -20,18 +21,30 @@ export function validatePractice(groups:unknown):asserts groups is PracticeGroup
  }}
 }
 export function validateDomainPackage(input:unknown):DomainRecord[]{
- const records=validateReferencePackage(input) as DomainRecord[]
+ if(!Array.isArray(input)||!input.length||input.length>1000)throw Error('Expected a bounded development package')
+ const records=input as DomainRecord[], ids=new Set<string>()
+ for(const r of records){
+ if(!r||typeof r!=='object'||!isPublicId(r.publicId)||r.publicId!==r.publicId.toLowerCase()||ids.has(r.publicId)||!isSlug(r.slug)||!searchTypes.includes(r.type)||r.visibility!=='development'||!['published','draft','archived'].includes(r.publication)||!['open','authenticated'].includes(r.access)||!str(r.title,240)||typeof r.summary!=='string'||r.summary.length>320||!Array.isArray(r.classification)||r.classification.length>50||!r.classification.every(x=>str(x,120))||typeof r.markdown!=='string'||r.markdown.length>200000)throw Error('Invalid development record')
+ ids.add(r.publicId)
+ if(r.body!==undefined&&(!Array.isArray(r.body)||!r.body.every(x=>str(x,200000))))throw Error('Invalid legacy body')
+ if(r.tags!==undefined&&(!Array.isArray(r.tags)||r.tags.length>50||!r.tags.every(x=>str(x,120))))throw Error('Invalid tags')
+ if(r.details!==undefined){const d=r.details;if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Invalid details');for(const [k,v] of Object.entries(d)){if(['outcomes','exams'].includes(k)){if(!Array.isArray(v)||v.length>50||!v.every(x=>str(x,500)))throw Error('Invalid details list')}else if(k==='durationMinutes'){if(!Number.isSafeInteger(v)||Number(v)<1||Number(v)>100000)throw Error('Invalid duration')}else if(!['author','reviewer','editorialType','language','difficulty','audience','prerequisites','seoTitle','seoDescription'].includes(k)||!str(v,500))throw Error('Invalid details field')}}
+ if(r.type==='lesson'&&(!isPublicId(r.coursePublicId)||!records.some(c=>c.type==='course'&&c.publicId===r.coursePublicId)))throw Error('Lesson without valid course')
+ if(r.type!=='lesson'&&r.coursePublicId!==undefined)throw Error('Unexpected course relation')
+ if(r.type!=='course'&&r.modules!==undefined)throw Error('Unexpected modules')
+ if(r.type!=='webinar'&&r.eventStatus!==undefined)throw Error('Unexpected event status')
+ }
  const membership=new Map<string,{course:string;module:ModuleRecord;moduleOrder:number;lessonOrder:number}>()
  for(const c of records.filter(r=>r.type==='course')){
- if(c.access!=='open'||!c.modules?.length)throw Error('Course overview must be open with ordered modules')
+ if(c.access!=='open'||!Array.isArray(c.modules)||!c.modules.length)throw Error('Course overview must be open with ordered modules')
  const keys=new Set()
- for(const [mi,m] of c.modules.entries()){if(!key(m.key)||keys.has(m.key)||!str(m.title,240)||!['published','draft','archived'].includes(m.publication))throw Error('Invalid module');keys.add(m.key)
- for(const [li,id] of m.lessons.entries()){if(membership.has(id))throw Error('Duplicate lesson membership');membership.set(id,{course:c.publicId,module:m,moduleOrder:mi,lessonOrder:li})}
+ for(const [mi,m] of c.modules.entries()){if(!m||!Array.isArray(m.lessons)||!key(m.key)||keys.has(m.key)||!str(m.title,240)||!['published','draft','archived'].includes(m.publication))throw Error('Invalid module');keys.add(m.key)
+ for(const [li,id] of m.lessons.entries()){if(!records.some(l=>l.type==='lesson'&&l.coursePublicId===c.publicId&&l.publicId===id)||membership.has(id))throw Error('Invalid or duplicate lesson membership');membership.set(id,{course:c.publicId,module:m,moduleOrder:mi,lessonOrder:li})}
  }
  }
  for(const r of records){if(r.type==='lesson'){const m=membership.get(r.publicId);if(!m||m.course!==r.coursePublicId)throw Error('Lesson must belong to exactly one module')}
  if(r.type==='webinar'){validateWebinarEvent(r.event);if(r.event.reference&&(r.meetingUrl||r.recordingUrl))throw Error('Reference session cannot advertise external meeting or recording');if(r.meetingUrl!==undefined&&!validWebinarLink(r.meetingUrl,'meeting'))throw Error('Invalid webinar meeting URL');if(r.recordingUrl!==undefined&&(!validWebinarLink(r.recordingUrl,'recording')||!['open','authenticated'].includes(r.recordingAccess||'')))throw Error('Invalid webinar recording');}else if(r.event||r.meetingUrl||r.recordingUrl||r.recordingAccess)throw Error('Unexpected webinar fields')
- if(r.attachments!==undefined&&(!Array.isArray(r.attachments)||r.attachments.length>30||new Set(r.attachments.map(a=>a.key)).size!==r.attachments.length||r.attachments.some(a=>!a||!key(a.key)||!str(a.title,240))))throw Error('Invalid attachment references')
+ if(r.attachments!==undefined&&(!Array.isArray(r.attachments)||r.attachments.length>30||r.attachments.some(a=>!a||!key(a.key)||!str(a.title,240))||new Set(r.attachments.map(a=>a.key)).size!==r.attachments.length))throw Error('Invalid attachment references')
  if(r.download!==undefined)throw Error('D005 media must use explicit attachments')
  if(r.practice!==undefined){if(r.type!=='lesson')throw Error('Practice must belong to lesson');validatePractice(r.practice)}
  if(r.notes!==undefined&&(r.type!=='lesson'||!str(r.notes,200000)))throw Error('Invalid notes')
@@ -47,7 +60,7 @@ export function metadata(records:readonly DomainRecord[]):DomainRecord[]{
   return [{...safeMetadata(r),...(r.type==='course'?{modules:r.modules?.filter(m=>m.publication==='published')}: {})}]
  })
 }
-function safeMetadata(r:DomainRecord):DomainRecord{const {type,publicId,slug,title,summary,classification,publication,visibility,access,coursePublicId,eventStatus}=r;return {type,publicId,slug,title,summary,classification,publication,visibility,access,...(coursePublicId?{coursePublicId}:{}),...(r.type==='webinar'&&r.event?{eventStatus:webinarStatus(r.event).group,event:r.event}:eventStatus?{eventStatus}:{})}}
+function safeMetadata(r:DomainRecord):DomainRecord{const {type,publicId,slug,title,summary,classification,publication,visibility,access,coursePublicId,eventStatus,tags}=r;return {type,publicId,slug,title,summary,classification,publication,visibility,access,...(tags?{tags}:{}),...(coursePublicId?{coursePublicId}:{}),...(r.type==='webinar'&&r.event?{eventStatus:webinarStatus(r.event).group,event:r.event}:eventStatus?{eventStatus}:{})}}
 export function curriculum(records:readonly DomainRecord[],courseId:string){
  const c=records.find(r=>r.type==='course'&&r.publicId===courseId)
  return (c?.modules||[]).flatMap(m=>{const lessons=m.lessons.map(id=>records.find(r=>r.type==='lesson'&&r.publicId===id&&r.coursePublicId===courseId)).filter((r):r is DomainRecord=>!!r).map(r=>publicResult(r,records,true)).filter((x):x is NonNullable<typeof x>=>!!x);return lessons.length?[{key:m.key,title:m.title,lessons}]:[]})

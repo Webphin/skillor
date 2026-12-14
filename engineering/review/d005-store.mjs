@@ -34,8 +34,8 @@ export async function writeDomains(db,mode,input,assets=[]){
   if(mode==='--apply'&&[...known].some(([id,k])=>!records.some(r=>r.publicId===id&&r.type===k)))throw Error('Existing records must be explicitly retained or archived')
   for(const r of records)if(known.has(r.publicId)&&known.get(r.publicId)!==r.type)throw Error('Cannot reassign public identity')
   const add=async(r,moduleId=null,position=null)=>{
-   const {type,publicId,slug,title,summary,classification,publication,access,markdown='',body,notes,practice,solution,eventStatus,event,meetingUrl,recordingUrl,recordingAccess}=r
-   const extras=JSON.stringify({body,notes,practice,solution,eventStatus,event,meetingUrl,recordingUrl,recordingAccess})
+   const {type,publicId,slug,title,summary,classification,publication,access,markdown='',body,notes,practice,solution,eventStatus,event,meetingUrl,recordingUrl,recordingAccess,tags,details}=r
+   const extras=JSON.stringify({body,notes,practice,solution,eventStatus,event,meetingUrl,recordingUrl,recordingAccess,tags,details})
    const args=[uuidv7(),publicId,slug,title,summary,JSON.stringify(classification),publication,access,markdown,extras]
    const lesson=type==='lesson'
    const names='id,public_id,slug,title,summary,classification,publication,access,markdown,extras,published_at'+(lesson?',module_id,position':'')
