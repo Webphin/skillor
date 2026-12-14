@@ -5,6 +5,7 @@ import {reviewTargetConfirmed} from '../../shared/site/auth-review'
 import {searchRecords,type SearchRequest,type DetailRequest} from '../../shared/site/discovery'
 import {detailFrom} from '../../shared/site/d005-domain'
 import {readMetadata,readBody,readAttachments} from './d005-store'
+import {webinarStatus,type WebinarEvent} from '../../shared/site/d005-webinar'
 import {readPrivateAsset,referenceAssetRoot} from '../../shared/site/d005-media'
 type Db=Prisma.TransactionClient
 function guard(){if(!reviewTargetConfirmed(process.env))throw createError({statusCode:503,statusMessage:'Development target not verified'})}
@@ -19,7 +20,6 @@ export const pgReferenceRepository={
   return {records,result,record:meta?await readBody(tx,meta):undefined}
  })},
  async download(id:string,assetKey?:string,inline=false,authenticated=true){return snapshot(async tx=>{const meta=(await readMetadata(tx)).find(r=>r.publicId===id);if(!meta||inline&&meta.access==='authenticated'&&!authenticated)return;const assets=await readAttachments(tx,meta);const asset=assetKey?assets.find(a=>a.key===assetKey):assets[0];if(!asset||inline&&!asset.mime.startsWith('image/'))return;return {filename:asset.filename,mime:asset.mime,bytes:await readPrivateAsset(referenceAssetRoot(),asset)}})},
- async register(publicId:string,subject:string){guard();return prisma.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject)
- SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND extras->>'eventStatus'='upcoming' ON CONFLICT DO NOTHING`},
- async registered(publicId:string,subject:string){guard();const rows=await prisma.$queryRaw<{registered:boolean}[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar c ON r.webinar_id=c.id WHERE c.public_id=${publicId}::uuid AND c.publication='published' AND c.extras->>'eventStatus'='upcoming' AND r.auth_subject=${subject}) AS registered`;return rows[0]?.registered===true}
+ async register(publicId:string,subject:string){return snapshot(async tx=>{const rows=await tx.$queryRaw<{id:string;event:WebinarEvent}[]>`SELECT id::text AS id,extras->'event' AS event FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' FOR SHARE`;const row=rows[0];if(!row?.event||!webinarStatus(row.event).register)return 0;await tx.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) VALUES(${row.id}::uuid,${subject}) ON CONFLICT DO NOTHING`;return 1})},
+ async registered(publicId:string,subject:string){guard();const rows=await prisma.$queryRaw<{registered:boolean}[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar c ON r.webinar_id=c.id WHERE c.public_id=${publicId}::uuid AND c.publication='published' AND r.auth_subject=${subject}) AS registered`;return rows[0]?.registered===true}
 }

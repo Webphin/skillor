@@ -1,3 +1,4 @@
+import {validateWebinarEvent,validWebinarLink,webinarStatus,type WebinarEvent} from './d005-webinar.ts'
 import {validateReferencePackage} from './reference-package.ts'
 import {publicResult,resolveDetail,type DetailRequest,type PublicRecord} from './discovery.ts'
 export type Question={id:string;kind:'single'|'multiple';prompt:string;options:string[];correct:number[];explanation:string}|{id:string;kind:'number';prompt:string;answer:number;tolerance:number;explanation:string}
@@ -5,7 +6,7 @@ export type PracticeGroup={id:string;stimulus?:string;questions:Question[]}
 export type ModuleRecord={key:string;title:string;publication:'published'|'draft'|'archived';lessons:string[]}
 export type AttachmentRef={key:string;title:string}
 export type AttachmentInfo=AttachmentRef & {filename:string;mime:string;size:number}
-export type DomainRecord=PublicRecord & {attachments?:AttachmentRef[];media?:AttachmentInfo[];body?:string[];markdown?:string;download?:string;modules?:ModuleRecord[];notes?:string;solution?:string;practice?:PracticeGroup[];moduleKey?:string;moduleOrder?:number;lessonOrder?:number}
+export type DomainRecord=PublicRecord & {event?:WebinarEvent;meetingUrl?:string;recordingUrl?:string;recordingAccess?:'open'|'authenticated';attachments?:AttachmentRef[];media?:AttachmentInfo[];body?:string[];markdown?:string;download?:string;modules?:ModuleRecord[];notes?:string;solution?:string;practice?:PracticeGroup[];moduleKey?:string;moduleOrder?:number;lessonOrder?:number}
 const key=(v:unknown)=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v)
 const str=(v:unknown,max=4000)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
 export function validatePractice(groups:unknown):asserts groups is PracticeGroup[]{
@@ -29,6 +30,7 @@ export function validateDomainPackage(input:unknown):DomainRecord[]{
  }
  }
  for(const r of records){if(r.type==='lesson'){const m=membership.get(r.publicId);if(!m||m.course!==r.coursePublicId)throw Error('Lesson must belong to exactly one module')}
+ if(r.type==='webinar'){validateWebinarEvent(r.event);if(r.event.reference&&(r.meetingUrl||r.recordingUrl))throw Error('Reference session cannot advertise external meeting or recording');if(r.meetingUrl!==undefined&&!validWebinarLink(r.meetingUrl,'meeting'))throw Error('Invalid webinar meeting URL');if(r.recordingUrl!==undefined&&(!validWebinarLink(r.recordingUrl,'recording')||!['open','authenticated'].includes(r.recordingAccess||'')))throw Error('Invalid webinar recording');}else if(r.event||r.meetingUrl||r.recordingUrl||r.recordingAccess)throw Error('Unexpected webinar fields')
  if(r.attachments!==undefined&&(!Array.isArray(r.attachments)||r.attachments.length>30||new Set(r.attachments.map(a=>a.key)).size!==r.attachments.length||r.attachments.some(a=>!a||!key(a.key)||!str(a.title,240))))throw Error('Invalid attachment references')
  if(r.download!==undefined)throw Error('D005 media must use explicit attachments')
  if(r.practice!==undefined){if(r.type!=='lesson')throw Error('Practice must belong to lesson');validatePractice(r.practice)}
@@ -45,7 +47,7 @@ export function metadata(records:readonly DomainRecord[]):DomainRecord[]{
   return [{...safeMetadata(r),...(r.type==='course'?{modules:r.modules?.filter(m=>m.publication==='published')}: {})}]
  })
 }
-function safeMetadata(r:DomainRecord):DomainRecord{const {type,publicId,slug,title,summary,classification,publication,visibility,access,coursePublicId,eventStatus}=r;return {type,publicId,slug,title,summary,classification,publication,visibility,access,...(coursePublicId?{coursePublicId}:{}),...(eventStatus?{eventStatus}:{})}}
+function safeMetadata(r:DomainRecord):DomainRecord{const {type,publicId,slug,title,summary,classification,publication,visibility,access,coursePublicId,eventStatus}=r;return {type,publicId,slug,title,summary,classification,publication,visibility,access,...(coursePublicId?{coursePublicId}:{}),...(r.type==='webinar'&&r.event?{eventStatus:webinarStatus(r.event).group,event:r.event}:eventStatus?{eventStatus}:{})}}
 export function curriculum(records:readonly DomainRecord[],courseId:string){
  const c=records.find(r=>r.type==='course'&&r.publicId===courseId)
  return (c?.modules||[]).flatMap(m=>{const lessons=m.lessons.map(id=>records.find(r=>r.type==='lesson'&&r.publicId===id&&r.coursePublicId===courseId)).filter((r):r is DomainRecord=>!!r).map(r=>publicResult(r,records,true)).filter((x):x is NonNullable<typeof x>=>!!x);return lessons.length?[{key:m.key,title:m.title,lessons}]:[]})

@@ -10,7 +10,7 @@ export default defineEventHandler(async event=>{
  if(!hasAccount(event)||typeof subject!=='string'||!subject)throw createError({statusCode:401,statusMessage:'Sign in required'})
  const body=await readBody(event)
  if(!isPublicId(body?.publicId))throw createError({statusCode:400,statusMessage:'Invalid webinar identity'})
- await pgReferenceRepository.register(body.publicId,subject)
+ if(!await pgReferenceRepository.register(body.publicId,subject))throw createError({statusCode:409,statusMessage:'Registration unavailable'})
  if(!await pgReferenceRepository.registered(body.publicId,subject))throw createError({statusCode:404,statusMessage:'Webinar not found'})
  return {registered:true}
 })

@@ -335,7 +335,14 @@
         ]
       }
     ],
-    "markdown": "## Session overview\n\nReference workshop outline: identify a business problem, examine relevant evidence, compare alternatives and communicate a recommendation.\n\nThis is development reference content, not a scheduled event. No live meeting or registration is advertised.\n\n## Participation\n\nThis is an unscheduled development exercise. A test registration demonstrates eligibility; no actual meeting link or recording exists."
+    "markdown": "## Session overview\n\nReference workshop outline: identify a business problem, examine relevant evidence, compare alternatives and communicate a recommendation.\n\nThis is development reference content, not a scheduled event. No live meeting or registration is advertised.\n\n## Participation\n\nThis is an unscheduled development exercise. A test registration demonstrates eligibility; no actual meeting link or recording exists.",
+    "event": {
+      "state": "scheduled",
+      "startAt": "2027-01-15T10:30:00Z",
+      "endAt": "2027-01-15T11:30:00Z",
+      "timeZone": "Asia/Kolkata",
+      "reference": true
+    }
   },
   {
     "type": "resource",
@@ -598,7 +605,14 @@
         "key": "customer-research-workshop",
         "title": "Customer research workshop"
       }
-    ]
+    ],
+    "event": {
+      "state": "completed",
+      "startAt": "2026-11-15T10:30:00Z",
+      "endAt": "2026-11-15T11:30:00Z",
+      "timeZone": "Asia/Kolkata",
+      "reference": true
+    }
   },
   {
     "type": "resource",

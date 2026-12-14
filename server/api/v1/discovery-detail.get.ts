@@ -2,6 +2,7 @@ import {discoveryFor,referenceFor} from '../../utils/discovery-for'
 import {hasReferenceContent,hasAccount} from '../../utils/account-session'
 import {pgReferenceRepository} from '../../services/pg-reference'
 import {publicResult} from '../../../shared/site/discovery'
+import {webinarStatus} from '../../../shared/site/d005-webinar'
 import {curriculum,practicePrompt} from '../../../shared/site/d005-domain'
 import {sections,type SectionKey} from '../../../shared/site/navigation'
 export default defineEventHandler(async event=>{
@@ -19,7 +20,8 @@ export default defineEventHandler(async event=>{
  const i=ordered.findIndex(r=>r.url===result.metadata.url)
  const related=records.filter(r=>r.type===record.type&&r.publicId!==record.publicId).sort((a,b)=>Number(b.classification.some(c=>record.classification.includes(c)))-Number(a.classification.some(c=>record.classification.includes(c)))||a.title.localeCompare(b.title)).map(r=>publicResult(r,records,true)).filter(Boolean).slice(0,6)
  const subject=event.context.skillorSubject
- const registrationAvailable=record.type==='webinar'&&record.eventStatus==='upcoming'&&useRuntimeConfig(event).reviewAuth
+ const eventInfo=record.type==='webinar'&&record.event?{...record.event,...webinarStatus(record.event)}:null
+ const registrationAvailable=!!eventInfo?.register&&useRuntimeConfig(event).reviewAuth
  const registered=registrationAvailable&&authenticated&&typeof subject==='string'?await pgReferenceRepository.registered(record.publicId,subject):false
- return {...result,body:record.body||[],markdown:record.markdown||'',notes:record.notes||'',solution:record.solution||'',related,modules,previous:i>0?ordered[i-1]:null,next:i>=0?ordered[i+1]||null:null,download:!!record.media?.length,attachments:record.media||[],eventStatus:record.eventStatus||null,registrationAvailable,registered,hasPractice:!!record.practice?.length,practice:authenticated&&record.practice?practicePrompt(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
+ return {...result,body:record.body||[],markdown:record.markdown||'',notes:record.notes||'',solution:record.solution||'',related,modules,previous:i>0?ordered[i-1]:null,next:i>=0?ordered[i+1]||null:null,download:!!record.media?.length,attachments:record.media||[],eventStatus:eventInfo?.group||record.eventStatus||null,eventInfo,canJoin:!!(eventInfo?.join&&registered&&record.meetingUrl),hasRecording:!!(eventInfo?.state==='completed'&&record.recordingUrl),registrationAvailable,registered,hasPractice:!!record.practice?.length,practice:authenticated&&record.practice?practicePrompt(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
 })
