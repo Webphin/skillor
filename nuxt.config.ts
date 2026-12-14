@@ -17,7 +17,7 @@ if (reviewAuth) {
 export default defineNuxtConfig({
   css: ["~/assets/scss/main.scss"],
   // A deliberately separate preview build: no synthetic Auth0 tenant, credentials or session.
-  modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : [reviewAuth ? ["@auth0/auth0-nuxt", { ssrUser: false, hydrateUser: false }] : "@auth0/auth0-nuxt"])],
+  modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : [reviewAuth ? ["@auth0/auth0-nuxt", { ssrUser: false, hydrateUser: false }] as [string, { ssrUser: boolean; hydrateUser: boolean }] : "@auth0/auth0-nuxt"])],
   ...(reviewPublicOnly ? {
     ignore: ["**/server/middleware/user-sync.ts", "**/server/plugins/user-sync-worker.ts"],
     // The production-only handlers are separately checked in the standard build.
