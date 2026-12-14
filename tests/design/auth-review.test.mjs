@@ -63,7 +63,9 @@ test('authenticated startup checks the confirmation before session access and ne
 test('navbar uses direct full-page Auth0 login in real authentication modes',()=>{
   const header=readFileSync(new URL('../../app/components/AppHeader.vue',import.meta.url),'utf8')
   assert.match(header,/const loginLink=computed\(\(\)=>'\/auth\/login\?'\+new URLSearchParams\(\{returnTo:safeReturnTo\(route\.fullPath\)\}\)\)/)
-  assert.match(header,/<template v-if="!config\.public\.reviewPublicOnly">\s*<a v-if="account" class="account-link" href="\/auth\/logout">Sign out<\/a>\s*<a v-else class="account-link" :href="loginLink">Sign in<\/a>\s*<\/template>/)
+  assert.match(header,/<a v-else-if="!config\.public\.reviewPublicOnly" class="account-link" :href="loginLink">Sign in<\/a>/)
+  assert.match(header,/<div v-if="account" class="profile-entry"/)
+  assert.match(header,/<a v-if="!config\.public\.reviewPublicOnly" class="account-action" href="\/auth\/logout">Sign out<\/a>/)
   assert.match(header,/<NuxtLink v-else class="account-link" :to="\{path:'\/sign-in',query:\{returnTo:route\.fullPath\}\}">Sign in<\/NuxtLink>/)
 })
 
@@ -74,4 +76,12 @@ test('managed launch validates a pinned target without an interactive prompt; pu
   assert.match(mode,/Approved development target mismatch/)
   assert.match(mode,/unset DATABASE_URL DIRECT_URL NUXT_AUTH0_DOMAIN/)
   assert.ok(start.includes('&& -z "${SKILLOR_REVIEW_CONFIRMED_TARGET:-}"'))
+})
+
+test('workspace resume recovers a missing or mismatched build before server startup',()=>{
+ const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
+ assert.match(start,/recovering missing or outdated build/)
+ assert.ok(start.indexOf('flock 9')<start.indexOf('bash engineering/review/build.sh'))
+ assert.ok(start.indexOf('bash engineering/review/build.sh')<start.indexOf('nohup env'))
+ assert.match(start,/127\.0\.0\.1:3000\//)
 })
