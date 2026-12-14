@@ -82,6 +82,8 @@ test('workspace resume recovers a missing or mismatched build before server star
  const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
  assert.match(start,/recovering missing or outdated build/)
  assert.ok(start.indexOf('flock 9')<start.indexOf('bash engineering/review/build.sh'))
- assert.ok(start.indexOf('bash engineering/review/build.sh')<start.indexOf('nohup env'))
+ assert.ok(start.indexOf('bash engineering/review/build.sh')<start.indexOf('nohup setsid env'))
  assert.match(start,/127\.0\.0\.1:3000\//)
 })
+
+test('review service is detached from lifecycle and SSH sessions and has persistent non-secret diagnostics',()=>{const s=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8');assert.match(s,/nohup setsid env/);assert.match(s,/lifecycle\.log/);assert.match(s,/startup healthy revision=/);assert.match(s,/9>&- &/);})
