@@ -78,7 +78,6 @@ watch(() => route.fullPath, () => closePanels())
           <button ref="searchButton" class="header-control search-toggle" type="button" aria-label="Search Skillor" aria-controls="header-search" :aria-expanded="searchOpen" @click="toggleSearch"><SkillorIcon name="search" :size="24"/><span>Search</span></button>
           <template v-if="!config.public.reviewPublicOnly">
             <a v-if="account" class="account-link" href="/auth/logout">Sign out</a>
-            <NuxtLink v-else-if="config.public.reviewAuth" class="account-link" :to="{path:'/sign-in',query:{returnTo:safeReturnTo(route.fullPath)}}">Sign in</NuxtLink>
             <a v-else class="account-link" :href="loginLink">Sign in</a>
           </template>
           <button v-else-if="account" class="account-link" type="button" @click="signOut">Sign out</button>

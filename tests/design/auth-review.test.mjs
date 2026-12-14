@@ -59,3 +59,10 @@ test('authenticated startup checks the confirmation before session access and ne
     assert.doesNotMatch(readFileSync(new URL('../../'+file,import.meta.url),'utf8'),/SKILLOR_REVIEW_CLIENT_ID|SKILLOR_REVIEW_DB_HOST/)
   }
 })
+
+test('navbar uses direct full-page Auth0 login in real authentication modes',()=>{
+  const header=readFileSync(new URL('../../app/components/AppHeader.vue',import.meta.url),'utf8')
+  assert.match(header,/const loginLink=computed\(\(\)=>'\/auth\/login\?'\+new URLSearchParams\(\{returnTo:safeReturnTo\(route\.fullPath\)\}\)\)/)
+  assert.match(header,/<template v-if="!config\.public\.reviewPublicOnly">\s*<a v-if="account" class="account-link" href="\/auth\/logout">Sign out<\/a>\s*<a v-else class="account-link" :href="loginLink">Sign in<\/a>\s*<\/template>/)
+  assert.match(header,/<NuxtLink v-else class="account-link" :to="\{path:'\/sign-in',query:\{returnTo:route\.fullPath\}\}">Sign in<\/NuxtLink>/)
+})
