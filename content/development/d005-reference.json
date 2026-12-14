@@ -204,7 +204,13 @@
         ]
       }
     ],
-    "markdown": "## Profit and cash measure different things\n\nProfit reflects economic performance during a period, while cash flow reflects the timing of receipts and payments.\n\nA retailer may show a positive margin while cash is tied up in unsold inventory. Evaluate both statements before deciding whether the business can afford expansion.\n\n## Worked example\n\nConsider a retailer that invoices ₹100,000, pays ₹75,000 in expenses and collects ₹60,000. Under these simplifying assumptions, profit is ₹25,000 and the net cash movement is negative ₹15,000.\n\n| Measure | Amount (₹) |\n| --- | --- |\n| Revenue | 100,000 |\n| Expenses | 75,000 |\n| Profit | 25,000 |\n| Cash receipts | 60,000 |\n| Net cash movement | −15,000 |\n\n## Questions to consider\n\nWhat could improve cash flow without increasing revenue? Which costs must be paid before customers settle their invoices?\n\n## Decision checklist\n\n- Identify the accounting period and the cash collection period.\n- Separate operating costs from payments for assets.\n- Explain the assumptions and the limits of your cash estimate."
+    "markdown": "## Profit and cash measure different things\n\nProfit reflects economic performance during a period, while cash flow reflects the timing of receipts and payments.\n\nA retailer may show a positive margin while cash is tied up in unsold inventory. Evaluate both statements before deciding whether the business can afford expansion.\n\n## Worked example\n\nConsider a retailer that invoices ₹100,000, pays ₹75,000 in expenses and collects ₹60,000. Under these simplifying assumptions, profit is ₹25,000 and the net cash movement is negative ₹15,000.\n\n| Measure | Amount (₹) |\n| --- | --- |\n| Revenue | 100,000 |\n| Expenses | 75,000 |\n| Profit | 25,000 |\n| Cash receipts | 60,000 |\n| Net cash movement | −15,000 |\n\n## Questions to consider\n\nWhat could improve cash flow without increasing revenue? Which costs must be paid before customers settle their invoices?\n\n## Decision checklist\n\n- Identify the accounting period and the cash collection period.\n- Separate operating costs from payments for assets.\n- Explain the assumptions and the limits of your cash estimate.",
+    "attachments": [
+      {
+        "key": "cash-flow-worksheet",
+        "title": "Cash flow worksheet"
+      }
+    ]
   },
   {
     "type": "article",
@@ -289,7 +295,13 @@
       }
     ],
     "markdown": "## Instructions\n\nCreate a monthly budget with expected revenue, variable costs and fixed costs. Compare the base case against a 10% reduction in sales.\n\nDeliver a table with assumptions and a short explanation of which expenses are flexible. Discuss the difference between profitability and cash availability.\n\n## Deliverables\n\nA base-case budget, a downside scenario, a cash-flow estimate and a short written recommendation. State every assumption.",
-    "solution": "## Suggested approach\n\nCompare planned and actual values, identify the material differences and consider timing before recommending a response. More than one defensible response may exist."
+    "solution": "## Suggested approach\n\nCompare planned and actual values, identify the material differences and consider timing before recommending a response. More than one defensible response may exist.",
+    "attachments": [
+      {
+        "key": "budget-template",
+        "title": "Budget template"
+      }
+    ]
   },
   {
     "type": "webinar",
@@ -341,8 +353,13 @@
       "Use this worksheet to estimate cash movements. Enter opening cash, receipts and payments; ending cash equals opening cash plus receipts minus payments.",
       "The example figures are illustrative. Replace them with your own assumptions and compare different scenarios."
     ],
-    "download": "Month,Opening cash,Receipts,Payments,Ending cash\nJanuary,20000,60000,75000,5000\nFebruary,5000,90000,65000,30000\n",
-    "markdown": "## Cash flow worksheet\n\nUse this worksheet to estimate cash movements. Enter opening cash, receipts and payments; ending cash equals opening cash plus receipts minus payments.\n\nThe example figures are illustrative. Replace them with your own assumptions and compare different scenarios."
+    "markdown": "## Cash flow worksheet\n\nUse this worksheet to estimate cash movements. Enter opening cash, receipts and payments; ending cash equals opening cash plus receipts minus payments.\n\nThe example figures are illustrative. Replace them with your own assumptions and compare different scenarios.",
+    "attachments": [
+      {
+        "key": "cash-flow-worksheet",
+        "title": "Cash flow worksheet"
+      }
+    ]
   },
   {
     "type": "resource",
@@ -360,8 +377,13 @@
       "List expected revenue and expenses. Separate fixed costs from costs that change with sales.",
       "Use the difference between revenue and total expenses as a first estimate of profit, and prepare a separate cash forecast."
     ],
-    "download": "Item,Planned amount,Actual amount\nRevenue,100000,\nVariable costs,40000,\nFixed costs,35000,\n",
-    "markdown": "## Monthly budget template\n\nList expected revenue and expenses. Separate fixed costs from costs that change with sales.\n\nUse the difference between revenue and total expenses as a first estimate of profit, and prepare a separate cash forecast."
+    "markdown": "## Monthly budget template\n\nList expected revenue and expenses. Separate fixed costs from costs that change with sales.\n\nUse the difference between revenue and total expenses as a first estimate of profit, and prepare a separate cash forecast.",
+    "attachments": [
+      {
+        "key": "budget-template",
+        "title": "Monthly budget template"
+      }
+    ]
   },
   {
     "type": "resource",
@@ -379,8 +401,13 @@
       "Ask open questions about current behaviour, unmet needs and the context in which the problem occurs. Avoid leading questions.",
       "Record observations separately from interpretations. Look for patterns before drawing conclusions."
     ],
-    "download": "Question,Notes\nWhat problem are you trying to solve?,\nHow do you solve it today?,\nWhat works well?,\nWhat is difficult?,\n",
-    "markdown": "## Customer interview guide\n\nAsk open questions about current behaviour, unmet needs and the context in which the problem occurs. Avoid leading questions.\n\nRecord observations separately from interpretations. Look for patterns before drawing conclusions."
+    "markdown": "## Customer interview guide\n\nAsk open questions about current behaviour, unmet needs and the context in which the problem occurs. Avoid leading questions.\n\nRecord observations separately from interpretations. Look for patterns before drawing conclusions.",
+    "attachments": [
+      {
+        "key": "customer-interview-guide",
+        "title": "Customer interview guide"
+      }
+    ]
   },
   {
     "type": "career",
@@ -566,7 +593,12 @@
     ],
     "markdown": "## Customer research workshop\n\nThis unscheduled reference session demonstrates the structure of an educational workshop, not an actual advertised event.\n\nDraft a neutral question, discuss the evidence it could collect and compare different interpretations.\n\n## Reference materials\n\nUse the downloadable practice sheet to separate observations from interpretations. No recording or real meeting exists for this development example.",
     "eventStatus": "previous",
-    "download": "Activity,Notes\nResearch question,\nObservation,\nInterpretation,\nNext evidence,\n"
+    "attachments": [
+      {
+        "key": "customer-research-workshop",
+        "title": "Customer research workshop"
+      }
+    ]
   },
   {
     "type": "resource",
@@ -584,6 +616,11 @@
       "List each step in a hypothetical service process, its capacity, dependencies and observed delays. Use the table to identify questions for further investigation."
     ],
     "markdown": "## Process mapping template\n\nList each step in a hypothetical service process, its capacity, dependencies and observed delays. Use the table to identify questions for further investigation.",
-    "download": "Step,Capacity per hour,Observed delay,Notes\nIntake,,,\nReview,,,\nCompletion,,,\n"
+    "attachments": [
+      {
+        "key": "process-mapping-template",
+        "title": "Process mapping template"
+      }
+    ]
   }
 ]

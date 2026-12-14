@@ -3,7 +3,9 @@ import {publicResult,resolveDetail,type DetailRequest,type PublicRecord} from '.
 export type Question={id:string;kind:'single'|'multiple';prompt:string;options:string[];correct:number[];explanation:string}|{id:string;kind:'number';prompt:string;answer:number;tolerance:number;explanation:string}
 export type PracticeGroup={id:string;stimulus?:string;questions:Question[]}
 export type ModuleRecord={key:string;title:string;publication:'published'|'draft'|'archived';lessons:string[]}
-export type DomainRecord=PublicRecord & {body?:string[];markdown?:string;download?:string;modules?:ModuleRecord[];notes?:string;solution?:string;practice?:PracticeGroup[];moduleKey?:string;moduleOrder?:number;lessonOrder?:number}
+export type AttachmentRef={key:string;title:string}
+export type AttachmentInfo=AttachmentRef & {filename:string;mime:string;size:number}
+export type DomainRecord=PublicRecord & {attachments?:AttachmentRef[];media?:AttachmentInfo[];body?:string[];markdown?:string;download?:string;modules?:ModuleRecord[];notes?:string;solution?:string;practice?:PracticeGroup[];moduleKey?:string;moduleOrder?:number;lessonOrder?:number}
 const key=(v:unknown)=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v)
 const str=(v:unknown,max=4000)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
 export function validatePractice(groups:unknown):asserts groups is PracticeGroup[]{
@@ -27,6 +29,8 @@ export function validateDomainPackage(input:unknown):DomainRecord[]{
  }
  }
  for(const r of records){if(r.type==='lesson'){const m=membership.get(r.publicId);if(!m||m.course!==r.coursePublicId)throw Error('Lesson must belong to exactly one module')}
+ if(r.attachments!==undefined&&(!Array.isArray(r.attachments)||r.attachments.length>30||new Set(r.attachments.map(a=>a.key)).size!==r.attachments.length||r.attachments.some(a=>!a||!key(a.key)||!str(a.title,240))))throw Error('Invalid attachment references')
+ if(r.download!==undefined)throw Error('D005 media must use explicit attachments')
  if(r.practice!==undefined){if(r.type!=='lesson')throw Error('Practice must belong to lesson');validatePractice(r.practice)}
  if(r.notes!==undefined&&(r.type!=='lesson'||!str(r.notes,200000)))throw Error('Invalid notes')
  if(r.solution!==undefined&&(r.type!=='project'||!str(r.solution,200000)))throw Error('Invalid project approach')

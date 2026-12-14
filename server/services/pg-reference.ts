@@ -4,7 +4,8 @@ import type {Prisma} from '@prisma/client'
 import {reviewTargetConfirmed} from '../../shared/site/auth-review'
 import {searchRecords,type SearchRequest,type DetailRequest} from '../../shared/site/discovery'
 import {detailFrom} from '../../shared/site/d005-domain'
-import {readMetadata,readBody} from './d005-store'
+import {readMetadata,readBody,readAttachments} from './d005-store'
+import {readPrivateAsset,referenceAssetRoot} from '../../shared/site/d005-media'
 type Db=Prisma.TransactionClient
 function guard(){if(!reviewTargetConfirmed(process.env))throw createError({statusCode:503,statusMessage:'Development target not verified'})}
 function snapshot<T>(fn:(tx:Db)=>Promise<T>){guard();return prisma.$transaction(fn,{isolationLevel:'RepeatableRead'})}
@@ -17,7 +18,7 @@ export const pgReferenceRepository={
   const meta=result.status==='found'?records.find(r=>r.publicId.toLowerCase()===request.publicId.toLowerCase()):undefined
   return {records,result,record:meta?await readBody(tx,meta):undefined}
  })},
- async download(id:string){return snapshot(async tx=>{const meta=(await readMetadata(tx)).find(r=>r.publicId===id&&(r.type==='resource'||r.type==='webinar'));return meta?readBody(tx,meta):undefined})},
+ async download(id:string,assetKey?:string){return snapshot(async tx=>{const meta=(await readMetadata(tx)).find(r=>r.publicId===id);if(!meta)return;const assets=await readAttachments(tx,meta);const asset=assetKey?assets.find(a=>a.key===assetKey):assets[0];if(!asset)return;return {filename:asset.filename,mime:asset.mime,bytes:await readPrivateAsset(referenceAssetRoot(),asset)}})},
  async register(publicId:string,subject:string){guard();return prisma.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject)
  SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND extras->>'eventStatus'='upcoming' ON CONFLICT DO NOTHING`},
  async registered(publicId:string,subject:string){guard();const rows=await prisma.$queryRaw<{registered:boolean}[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar c ON r.webinar_id=c.id WHERE c.public_id=${publicId}::uuid AND c.publication='published' AND c.extras->>'eventStatus'='upcoming' AND r.auth_subject=${subject}) AS registered`;return rows[0]?.registered===true}

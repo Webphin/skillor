@@ -1,0 +1,32 @@
+[
+  {
+    "key": "cash-flow-worksheet",
+    "file": "cash-flow-worksheet.csv",
+    "mime": "text/csv",
+    "filename": "cash-flow-worksheet.csv"
+  },
+  {
+    "key": "budget-template",
+    "file": "budget-template.csv",
+    "mime": "text/csv",
+    "filename": "budget-template.csv"
+  },
+  {
+    "key": "customer-interview-guide",
+    "file": "customer-interview-guide.csv",
+    "mime": "text/csv",
+    "filename": "customer-interview-guide.csv"
+  },
+  {
+    "key": "customer-research-workshop",
+    "file": "customer-research-workshop.csv",
+    "mime": "text/csv",
+    "filename": "customer-research-workshop.csv"
+  },
+  {
+    "key": "process-mapping-template",
+    "file": "process-mapping-template.csv",
+    "mime": "text/csv",
+    "filename": "process-mapping-template.csv"
+  }
+]

@@ -20,5 +20,8 @@ export async function readMetadata(tx:Db):Promise<DomainRecord[]>{
 export async function readBody(tx:Db,record:DomainRecord):Promise<DomainRecord>{
  const rows=await tx.$queryRawUnsafe<{markdown:string;extras:Pick<DomainRecord,'body'|'notes'|'practice'|'solution'|'download'>}[]>('SELECT markdown,extras FROM '+table(record.type)+' WHERE public_id=$1::uuid AND publication=\'published\'',record.publicId)
  if(!rows[0])throw Error('Content not found')
- return {...record,...rows[0].extras,markdown:rows[0].markdown}
+ const media=await readAttachments(tx,record)
+ return {...record,...rows[0].extras,markdown:rows[0].markdown,media:media.map(({key,title,filename,mime,size})=>({key,title,filename,mime,size}))}
 }
+
+export async function readAttachments(tx:Db,record:DomainRecord){return tx.$queryRawUnsafe<{key:string;title:string;filename:string;mime:string;size:number;digest:string}[]>('SELECT a.asset_key AS key,x.title,a.filename,a.mime,a.size,a.digest FROM '+table(record.type)+'_attachment x JOIN '+table(record.type)+' r ON r.id=x.record_id JOIN skillor_d005_review.media_asset a ON a.id=x.asset_id WHERE r.public_id=$1::uuid ORDER BY x.position',record.publicId)}
