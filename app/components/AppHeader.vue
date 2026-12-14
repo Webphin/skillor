@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { primary, boundedQuery } from '~~/shared/site/navigation'
+import { primary, boundedQuery, safeReturnTo } from '~~/shared/site/navigation'
 const route = useRoute()
 const root = ref<HTMLElement|null>(null)
 let desktop: MediaQueryList | undefined
@@ -13,7 +13,10 @@ const learnButton = ref<HTMLButtonElement|null>(null)
 const searchButton = ref<HTMLButtonElement|null>(null)
 const searchInput = ref<HTMLInputElement|null>(null)
 const account=useState<boolean>('review-account',()=>false)
-if(config.public.reviewPublicOnly){ const {data}=await useFetch('/api/v1/review-session',{key:'review-account-status'}); watch(data,v=>{account.value=!!v?.signedIn},{immediate:true}) }
+const {data}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
+watch(data,v=>{account.value=!!v?.signedIn},{immediate:true})
+const loginLink=computed(()=>'/auth/login?'+new URLSearchParams({returnTo:safeReturnTo(route.fullPath)}))
+const signupLink=computed(()=>loginLink.value+'&screen_hint=signup')
 async function signOut(){await $fetch('/api/v1/review-sign-out',{method:'POST',headers:{'x-skillor-review-action':'1'}});account.value=false;await refreshNuxtData('review-account-status');await navigateTo('/')}
 const active = (path: string) => route.path === path || route.path.startsWith(path + '/')
 function closePanels(restore = false) {
@@ -73,7 +76,10 @@ watch(() => route.fullPath, () => closePanels())
         </nav>
         <div class="header-actions">
           <button ref="searchButton" class="header-control search-toggle" type="button" aria-label="Search Skillor" aria-controls="header-search" :aria-expanded="searchOpen" @click="toggleSearch"><SkillorIcon name="search" :size="24"/><span>Search</span></button>
-          <a v-if="!config.public.reviewPublicOnly" class="account-link" href="/auth/login">Sign in</a>
+          <template v-if="!config.public.reviewPublicOnly">
+            <a v-if="account" class="account-link" href="/auth/logout">Sign out</a>
+            <a v-else class="account-link" :href="loginLink">Sign in</a>
+          </template>
           <button v-else-if="account" class="account-link" type="button" @click="signOut">Sign out</button>
           <NuxtLink v-else class="account-link" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in</NuxtLink>
           <button ref="menuButton" class="header-control menu-toggle" type="button" aria-label="Menu" aria-controls="mobile-navigation" :aria-expanded="menuOpen" @click="toggleMenu"><SkillorIcon :name="menuOpen ? 'close' : 'menu'" :size="24"/></button>
@@ -93,6 +99,7 @@ watch(() => route.fullPath, () => closePanels())
         <NuxtLink to="/guidance">Guidance</NuxtLink>
         <NuxtLink to="/about">About Skillor</NuxtLink>
         <NuxtLink to="/contact">Contact</NuxtLink>
+        <a v-if="config.public.reviewAuth&&!account" :href="signupLink">Create account</a>
       </nav>
     </SkContainer>
   </header>

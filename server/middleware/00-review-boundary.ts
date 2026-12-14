@@ -1,5 +1,6 @@
 export default defineEventHandler((event) => {
-  if (!useRuntimeConfig(event).reviewPublicOnly) return;
+  const config = useRuntimeConfig(event);
+  if (!config.reviewPublicOnly && !config.reviewAuth) return;
   const path = getRequestURL(event).pathname;
   setResponseHeader(event, "Cache-Control", "no-store");
   setResponseHeader(event, "X-Robots-Tag", "noindex, nofollow");
@@ -7,6 +8,15 @@ export default defineEventHandler((event) => {
   const method=getMethod(event)
   const allowedRead=["/api/v1/health","/api/v1/discovery","/api/v1/discovery-detail","/api/v1/review-session","/api/v1/review-download"]
   const allowedWrite=["/api/v1/review-sign-in","/api/v1/review-sign-out"]
+  if(config.reviewAuth){
+    if(path==='/auth/profile') throw createError({statusCode:404,statusMessage:'Not found'});
+    if(path.startsWith('/auth/')) {
+      if(!['/auth/login','/auth/callback','/auth/logout'].includes(path)||method!=='GET')throw createError({statusCode:404,statusMessage:'Not found'});
+      return;
+    }
+    if(!['GET','HEAD'].includes(method)||path.startsWith('/api/')&&!allowedRead.includes(path))throw createError({statusCode:503,statusMessage:'Outside the private authentication review scope'});
+    return;
+  }
   const blocked = path === "/auth" || path.startsWith("/auth/") ||
     (["GET","HEAD"].includes(method)?path.startsWith("/api/")&&!allowedRead.includes(path):method!=="POST"||!allowedWrite.includes(path));
   if (blocked) {

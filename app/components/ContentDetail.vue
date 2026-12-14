@@ -12,15 +12,15 @@ const resolved=data.value
 if(!resolved||resolved.status==='not-found')throw createError({statusCode:404,statusMessage:'Page not found'})
 if(resolved.status==='redirect')await navigateTo(resolved.location,{redirectCode:301})
 if(resolved.status==='sign-in')await navigateTo({path:'/sign-in',query:{returnTo:resolved.returnTo}})
-const {data:session}=await useFetch('/api/v1/review-session',{immediate:config.public.reviewPublicOnly,key:'review-account-status'})
-if(config.public.reviewPublicOnly&&session.value)account.value=session.value.signedIn
+const {data:session}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
+if(session.value)account.value=session.value.signedIn
 useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'Skillor'})
 </script>
 <template>
   <SkContainer v-if="resolved.status==='found'" width="focused">
     <SkSection heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
       <SkBreadcrumb :items="resolved.breadcrumbs"/>
-      <p v-if="config.public.reviewPublicOnly" class="sk-caption">Development reference content</p>
+      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
       <SkCard><div :class="{'sk-editorial':section==='articles'}"><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></div>
         <template v-if="'related' in resolved && resolved.related.length"><h2>Course lessons</h2><ul><li v-for="item in resolved.related" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ul></template>
         <template v-if="'download' in resolved && resolved.download">

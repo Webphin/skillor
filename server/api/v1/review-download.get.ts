@@ -1,8 +1,9 @@
-import {requireReview,reviewSignedIn} from '../../utils/review-session'
+import {hasReferenceContent,hasAccount} from '../../utils/account-session'
 import {referenceRecords} from '../../services/reference-content'
 export default defineEventHandler(event=>{
-  requireReview(event)
-  if(!reviewSignedIn(event))throw createError({statusCode:401,statusMessage:'Sign in required'})
+  if(!hasReferenceContent(event))throw createError({statusCode:404,statusMessage:'Not found'})
+  setResponseHeader(event,'Cache-Control','private, no-store')
+  if(!hasAccount(event))throw createError({statusCode:401,statusMessage:'Sign in required'})
   const id=getQuery(event).id
   const record=referenceRecords.find(r=>r.type==='resource'&&r.publicId===id&&r.publication==='published'&&r.download)
   if(!record)throw createError({statusCode:404,statusMessage:'Resource not found'})
