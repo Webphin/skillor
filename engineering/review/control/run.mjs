@@ -24,7 +24,7 @@ const index=Number(env.REVIEW_INDEX_ISSUE);if(!Number.isSafeInteger(index)||inde
 for(const [k,n] of Object.entries(state.reviewIssues))if(!validId(k)||!Number.isSafeInteger(n)||n<1||n===index)throw Error('Invalid review issue registry');
 if(new Set(Object.values(state.reviewIssues)).size!==Object.keys(state.reviewIssues).length)throw Error('Duplicate review issue mapping');
 try{
- if(comment){id=requestId(event,owner,state.reviewIssues);await engine.reconcile();const row=state.rows[id];if(!row||row.status.startsWith('retired'))throw Error('Review retired');head=row.targetHead||row.head;base=row.targetHead||row.base;}
+ if(comment){id=requestId(event,owner,state.reviewIssues);await engine.reconcile();const row=state.rows[id];if(!row||row.status.startsWith('retired'))throw Error('Review retired');head=row.targetHead||row.head;base=row.targetBase||row.base;}
  if(mode==='open'||mode==='accept'){if(!validId(id)||!SHA.test(head||'')||!SHA.test(base||''))throw Error('Exact review ID/head/base required');if(mode==='open')await engine.open(id,head,base);else await engine.accept(id,head,base);}else await engine.reconcile();
 }finally{
  const issues=JSON.parse(gh(['api','--paginate','--slurp',issuePath+'?state=all&per_page=100'])).flat();
@@ -45,6 +45,6 @@ try{
   if(active)entries.push({key,number,row});
  }
  entries.sort((a,b)=>a.key==='combined'?-1:b.key==='combined'?1:Number(a.key)-Number(b.key));
- const md=['# Skillor review index','','Open a stable review entry. If sleeping, comment /open; use the verified private application link. Both use five-minute idle shutdown.','',''+entries.map(({key,number,row})=>'- ['+title(key)+'](https://github.com/'+repo+'/issues/'+number+') — '+row.status).join('\n')].join('\n')+'\n';
+ const md=['# Skillor review index','','Use the verified private application link. The controller prepares revisions; no terminal commands. If stopped, GitHub requires native resume before the application port can respond. Both use five-minute idle shutdown.','',''+entries.map(({key,number,row})=>'- ['+title(key)+'](https://github.com/'+repo+'/issues/'+number+') — '+row.status).join('\n')].join('\n')+'\n';
  gh(['api',issuePath+'/'+index,'-X','PATCH','--input','-'],JSON.stringify({body:md}));console.log(md);
 }
