@@ -15,6 +15,19 @@ jobs:
     name: Development baseline
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: skillor
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: skillor_d005_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd 'pg_isready -U skillor -d skillor_d005_ci'
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out exact proposed merge
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -69,6 +82,10 @@ jobs:
           for f in engineering/review/control/*.mjs; do node --check "$f"; done
       - name: Test application when present
         run: npm run test --if-present
+      - name: Test D005 persistence against disposable PostgreSQL
+        env:
+          D005_CI_DATABASE_URL: postgresql://skillor:fixture@127.0.0.1:5432/skillor_d005_ci
+        run: node engineering/review/test-d005-postgres.mjs
       - name: Build
         run: npm run build
       - name: Build isolated public-only review and test in real browser
