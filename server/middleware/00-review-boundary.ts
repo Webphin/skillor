@@ -6,7 +6,7 @@ export default defineEventHandler((event) => {
   setResponseHeader(event, "X-Robots-Tag", "noindex, nofollow");
   // Only explicit review routes; real authentication is available in reviewAuth mode only.
   const method=getMethod(event)
-  const allowedRead=["/api/v1/health","/api/v1/discovery","/api/v1/discovery-detail","/api/v1/review-session","/api/v1/review-download"]
+  const allowedRead=["/api/v1/health","/api/v1/discovery","/api/v1/discovery-detail","/api/v1/review-session","/api/v1/review-download","/api/v1/review-media"]
   const allowedWrite=["/api/v1/review-sign-in","/api/v1/review-sign-out","/api/v1/review-practice"]
   if(config.reviewAuth){
     if(path==='/auth/profile') throw createError({statusCode:404,statusMessage:'Not found'});
