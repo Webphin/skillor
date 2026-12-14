@@ -20,7 +20,7 @@ useHead({title:'Sign in | Skillor'})
     <SkCard v-if="!config.public.reviewPublicOnly" class="signin-card">
       <p>Sign in or create an account to continue learning. Authentication is securely handled by Auth0.</p>
       <div class="auth-actions"><a class="sk-button" :href="loginUrl">Sign in</a><a v-if="config.public.reviewAuth" :href="signupUrl">Create account</a></div>
-      <p v-if="config.public.reviewAuth" class="sk-secondary">Development environment. Use a test account, not your production credentials.</p>
+      <p v-if="config.public.reviewAuth" class="sk-secondary">Private development environment. Use a separate test account. Do not use production credentials.</p>
     </SkCard>
     <SkCard v-else class="signin-card"><p>Continue with the isolated review student account to test protected learning and resource downloads. No personal information or password is needed.</p>
       <SkButton :loading="busy" @click="signIn">Continue as review student</SkButton>

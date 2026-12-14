@@ -4,7 +4,7 @@ export default defineEventHandler((event) => {
   const path = getRequestURL(event).pathname;
   setResponseHeader(event, "Cache-Control", "no-store");
   setResponseHeader(event, "X-Robots-Tag", "noindex, nofollow");
-  // Review-only session and reference content, never real Auth0 or protected production services.
+  // Only explicit review routes; real authentication is available in reviewAuth mode only.
   const method=getMethod(event)
   const allowedRead=["/api/v1/health","/api/v1/discovery","/api/v1/discovery-detail","/api/v1/review-session","/api/v1/review-download"]
   const allowedWrite=["/api/v1/review-sign-in","/api/v1/review-sign-out"]
