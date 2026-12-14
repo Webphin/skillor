@@ -5,7 +5,7 @@ on:
     inputs:
       operation:
         type: choice
-        options: [reconcile, open, accept]
+        options: [reconcile, open, accept, repair-all, inventory]
         required: true
         default: reconcile
       request_id:
@@ -38,7 +38,7 @@ jobs:
   lifecycle:
     if: github.ref == 'refs/heads/main' && vars.REVIEW_ZERO_OVERAGE == 'yes' && (github.event_name != 'schedule' || vars.REVIEW_SCHEDULE_ENABLED == 'yes') && (github.event_name != 'issue_comment' || (github.actor == vars.REVIEW_OWNER && github.event.comment.body == '/open'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -46,6 +46,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
+      - name: Verify controller
+        run: |
+          for file in *.mjs; do node --check "$file"; done
+          bash -n runtime.sh
+          node --test test/*.test.mjs
       - name: Lifecycle
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -15,6 +15,6 @@
     }
   },
   "remoteUser": "node",
-  "postCreateCommand": "bash engineering/review/build.sh",
+  "postCreateCommand": "bash -n engineering/review/start.sh",
   "postStartCommand": "bash engineering/review/start.sh"
 }
