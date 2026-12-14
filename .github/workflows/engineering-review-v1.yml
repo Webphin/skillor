@@ -60,6 +60,9 @@ jobs:
       - name: Test native review lifecycle policy
         run: |
           node --test engineering/review/test/*.test.mjs
+          node --test engineering/review/control/test/*.test.mjs
+          bash -n engineering/review/control/runtime.sh
+          bash -n engineering/review/control/native-resume.sh
           node --check engineering/review/lifecycle.mjs
           bash -n engineering/review/start.sh
           bash -n engineering/review/control/bootstrap.sh
