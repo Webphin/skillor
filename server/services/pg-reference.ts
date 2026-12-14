@@ -32,7 +32,7 @@ export const pgReferenceRepository={
  async register(publicId:string,subject:string){
   guard()
   const n=await prisma.$executeRaw`INSERT INTO skillor_d004_review.webinar_registration(webinar_id,auth_subject)
-   SELECT id,${subject} FROM skillor_d004_review.content WHERE public_id=${publicId}::uuid AND kind='webinar' AND payload->>'publication'='published' AND payload->>'visibility'='development' ON CONFLICT DO NOTHING`
+   SELECT id,${subject} FROM skillor_d004_review.content WHERE public_id=${publicId}::uuid AND kind='webinar' AND payload->>'publication'='published' AND payload->>'visibility'='development' AND payload->>'eventStatus'='upcoming' ON CONFLICT DO NOTHING`
   return n
  },
  async registered(publicId:string,subject:string){

@@ -9,8 +9,9 @@ export type PublicRecord = {
   visibility: 'reviewed' | 'development'
   access: 'open' | 'authenticated'
   coursePublicId?: string
+  eventStatus?: 'upcoming' | 'previous'
 }
-export type SearchRequest = { q: string; type: SearchType | ''; scope: SectionKey | ''; page: number; category?:string }
+export type SearchRequest = { q: string; type: SearchType | ''; scope: SectionKey | ''; page: number; category?:string; eventStatus?:'upcoming'|'previous' }
 const sectionByType: Record<SearchType, SectionKey> = {
   course:'learn', lesson:'learn', article:'articles', career:'careers',
   project:'projects', webinar:'webinars', resource:'resources'
@@ -23,7 +24,8 @@ export function normalizeSearch(input: Record<string, unknown>, scope: SectionKe
   const type = isType(input.type) && (!scope || sectionByType[input.type]===scope) ? input.type : ''
   const page = typeof input.page==='string' && /^[1-9][0-9]{0,3}$/.test(input.page) ? Math.min(Number(input.page),100) : 1
   const category=typeof input.category==='string'?input.category.trim().slice(0,120):''
-  return { q:boundedQuery(input.q), type, scope, page,...(category?{category}:{}) }
+  const eventStatus=scope==='webinars'&&(input.eventStatus==='upcoming'||input.eventStatus==='previous')?input.eventStatus:undefined
+  return { q:boundedQuery(input.q), type, scope, page,...(category?{category}:{}),...(eventStatus?{eventStatus}:{}) }
 }
 export function discoverable(r: PublicRecord, allowDevelopment=false): boolean {
   return r.publication==='published' && (r.visibility==='reviewed'||allowDevelopment&&r.visibility==='development') && isType(r.type) &&
@@ -48,7 +50,7 @@ export function publicResult(r: PublicRecord, records: readonly PublicRecord[], 
 export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment=false) {
   const q=req.q.toLowerCase()
   const matching=records.filter(r=>discoverable(r,allowDevelopment) && (!req.scope||sectionByType[r.type]===req.scope) &&
-    (!req.type||r.type===req.type) && (!req.category||r.classification.includes(req.category)) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
+    (!req.type||r.type===req.type) && (!req.category||r.classification.includes(req.category)) && (!req.eventStatus||r.eventStatus===req.eventStatus) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
   const results=matching.map(r=>publicResult(r,records,allowDevelopment)).filter((r):r is PublicResult=>r!==null)
   results.sort((a,b)=>Number(b.title.toLowerCase().includes(q))-Number(a.title.toLowerCase().includes(q))||a.title.localeCompare(b.title)||a.url.localeCompare(b.url))
   const start=(req.page-1)*PAGE_SIZE

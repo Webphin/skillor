@@ -1,1 +1,1 @@
-<template><SkillorFoundation/></template>
+<template><SkillorFoundation/><HomeDiscovery/></template>

@@ -236,7 +236,7 @@
       "Reference workshop outline: identify a business problem, examine relevant evidence, compare alternatives and communicate a recommendation.",
       "This is development reference content, not a scheduled event. No live meeting or registration is advertised."
     ],
-    "eventStatus": "reference",
+    "eventStatus": "upcoming",
     "sections": [
       {
         "title": "Session overview",
@@ -489,8 +489,9 @@
       "This unscheduled reference session demonstrates the structure of an educational workshop, not an actual advertised event.",
       "Draft a neutral question, discuss the evidence it could collect and compare different interpretations."
     ],
-    "markdown": "## Customer research workshop\n\nThis unscheduled reference session demonstrates the structure of an educational workshop, not an actual advertised event.\n\nDraft a neutral question, discuss the evidence it could collect and compare different interpretations.",
-    "eventStatus": "reference"
+    "markdown": "## Customer research workshop\n\nThis unscheduled reference session demonstrates the structure of an educational workshop, not an actual advertised event.\n\nDraft a neutral question, discuss the evidence it could collect and compare different interpretations.\n\n## Reference materials\n\nUse the downloadable practice sheet to separate observations from interpretations. No recording or real meeting exists for this development example.",
+    "eventStatus": "previous",
+    "download": "Activity,Notes\nResearch question,\nObservation,\nInterpretation,\nNext evidence,\n"
   },
   {
     "type": "resource",

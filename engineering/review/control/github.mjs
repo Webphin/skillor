@@ -54,6 +54,10 @@ if [[ "$mode" == auth ]]; then
   stage=auth-redirect
   test "$(cat /tmp/skillor-review/mode)" = auth
   node --input-type=module -e 'const r=await fetch("http://127.0.0.1:3000/auth/login?returnTo=%2Flearn",{redirect:"manual"});if(![302,303,307].includes(r.status))throw Error("Auth redirect status");const u=new URL(r.headers.get("location"));if(u.hostname!==process.env.NUXT_AUTH0_DOMAIN||u.pathname!=="/authorize"||u.searchParams.get("client_id")!==process.env.NUXT_AUTH0_CLIENT_ID||u.searchParams.get("connection")!=="Skillor-Development-Users")throw Error("Auth redirect target");'
+  if test -f engineering/review/verify-d004-runtime.mjs; then
+    stage=d004-data-verification
+    node engineering/review/verify-d004-runtime.mjs
+  fi
 fi
 printf 'REVIEW_RUNTIME_VERIFIED=%s\\n' "$EXPECTED"
 printf 'REVIEW_RUNTIME_MODE=%s\\n' "$mode"

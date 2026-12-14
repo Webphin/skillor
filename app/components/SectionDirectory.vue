@@ -7,12 +7,13 @@ const config=useRuntimeConfig()
 const data = computed(() => sections.find(item => item.key === props.section)!)
 const query = ref(normalizeSearch(route.query,props.section).q)
 const category=ref(normalizeSearch(route.query,props.section).category||'')
-watch(() => route.fullPath, () => { query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'' })
+const eventStatus=ref(normalizeSearch(route.query,props.section).eventStatus||'')
+watch(() => route.fullPath, () => { query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'';eventStatus.value=normalizeSearch(route.query,props.section).eventStatus||'' })
 const request = computed(() => ({...normalizeSearch(route.query,props.section),scope:props.section}))
 const { data:results, status, error, refresh } = await useFetch('/api/v1/discovery',{query:request})
 useHead(() => ({ title: data.value.title + ' | Skillor' }))
-async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{})}}) }
-async function reset() { query.value=''; category.value=''; await navigateTo(data.value.path) }
+async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{}),...(props.section==='webinars'&&eventStatus.value?{eventStatus:eventStatus.value}:{})}}) }
+async function reset() { query.value=''; category.value=''; eventStatus.value=''; await navigateTo(data.value.path) }
 </script>
 <template>
   <SkContainer>
@@ -21,6 +22,7 @@ async function reset() { query.value=''; category.value=''; await navigateTo(dat
         <label for="section-query">Search {{ data.label }}</label>
         <div class="query-controls"><input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search ' + data.label.toLowerCase()"/><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>
         <label v-if="results?.status==='ready'" for="section-category">Category</label><select v-if="results?.status==='ready'" id="section-category" v-model="category" @change="search"><option value="">All categories</option><option v-for="c in [...new Set([...(results.categories||[]),...(category?[category]:[])])]" :key="c">{{c}}</option></select>
+        <template v-if="section==='webinars'"><label for="session-status">Session status</label><select id="session-status" v-model="eventStatus" @change="search"><option value="">All sessions</option><option value="upcoming">Upcoming</option><option value="previous">Previous</option></select></template>
       </form>
       <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
       <SkCard class="catalogue-status">

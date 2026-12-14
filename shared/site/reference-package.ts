@@ -10,7 +10,9 @@ export function validateReferencePackage(value:unknown){
  const ids=new Set<string>()
  for(const r of value){
   if(!r||typeof r!=='object'||!isPublicId(r.publicId)||ids.has(r.publicId.toLowerCase())||!isSlug(r.slug)||!searchTypes.includes(r.type)||r.visibility!=='development'||!['published','draft','archived'].includes(r.publication)||!['open','authenticated'].includes(r.access)||typeof r.title!=='string'||!r.title.trim()||r.title.length>240||typeof r.summary!=='string'||r.summary.length>320||!Array.isArray(r.classification)||!r.classification.every((x:unknown)=>typeof x==='string'&&x.length<=120)||!Array.isArray(r.body)||!r.body.every((x:unknown)=>typeof x==='string')||typeof r.markdown!=='string'||r.markdown.length>200000)throw Error('Invalid development record')
-  if(r.download!==undefined&&(r.type!=='resource'||typeof r.download!=='string'||r.download.length>200000))throw Error('Invalid development download')
+  if(r.download!==undefined&&(!['resource','webinar'].includes(r.type)||typeof r.download!=='string'||r.download.length>200000))throw Error('Invalid development download')
+  if(r.type==='webinar'&&!['upcoming','previous'].includes(r.eventStatus))throw Error('Invalid reference webinar state')
+  if(r.type!=='webinar'&&r.eventStatus!==undefined)throw Error('Unexpected webinar state')
   ids.add(r.publicId.toLowerCase())
  }
  for(const r of value){

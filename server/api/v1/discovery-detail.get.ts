@@ -23,7 +23,7 @@ export default defineEventHandler(async event => {
   const siblings=record.type==='lesson'?referenceRecords.filter(r=>r.coursePublicId===record.coursePublicId).map(r=>publicResult(r,referenceRecords,true)).filter(Boolean):[]
   const i=siblings.findIndex(r=>r?.url===result.metadata.url)
   const subject=event.context.skillorSubject
-  const registrationAvailable=record.type==='webinar'&&useRuntimeConfig(event).reviewAuth
+  const registrationAvailable=record.type==='webinar'&&record.eventStatus==='upcoming'&&useRuntimeConfig(event).reviewAuth
   const registered=registrationAvailable&&hasAccount(event)&&typeof subject==='string'?await pgReferenceRepository.registered(record.publicId,subject):false
   return {...result,body:record.body,markdown:record.markdown||'',related,modules,previous:i>0?siblings[i-1]:null,next:i>=0?siblings[i+1]||null:null,download:!!record.download,eventStatus:record.eventStatus||null,registrationAvailable,registered,illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
 })
