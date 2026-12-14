@@ -9,7 +9,7 @@ const actor=env.GITHUB_ACTOR,owner=env.REVIEW_OWNER;
 const event=JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,'utf8'));
 const comment=env.GITHUB_EVENT_NAME==='issue_comment';
 const mode=env.GITHUB_EVENT_NAME==='schedule'?'reconcile':comment?'open':event.inputs?.operation;
-if(!['reconcile','open','accept'].includes(mode)||mode!=='reconcile'&&actor!==owner)throw Error('Unauthorized operation');
+if(!['reconcile','open','accept','repair-all','inventory'].includes(mode)||mode!=='reconcile'&&actor!==owner)throw Error('Unauthorized operation');
 if(env.REVIEW_ZERO_OVERAGE!=='yes')throw Error('Hard zero-overage billing block not confirmed');
 const gh=(a,input)=>execFileSync('gh',a,{encoding:'utf8',env:{...env,GH_TOKEN:env.GITHUB_TOKEN,GH_PROMPT_DISABLED:'1'},input,stdio:['pipe','pipe','pipe'],timeout:30000}).trim();
 const path='repos/'+repo+'/contents/review-state.json';
@@ -24,8 +24,8 @@ const index=Number(env.REVIEW_INDEX_ISSUE);if(!Number.isSafeInteger(index)||inde
 for(const [k,n] of Object.entries(state.reviewIssues))if(!validId(k)||!Number.isSafeInteger(n)||n<1||n===index)throw Error('Invalid review issue registry');
 if(new Set(Object.values(state.reviewIssues)).size!==Object.keys(state.reviewIssues).length)throw Error('Duplicate review issue mapping');
 try{
- if(comment){id=requestId(event,owner,state.reviewIssues);await engine.reconcile();const row=state.rows[id];if(!row||row.status.startsWith('retired'))throw Error('Review retired');head=row.targetHead||row.head;base=row.targetHead||row.base;}
- if(mode==='open'||mode==='accept'){if(!validId(id)||!SHA.test(head||'')||!SHA.test(base||''))throw Error('Exact review ID/head/base required');if(mode==='open')await engine.open(id,head,base);else await engine.accept(id,head,base);}else await engine.reconcile();
+ if(comment){id=requestId(event,owner,state.reviewIssues);await engine.reconcile();const row=state.rows[id];if(!row||row.status.startsWith('retired'))throw Error('Review retired');head=row.targetHead||row.head;base=row.targetBase||row.base;}
+ if(mode==='open'||mode==='accept'){if(!validId(id)||!SHA.test(head||'')||!SHA.test(base||''))throw Error('Exact review ID/head/base required');if(mode==='open')await engine.open(id,head,base);else await engine.accept(id,head,base);}else if(mode==='repair-all'){console.log('REVIEW_INVENTORY '+JSON.stringify(api.inventory()));const result=await engine.repairAll({last:event.inputs?.review_id||'53'});console.log('REVIEW_REPAIR_RESULTS '+JSON.stringify(result));if(result.some(x=>x.status==='failed'))throw Error('One or more registered review workspaces failed verification');}else if(mode==='inventory'){console.log('REVIEW_INVENTORY '+JSON.stringify(api.inventory()));}else await engine.reconcile();
 }finally{
  const issues=JSON.parse(gh(['api','--paginate','--slurp',issuePath+'?state=all&per_page=100'])).flat();
  const entries=[];
@@ -45,6 +45,6 @@ try{
   if(active)entries.push({key,number,row});
  }
  entries.sort((a,b)=>a.key==='combined'?-1:b.key==='combined'?1:Number(a.key)-Number(b.key));
- const md=['# Skillor review index','','Open a stable review entry. If sleeping, comment /open; use the verified private application link. Both use five-minute idle shutdown.','',''+entries.map(({key,number,row})=>'- ['+title(key)+'](https://github.com/'+repo+'/issues/'+number+') — '+row.status).join('\n')].join('\n')+'\n';
+ const md=['# Skillor review index','','Use the verified private application link. The controller prepares revisions; no terminal commands. A resumed container is not proof of an active application port. Only controller runtime verification establishes readiness. Both use five-minute idle shutdown.','',''+entries.map(({key,number,row})=>'- ['+title(key)+'](https://github.com/'+repo+'/issues/'+number+') — '+row.status).join('\n')].join('\n')+'\n';
  gh(['api',issuePath+'/'+index,'-X','PATCH','--input','-'],JSON.stringify({body:md}));console.log(md);
 }
