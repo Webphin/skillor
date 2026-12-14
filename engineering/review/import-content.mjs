@@ -30,7 +30,7 @@ try{
   await tx.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS '+table('lesson')+' ('+common+', module_id uuid NOT NULL REFERENCES skillor_d005_review.module(id), position integer NOT NULL CHECK(position>=0))')
   await tx.$executeRaw`CREATE TABLE IF NOT EXISTS skillor_d005_review.webinar_registration (
    webinar_id uuid NOT NULL REFERENCES skillor_d005_review.webinar(id), auth_subject text NOT NULL, registered_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(webinar_id,auth_subject))`
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(505004)`
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(505004)::text AS locked`
   // Forbid reassignment of a public ID across domains. Full-package updates must
   // explicitly archive omitted records rather than silently dropping them.
   const known=new Map()

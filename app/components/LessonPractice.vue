@@ -1,0 +1,14 @@
+<script setup lang="ts">
+import type {DetailRequest} from '~~/shared/site/discovery'
+type Question={id:string;kind:'single'|'multiple'|'number';prompt:string;options?:string[]}
+const props=defineProps<{request:DetailRequest;groups:{id:string;stimulus?:string;questions:Question[]}[]}>()
+const selected=ref<Record<string,number[]>>({})
+const numbers=ref<Record<string,string|number>>({})
+const feedback=ref<Record<string,{correct:boolean;explanation:string}>>({})
+const pending=ref('')
+const failure=ref('')
+function choose(q:Question,i:number,checked:boolean){const values=selected.value[q.id]||[];selected.value[q.id]=q.kind==='single'?[i]:checked?[...new Set([...values,i])]:values.filter(v=>v!==i);delete feedback.value[q.id]}
+async function check(q:Question){if(pending.value)return;const raw=numbers.value[q.id];const response=q.kind==='number'?(raw===undefined||raw===''?null:Number(raw)):selected.value[q.id]||[];pending.value=q.id;failure.value='';try{feedback.value[q.id]=await $fetch('/api/v1/review-practice',{method:'POST',headers:{'x-skillor-review-action':'1'},body:{...props.request,questionId:q.id,response}})}catch{failure.value='Unable to check this response. Please enter a valid answer or sign in again.'}finally{pending.value=''}}
+</script>
+<template><div class="practice-groups"><p>Check your understanding. Responses are not saved or graded.</p><section v-for="g in groups" :key="g.id" class="practice-group"><p v-if="g.stimulus">{{g.stimulus}}</p><form v-for="q in g.questions" :key="q.id" @submit.prevent="check(q)"><fieldset><legend>{{q.prompt}}</legend><template v-if="q.kind==='number'"><label :for="'practice-'+q.id">Your numerical answer</label><input :id="'practice-'+q.id" v-model="numbers[q.id]" type="number" step="any" required @input="delete feedback[q.id]"/></template><template v-else><label v-for="(option,i) in q.options" :key="i" class="practice-choice"><input :type="q.kind==='single'?'radio':'checkbox'" :name="q.id" :checked="(selected[q.id]||[]).includes(i)" @change="choose(q,i,($event.target as HTMLInputElement).checked)"/> {{option}}</label></template><SkButton type="submit" :disabled="!!pending">{{pending===q.id?'Checking…':'Check answer'}}</SkButton><p v-if="feedback[q.id]" role="status"><strong>{{feedback[q.id]?.correct?'Correct':'Review this explanation'}}</strong> — {{feedback[q.id]?.explanation}}</p></fieldset></form></section><p v-if="failure" role="alert">{{failure}}</p></div></template>
+<style scoped>.practice-group{padding:var(--sk-space-4);background:var(--sk-surface);border-radius:var(--sk-radius-card);margin-block:var(--sk-space-4)}fieldset{border:0;padding:var(--sk-space-3) 0;margin:0;min-width:0}legend{font-weight:600;color:var(--sk-heading)}.practice-choice{display:flex;align-items:baseline;gap:.6rem;padding:.45rem 0}.practice-choice input{flex:none}input[type=number]{display:block;max-width:100%;width:12rem;margin-block:.5rem}.practice-group .sk-button{margin-block-start:.5rem}</style>
