@@ -8,20 +8,39 @@ case "${1:-}" in
   supervise)
     exec 9>"$state/runtime.lock"
     flock -n 9 || exit 0
-    [[ "${CODESPACES:-}" == true && "${GITHUB_REPOSITORY:-}" == codewptech/skillor ]]
-    [[ "${CODESPACE_NAME:-}" =~ ^[a-z0-9-]+$ && "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" == app.github.dev ]]
     sha="$(git rev-parse HEAD)"
     # Never pass the Codespaces repository token or unrelated secrets to the runtime.
     exec env -i "PATH=$PATH" "HOME=$HOME" "USER=${USER:-node}" \
-      "CODESPACE_NAME=$CODESPACE_NAME" "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN" \
+      "CODESPACES=${CODESPACES:-}" "GITHUB_REPOSITORY=${GITHUB_REPOSITORY:-}" \
+      "CODESPACE_NAME=${CODESPACE_NAME:-}" "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" \
       "DATABASE_URL=${DATABASE_URL:-}" "DIRECT_URL=${DIRECT_URL:-}" "NUXT_AUTH0_DOMAIN=${NUXT_AUTH0_DOMAIN:-}" \
       "NUXT_AUTH0_CLIENT_ID=${NUXT_AUTH0_CLIENT_ID:-}" "NUXT_AUTH0_CLIENT_SECRET=${NUXT_AUTH0_CLIENT_SECRET:-}" \
       "NUXT_AUTH0_SESSION_SECRET=${NUXT_AUTH0_SESSION_SECRET:-}" node engineering/review-v2/serve.mjs "$sha" "$state"
     ;;
   run) ;;
   *)
-    nohup bash "$0" supervise </dev/null >>"$state/runtime.log" 2>&1 &
-    exit 0
+    expected="$(git rev-parse HEAD)"
+    umask 077
+    # A successful lifecycle hook means the supervisor is actually listening.
+    # Detach from the devcontainer lifecycle command's process group and keep
+    # its output private. The lock makes duplicate create/start hooks harmless.
+    ready() {
+      local response
+      response="$(curl -fsS --max-time 2 http://127.0.0.1:3000/__skillor_review_ready 2>/dev/null)" || return 1
+      [[ "$response" == *'"revision":"'${expected}'"'* ]]
+    }
+    if ready; then exit 0; fi
+    command -v setsid >/dev/null || { echo "Review supervisor requires setsid"; exit 1; }
+    setsid --fork bash "$0" supervise </dev/null >>"$state/runtime.log" 2>&1
+    for ((i=0;i<30;i++)); do
+      if ready; then
+        echo "Review supervisor listening at http://localhost:3000"
+        exit 0
+      fi
+      sleep 1
+    done
+    echo "Review supervisor did not open port 3000; inspect private runtime.log" >&2
+    exit 1
     ;;
 esac
 sha="$(git rev-parse HEAD)"
@@ -44,6 +63,9 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 143' TERM INT
 report configuration
+# Verify environment identity only after the health listener exists.
+[[ "${CODESPACES:-}" == true && "${GITHUB_REPOSITORY:-}" == codewptech/skillor ]] || { echo "Unexpected review environment"; exit 1; }
+[[ "${CODESPACE_NAME:-}" =~ ^[a-z0-9-]+$ && "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" == app.github.dev ]] || { echo "Unexpected Codespaces forwarding environment"; exit 1; }
 # Real development authentication; never silently fall back to fixture mode.
 # Only the six existing development credentials are passed to the application.
 # Never pass a GitHub PAT, Auth0 Management API credential, or other repo secrets.
