@@ -55,8 +55,8 @@ test('launcher accepts only the isolated development database and Auth0 applicat
  const out=JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',block],{env,encoding:'utf8'}));
  assert.equal(out.databaseHost,host);assert.equal(out.origin,permanent);assert.equal(out.clientId,client);
  const run=overrides=>execFileSync(process.execPath,['--input-type=module','-e',block],{env:{...env,...overrides},stdio:'pipe'});
- assert.throws(()=>run({DIRECT_URL:'postgresql://test:dummy@ep-delicate-morning-bi3ejo2a.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'}));
- assert.throws(()=>run({NUXT_AUTH0_CLIENT_ID:'production-client'}));
+ assert.equal(run({DIRECT_URL:'postgresql://test:dummy@ep-delicate-morning-bi3ejo2a.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'}).toString(),'REJECT:database-host');
+ assert.equal(run({NUXT_AUTH0_CLIENT_ID:'production-client'}).toString(),'REJECT:auth0-client');
  assert.ok(source.includes('SKILLOR_REVIEW_ORIGIN=$permanent_origin'));
  assert.ok(source.includes('synthetic-build-not-a-secret'));
 });
