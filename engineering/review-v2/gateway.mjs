@@ -52,15 +52,25 @@ function privateUrl(name,path='/'){
  if(url.hostname!==host||url.protocol!=='https:'||url.port||url.username||url.password)throw new ReviewError('Invalid private origin URL.',400);
  return url;
 }
+const IDLE_MS=5*60*1000;
+const BOOT_LIMIT_MS=20*60*1000;
+const BUILD_STAGES=/^(?:configuration|dependencies|build|application|database|authentication|ready|error:(?:configuration|dependencies|build|application|database|authentication|ready))$/;
 async function probePrivatePort(env,name,sha){
  const url=privateUrl(name,'/__skillor_review_ready');
  let r;
  try{
-  r=await fetch(url,{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000),cache:'no-store'});
- }catch{return false;}
- if([401,403].includes(r.status)||r.status>=300&&r.status<400)throw new ReviewError('GitHub private-port authorization rejected the gateway credential. The application remains private.');
- if(!r.ok)return false;
- try{const v=await r.json();return v.status==='ok'&&v.revision===sha;}catch{return false;}
+  r=await fetch(url,{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(8000),cache:'no-store'});
+ }catch{return {status:'unreachable'};}
+ if([401,403].includes(r.status)||r.status>=300&&r.status<400)return {status:'denied'};
+ if(!r.ok)return {status:'unreachable'};
+ try{
+  const v=await r.json();
+  if(v.revision!==sha||!BUILD_STAGES.test(v.stage||''))return {status:'invalid'};
+  if(v.status==='error'&&v.stage.startsWith('error:'))return {status:'error',stage:v.stage.slice(6)};
+  if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(DEVELOPMENT_CLIENT))return {status:'ok'};
+  if(v.status==='starting'&&!v.stage.startsWith('error:')&&v.stage!=='ready')return {status:'starting',stage:v.stage};
+  return {status:'invalid'};
+ }catch{return {status:'unreachable'};}
 }
 function networkKind(e){
  const m=String(e?.message||'');
@@ -133,17 +143,11 @@ async function inventory(env){
 const csPath=c=>'/user/codespaces/'+encodeURIComponent(c.name);
 const stopped=c=>['Shutdown','Archived'].includes(c.state);
 async function remove(env,c){await gh(env,csPath(c),'DELETE');}
-function readyReceipt(status,c,after){
- const url='https://'+c.name+'-3000.app.github.dev';
- const s=status?.statuses?.find(x=>x.context==='skillor-review-v2/'+c.name);
- if(!s||s.target_url!==url||Date.parse(s.updated_at)<after)return null;
- return s;
-}
 export class ReviewCoordinator{
  constructor(state,env){this.state=state;this.env=env;this.tail=Promise.resolve();}
  async removeOwned(c){
   const slot=TAG.exec(c.display_name)?.[1];
-  if(slot)await this.state.storage.delete('route:'+slot);
+  if(slot){await this.state.storage.delete('route:'+slot);await this.state.storage.delete('activity:'+slot);}
   await remove(this.env,c);
  }
  async oauth(req,op){
@@ -177,10 +181,17 @@ export class ReviewCoordinator{
    const slot=match[1];
    if(u.searchParams.get('fresh')!=='1'){
     const cached=await this.state.storage.get('route:'+slot);
-    if(cached&&Date.now()-cached.verifiedAt<ROUTE_TTL)return json(cached);
+    if(cached&&Date.now()-cached.verifiedAt<ROUTE_TTL){
+     await this.touch(slot,cached.name);
+     return json(cached);
+    }
    }
    return await this.open(slot);
   }catch(e){const s=e instanceof ReviewError?e.status:503;if(s!==202)console.warn('Review operation',s,e instanceof ReviewError?e.message:'Unexpected internal failure');return page(s===202?'Preparing review':'Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed. No stale site will be opened.',s,s===202);}
+ }
+ async touch(slot,name){
+  const key='activity:'+slot,old=await this.state.storage.get(key),now=Date.now();
+  if(!old||old.name!==name||now-old.at>=15000)await this.state.storage.put(key,{name,at:now});
  }
  async open(slot){
   const env=this.env,r=await revision(env,slot),tag=slotTag(slot,r.sha);
@@ -205,11 +216,13 @@ export class ReviewCoordinator{
    const machine=m?.machines?.find(x=>x.cpus===2);
    if(!machine)throw new ReviewError('No 2-core Codespaces machine is available.');
    const at=Date.now();
-   c=await gh(env,ROOT+'/codespaces','POST',{ref:r.sha,devcontainer_path:CONFIG,machine:machine.name,display_name:tag,idle_timeout_minutes:5,multi_repo_permissions_opt_out:true});
+   c=await gh(env,ROOT+'/codespaces','POST',{ref:r.sha,devcontainer_path:CONFIG,machine:machine.name,display_name:tag,idle_timeout_minutes:30,multi_repo_permissions_opt_out:true});
    if(!c?.name||!NAME.test(c.name))throw new ReviewError('Codespace creation returned no usable name.');
    await this.state.storage.put('wake:'+slot,{name:c.name,sha:r.sha,at});
+   await this.touch(slot,c.name);
    return page('Creating review','GitHub is preparing the exact requested revision.',202,true);
   }
+  await this.touch(slot,c.name);
   if(stopped(c)){
    if(wake?.name===c.name&&wake.sha===r.sha&&wake.startRequested&&Date.now()-wake.at<45000)return page('Starting review','GitHub is processing the restart.',202,true);
    const at=Date.now();
@@ -221,22 +234,21 @@ export class ReviewCoordinator{
   if(c.state!=='Available')return page('Preparing review','GitHub reports: '+c.state+'.',202,true);
   if(c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes)throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
   if(!wake||wake.name!==c.name||wake.sha!==r.sha){wake={name:c.name,sha:r.sha,at:Date.parse(c.created_at)};await this.state.storage.put('wake:'+slot,wake);}
-  const receipt=readyReceipt(await gh(env,ROOT+'/commits/'+r.sha+'/status'),c,wake.at-5000);
-  if(receipt?.state==='failure'||receipt?.state==='error')throw new ReviewError('The application failed its startup or health verification.');
-  if(receipt?.state!=='success'){
-   if(Date.now()-wake.at>12*60000)throw new ReviewError('The application did not provide a fresh readiness receipt. Inspect startup logs.');
-   return page('Building review','Waiting for the exact revision and successful local application health check.',202,true);
-  }
-  const fingerprint=await authClientFingerprint(DEVELOPMENT_CLIENT);
-  if(receipt.description!=='Auth ready; client='+fingerprint)throw new ReviewError('The Codespace authentication configuration does not match the isolated Auth0 application.');
-  if(!await probePrivatePort(env,c.name,r.sha)){
-   if(Date.now()-wake.at>12*60000)throw new ReviewError('The private forwarded port failed its live revision health check.');
-   return page('Preparing review','Waiting for the private forwarded port and exact application revision.',202,true);
+  const probe=await probePrivatePort(env,c.name,r.sha);
+  if(probe.status==='error')throw new ReviewError('Codespace startup failed at the '+probe.stage+' phase. See the private runtime log.');
+  if(probe.status!=='ok'){
+   if(Date.now()-wake.at>BOOT_LIMIT_MS){
+    if(probe.status==='denied')throw new ReviewError('GitHub did not authorize private port access. The application has not been exposed.');
+    throw new ReviewError('The Codespace did not pass startup health verification.');
+   }
+   const phase=probe.status==='starting'?probe.stage:'private port initialization';
+   return page('Preparing review','Current startup phase: '+phase+'.',202,true);
   }
   const latest=await revision(env,slot);
   if(latest.sha!==r.sha)return page('Updating review','Development or the PR changed during preparation.',202,true);
   const route={slot,name:c.name,sha:r.sha,verifiedAt:Date.now()};
   await this.state.storage.put('route:'+slot,route);
+  await this.touch(slot,c.name);
   return json(route);
  }
  async cleanup(){
@@ -251,7 +263,22 @@ export class ReviewCoordinator{
     if(e instanceof ReviewError&&e.status===410){for(const c of items)await this.removeOwned(c);await this.state.storage.delete('wake:'+slot);await this.state.storage.delete('route:'+slot);}
     continue;
    }
-   for(const c of items)if(stopped(c)&&c.display_name!==slotTag(slot,target.sha))await this.removeOwned(c);
+   for(const c of items){
+    if(stopped(c)&&c.display_name!==slotTag(slot,target.sha)){await this.removeOwned(c);continue;}
+    if(c.state!=='Available')continue;
+    const activity=await this.state.storage.get('activity:'+slot);
+    const wake=await this.state.storage.get('wake:'+slot);
+    const route=await this.state.storage.get('route:'+slot);
+    const now=Date.now();
+    // An active startup gets a bounded grace period; ready applications use
+    // the actual gateway request timestamp. Native GitHub idle is a fallback.
+    const preparing=wake?.name===c.name&&route?.name!==c.name&&now-wake.at<BOOT_LIMIT_MS;
+    const last=activity?.name===c.name?activity.at:Date.parse(c.last_used_at||c.created_at);
+    if(!preparing&&Number.isFinite(last)&&now-last>=IDLE_MS){
+     await gh(env,csPath(c)+'/stop','POST');
+     await this.state.storage.delete('route:'+slot);
+    }
+   }
   }
  }
 }
