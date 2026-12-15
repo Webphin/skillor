@@ -16,6 +16,42 @@ class ReviewError extends Error{constructor(message,status=503){super(message);t
 export function slotFromPath(path){if(path==='/')return 'combined';const m=/^\/pr\/([1-9][0-9]{0,8})\/?$/.exec(path);return m?'pr-'+m[1]:null;}
 export function slotTag(slot,sha){if(!SHA.test(sha))throw Error('Invalid revision');return PREFIX+slot+'-'+sha.slice(0,12);}
 export function validMerge(p,base,commit){return p.state==='open'&&p.base?.ref==='development'&&p.base?.repo?.full_name===REPO&&p.head?.repo?.full_name===REPO&&p.mergeable===true&&SHA.test(p.head.sha)&&SHA.test(p.merge_commit_sha)&&commit.sha===p.merge_commit_sha&&commit.parents?.length===2&&commit.parents[0].sha===base&&commit.parents[1].sha===p.head.sha;}
+
+const AUTH0_ORIGIN='https://skillor-us-prod.us.auth0.com';
+const REVIEW_ORIGIN=/^https:\/\/[a-z0-9-]{1,128}-3000\.app\.github\.dev$/;
+function authConfigured(env){
+ if(!/^[A-Za-z0-9_-]+$/.test(env.AUTH0_REVIEW_CLIENT_ID||'')||!env.AUTH0_MANAGEMENT_CLIENT_ID||!env.AUTH0_MANAGEMENT_CLIENT_SECRET||env.AUTH0_REVIEW_CLIENT_ID===env.AUTH0_MANAGEMENT_CLIENT_ID)throw new ReviewError('Real development authentication is not configured. Add the isolated Auth0 gateway credentials.');
+}
+export async function authClientFingerprint(id){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id));
+ return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16);
+}
+export function desiredAuthUrls(client,add,remove){
+ const fields={callbacks:['/auth/callback'],allowed_logout_urls:['','/'],web_origins:['']};
+ const result={};
+ for(const [key,suffixes] of Object.entries(fields)){
+  const old=Array.isArray(client[key])?client[key]:[];
+  if(old.some(x=>typeof x!=='string'||x.includes('*')))throw new ReviewError('Remove wildcard URLs from the isolated Auth0 development application.');
+  const deleted=new Set(remove.flatMap(o=>suffixes.map(s=>o+s)));
+  const added=add.flatMap(o=>suffixes.map(s=>o+s));
+  if(![...add,...remove].every(o=>REVIEW_ORIGIN.test(o)))throw new ReviewError('Invalid review origin.');
+  result[key]=[...new Set([...old.filter(x=>!deleted.has(x)),...added])];
+ }
+ return result;
+}
+async function authRequest(path,token,method='GET',body){
+ const r=await fetch(AUTH0_ORIGIN+path,{method,headers:{authorization:'Bearer '+token,accept:'application/json',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw new ReviewError('Auth0 management request failed (HTTP '+r.status+').');
+ return r.json();
+}
+async function managementToken(env){
+ authConfigured(env);
+ const r=await fetch(AUTH0_ORIGIN+'/oauth/token',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({grant_type:'client_credentials',client_id:env.AUTH0_MANAGEMENT_CLIENT_ID,client_secret:env.AUTH0_MANAGEMENT_CLIENT_SECRET,audience:AUTH0_ORIGIN+'/api/v2/'}),redirect:'error',signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw new ReviewError('Auth0 management authorization failed (HTTP '+r.status+').');
+ const v=await r.json();if(!v.access_token)throw new ReviewError('Auth0 management token missing.');
+ return {token:v.access_token,expires:Date.now()+Math.max(0,Math.min(Number(v.expires_in)||0,3600)-60)*1000};
+}
+
 async function gh(env,path,method='GET',body){
  if(!env.GITHUB_REVIEW_TOKEN)throw new ReviewError('GitHub authorization has not been configured.');
  const r=await fetch('https://api.github.com'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});
@@ -63,7 +99,27 @@ function readyReceipt(status,c,after){
  return s;
 }
 export class ReviewCoordinator{
- constructor(state,env){this.state=state;this.env=env;this.tail=Promise.resolve();}
+ constructor(state,env){this.state=state;this.env=env;this.tail=Promise.resolve();this.authToken=null;}
+ async syncAuth(add=[],remove=[]){
+  if(!add.length&&!remove.length)return;
+  authConfigured(this.env);
+  if(!this.authToken||this.authToken.expires<=Date.now())this.authToken=await managementToken(this.env);
+  const path='/api/v2/clients/'+encodeURIComponent(this.env.AUTH0_REVIEW_CLIENT_ID);
+  const query='?fields=client_id,name,app_type,callbacks,allowed_logout_urls,web_origins&include_fields=true';
+  const client=await authRequest(path+query,this.authToken.token);
+  if(client.client_id!==this.env.AUTH0_REVIEW_CLIENT_ID||client.app_type!=='regular_web'||!/^Skillor\s*[-–—]\s*Development$/.test(client.name||''))throw new ReviewError('Auth0 target is not the isolated Skillor Development application.');
+  const next=desiredAuthUrls(client,add,remove);
+  const changed=Object.keys(next).some(key=>JSON.stringify(next[key])!==JSON.stringify(client[key]||[]));
+  if(changed)await authRequest(path,this.authToken.token,'PATCH',next);
+  const verified=changed?await authRequest(path+query,this.authToken.token):client;
+  for(const key of Object.keys(next))if(next[key].some(x=>!verified[key]?.includes(x))||remove.some(o=>!add.includes(o)&&verified[key]?.some(x=>x===o||x===o+'/'||x===o+'/auth/callback')))throw new ReviewError('Auth0 callback verification failed.');
+ }
+ async removeOwned(c){
+  const origin='https://'+c.name+'-3000.app.github.dev';
+  // Remove callback permission before deleting a previously approved review origin.
+  await this.syncAuth([],[origin]);
+  await remove(this.env,c);
+ }
  fetch(req){const run=this.tail.then(()=>this.handle(req));this.tail=run.catch(()=>{});return run;}
  async handle(req){
   try{
@@ -75,22 +131,22 @@ export class ReviewCoordinator{
   }catch(e){const s=e instanceof ReviewError?e.status:503;return page(s===202?'Preparing review':'Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed. No stale site will be opened.',s,s===202);}
  }
  async open(slot){
-  const env=this.env,r=await revision(env,slot),tag=slotTag(slot,r.sha);
+  const env=this.env;authConfigured(env);const r=await revision(env,slot),tag=slotTag(slot,r.sha);
   await checkBootstrap(env,r);
   const all=await inventory(env),owned=all.filter(c=>TAG.exec(c.display_name)[1]===slot);
   // Never delete a Codespace without the dedicated review marker, repository and config.
-  for(const c of owned.filter(c=>c.display_name!==tag))await remove(env,c);
+  for(const c of owned.filter(c=>c.display_name!==tag))await this.removeOwned(c);
   let candidates=owned.filter(c=>c.display_name===tag);
   candidates.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
   let c=candidates.shift();
-  for(const duplicate of candidates)await remove(env,duplicate);
+  for(const duplicate of candidates)await this.removeOwned(duplicate);
   let wake=await this.state.storage.get('wake:'+slot);
   if(!c&&wake?.sha===r.sha&&NAME.test(wake.name||'')&&Date.now()-wake.at<120000){
    const pending=await gh(env,'/user/codespaces/'+encodeURIComponent(wake.name));
    if(pending?.repository?.full_name===REPO&&pending.display_name===tag&&pending.devcontainer_path===CONFIG)c=pending;
    else return page('Preparing review','Waiting for GitHub to finish registering the Codespace.',202,true);
   }
-  if(c?.state==='Archived'){await remove(env,c);c=null;}
+  if(c?.state==='Archived'){await this.removeOwned(c);c=null;}
   if(!c){
    const m=await gh(env,ROOT+'/codespaces/machines?ref='+r.sha+'&devcontainer_path='+encodeURIComponent(CONFIG));
    const machine=m?.machines?.find(x=>x.cpus===2);
@@ -118,21 +174,25 @@ export class ReviewCoordinator{
    if(Date.now()-wake.at>12*60000)throw new ReviewError('The application did not provide a fresh readiness receipt. Inspect startup logs.');
    return page('Building review','Waiting for the exact revision and successful local application health check.',202,true);
   }
+  const fingerprint=await authClientFingerprint(env.AUTH0_REVIEW_CLIENT_ID);
+  if(receipt.description!=='Auth ready; client='+fingerprint)throw new ReviewError('The Codespace authentication configuration does not match the isolated Auth0 application.');
+  const origin='https://'+c.name+'-3000.app.github.dev';
+  await this.syncAuth([origin],[]);
   const latest=await revision(env,slot);
   if(latest.sha!==r.sha)return page('Updating review','Development or the PR changed during preparation.',202,true);
   return new Response(null,{status:302,headers:{...headers,location:receipt.target_url}});
  }
  async cleanup(){
-  const env=this.env,all=await inventory(env);
+  const env=this.env;authConfigured(env);const all=await inventory(env);
   const bySlot=new Map();
   for(const c of all){const slot=TAG.exec(c.display_name)[1];if(!bySlot.has(slot))bySlot.set(slot,[]);bySlot.get(slot).push(c);}
   for(const [slot,items] of bySlot){
    let target;
    try{target=await revision(env,slot);}catch(e){
-    if(e instanceof ReviewError&&e.status===410){for(const c of items)await remove(env,c);await this.state.storage.delete('wake:'+slot);}
+    if(e instanceof ReviewError&&e.status===410){for(const c of items)await this.removeOwned(c);await this.state.storage.delete('wake:'+slot);}
     continue;
    }
-   for(const c of items)if(stopped(c)&&c.display_name!==slotTag(slot,target.sha))await remove(env,c);
+   for(const c of items)if(stopped(c)&&c.display_name!==slotTag(slot,target.sha))await this.removeOwned(c);
   }
  }
 }
