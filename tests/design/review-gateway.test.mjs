@@ -1,31 +1,91 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge} from '../../engineering/review-v2/gateway.mjs';
+import {readFileSync} from 'node:fs';
+import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,slotFromHost,originForSlot,sanitizeCookie,authClientFingerprint} from '../../engineering/review-v2/gateway.mjs';
+
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40);
 const repo='codewptech/skillor',config='.devcontainer/review/devcontainer.json';
-test('route grammar and exact merge ancestry',()=>{
- assert.equal(slotFromPath('/'),'combined');assert.equal(slotFromPath('/pr/123'),'pr-123');assert.equal(slotFromPath('/cleanup'),null);
- assert.equal(slotFromPath('/pr/0'),null);assert.equal(slotFromPath('/pr/123/evil'),null);
+const client='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J';
+const permanent='https://review.skillor.in';
+const issuer='https://test.cloudflareaccess.com';
+const sha256=x=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(x));
+
+test('independent permanent hosts and exact merge ancestry',()=>{
+ assert.equal(slotFromPath('/'),'combined');assert.equal(slotFromPath('/pr/123'),'pr-123');
+ assert.equal(slotFromPath('/cleanup'),null);assert.equal(slotFromPath('/pr/0'),null);assert.equal(slotFromPath('/pr/123/evil'),null);
+ assert.equal(slotFromHost('review.skillor.in'),'combined');
+ assert.equal(slotFromHost('pr-123-review.skillor.in'),'pr-123');
+ assert.equal(originForSlot('pr-123'),'https://pr-123-review.skillor.in');
+ for(const host of ['skillor.in','www.skillor.in','pr-0-review.skillor.in','pr-1-review.skillor.in.evil.test','other-review.skillor.in'])assert.equal(slotFromHost(host),null);
+ assert.throws(()=>originForSlot('https://evil.test'));
  assert.equal(slotTag('combined',base),'skrev2-combined-aaaaaaaaaaaa');
  const p={state:'open',base:{ref:'development',repo:{full_name:repo}},head:{sha:head,repo:{full_name:repo}},mergeable:true,merge_commit_sha:merge};
  assert.equal(validMerge(p,base,{sha:merge,parents:[{sha:base},{sha:head}]}),true);
  assert.equal(validMerge(p,base,{sha:merge,parents:[{sha:head},{sha:base}]}),false);
  assert.equal(validMerge({...p,head:{sha:head,repo:{full_name:'foreign/fork'}}},base,{sha:merge,parents:[{sha:base},{sha:head}]}),false);
 });
-test('unauthenticated gateway fails closed and never calls GitHub',async()=>{
- const r=await gateway.fetch(new Request('https://review.skillor.in/'),{});assert.equal(r.status,403);
+test('gateway denies unauthenticated and unrelated hosts',async()=>{
+ assert.equal((await gateway.fetch(new Request(permanent+'/'),{})).status,403);
+ assert.equal((await gateway.fetch(new Request('https://www.skillor.in/'),{})).status,403);
 });
-test('launch and proxy syntax',()=>{
- execFileSync('bash',['-n','engineering/review-v2/launch.sh']);execFileSync(process.execPath,['--check','engineering/review-v2/serve.mjs']);
+test('launch and proxy syntax and host-only cookie isolation',()=>{
+ execFileSync('bash',['-n','engineering/review-v2/launch.sh']);
+ execFileSync(process.execPath,['--check','engineering/review-v2/serve.mjs']);
+ assert.equal(sanitizeCookie('CF_Authorization=private; Path=/'),null);
+ assert.equal(sanitizeCookie('session=abc; Path=/; Domain=.skillor.in; HttpOnly'),'session=abc; Path=/; HttpOnly; Secure');
+ assert.equal(sanitizeCookie('session=abc; Path=/; Secure; HttpOnly'),'session=abc; Path=/; Secure; HttpOnly');
 });
-test('create once, wait for health, verify exact revision, restart, remove closed specific',async()=>{
+test('launcher accepts only the isolated development database and Auth0 application',()=>{
+ const source=readFileSync('engineering/review-v2/launch.sh','utf8');
+ const block=source.match(/receipt="\$\(node --input-type=module <<'NODE'\n([\s\S]*?)\nNODE\n\)"/)?.[1];
+ assert.ok(block);
+ const host='ep-weathered-night-bifo1gns.c-5.ap-southeast-1.aws.neon.tech',pooled=host.replace('.', '-pooler.');
+ const env={...process.env,CODESPACE_NAME:'review-space',NUXT_AUTH0_DOMAIN:'skillor-us-prod.us.auth0.com',NUXT_AUTH0_CLIENT_ID:client,NUXT_AUTH0_SESSION_SECRET:'a'.repeat(64),DIRECT_URL:'postgresql://test:dummy@'+host+'/neondb?sslmode=require',DATABASE_URL:'postgresql://test:dummy@'+pooled+'/neondb?sslmode=require'};
+ const out=JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',block],{env,encoding:'utf8'}));
+ assert.equal(out.databaseHost,host);assert.equal(out.origin,permanent);assert.equal(out.clientId,client);
+ const run=overrides=>execFileSync(process.execPath,['--input-type=module','-e',block],{env:{...env,...overrides},stdio:'pipe'});
+ assert.throws(()=>run({DIRECT_URL:'postgresql://test:dummy@ep-delicate-morning-bi3ejo2a.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'}));
+ assert.throws(()=>run({NUXT_AUTH0_CLIENT_ID:'production-client'}));
+ assert.ok(source.includes('SKILLOR_REVIEW_ORIGIN=$permanent_origin'));
+ assert.ok(source.includes('synthetic-build-not-a-secret'));
+});
+
+test('private lifecycle, revision-bound OAuth relay, cookie isolation, and cleanup',async()=>{
  const original=globalThis.fetch,storage=new Map(),calls=[];
- let spaces=[],statuses=[],baseSha=base,prOpen=true;
+ let spaces=[],statuses=[],baseSha=base,prOpen=true,portAuthorized=true;
+ const clientHash=await authClientFingerprint(client);
  const cs=(slot,sha,name,state='Available')=>({name,display_name:slotTag(slot,sha),state,repository:{full_name:repo},devcontainer_path:config,created_at:new Date().toISOString(),git_status:{has_uncommitted_changes:false,has_unpushed_changes:false}});
  const json=x=>Response.json(x);
- globalThis.fetch=async(url,opt)=>{
-  const p=new URL(url).pathname,m=opt.method;calls.push([m,p]);
+ const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+ const jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);jwk.kid='test';
+ const b64=x=>Buffer.from(x).toString('base64url');
+ const makeToken=async aud=>{
+  const h=b64(JSON.stringify({alg:'RS256',kid:'test'})),p=b64(JSON.stringify({iss:issuer,aud:[aud],email:'owner@example.test',exp:Math.floor(Date.now()/1000)+300}));
+  const sig=await crypto.subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,new TextEncoder().encode(h+'.'+p));
+  return h+'.'+p+'.'+b64(sig);
+ };
+ const authCombined=await makeToken('combined-aud'),authSpecific=await makeToken('specific-aud');
+ const state='test-state-with-unique-random-value';
+ const authUrl=new URL('https://skillor-us-prod.us.auth0.com/authorize');
+ for(const [k,v] of Object.entries({client_id:client,redirect_uri:permanent+'/auth/callback',connection:'Skillor-Development-Users',state}))authUrl.searchParams.set(k,v);
+ globalThis.fetch=async(url,opt={})=>{
+  const u=new URL(url),p=u.pathname,m=opt.method||'GET';calls.push([m,u.hostname,p]);
+  if(u.origin===issuer&&p==='/cdn-cgi/access/certs')return json({keys:[jwk]});
+  if(u.hostname.endsWith('.app.github.dev')){
+   assert.equal(new Headers(opt.headers).get('X-Github-Token'),'mock-only');
+   assert.equal(opt.redirect,'manual');
+   if(!portAuthorized)return new Response('Private port forbidden',{status:403});
+   const c=spaces.find(x=>u.hostname===x.name+'-3000.app.github.dev');assert.ok(c);
+   if(p==='/__skillor_review_ready')return json({status:'ok',revision:c.display_name.includes('combined')?baseSha:merge});
+   assert.equal(new Headers(opt.headers).has('cf-access-jwt-assertion'),false);
+   assert.ok(!new Headers(opt.headers).get('cookie')?.includes('CF_Authorization'));
+   if(p==='/auth/login')return new Response(null,{status:302,headers:{location:authUrl.href,'set-cookie':'tx=opaque; Path=/; HttpOnly; SameSite=Lax; Domain=.skillor.in'}});
+   if(p==='/auth/callback')return new Response(null,{status:302,headers:{location:permanent+'/learn','set-cookie':'session=opaque; Path=/; Secure; HttpOnly'}});
+   if(p==='/auth/logout')return new Response(null,{status:302,headers:{location:'https://skillor-us-prod.us.auth0.com/oidc/logout?client_id='+client+'&post_logout_redirect_uri='+encodeURIComponent(permanent),'set-cookie':'session=; Path=/; Max-Age=0'}});
+   return new Response('application '+c.name,{status:200});
+  }
+  assert.equal(u.hostname,'api.github.com');
   if(p.endsWith('/git/ref/heads/development'))return json({object:{sha:baseSha}});
   if(p.includes('/contents/'))return json({sha:'same'});
   if(p.endsWith('/codespaces/machines'))return json({machines:[{name:'basicLinux32gb',cpus:2},{name:'standardLinux',cpus:4}]});
@@ -33,21 +93,45 @@ test('create once, wait for health, verify exact revision, restart, remove close
   if(p.endsWith('/commits/'+merge))return json({sha:merge,parents:[{sha:baseSha},{sha:head}]});
   if(p.endsWith('/status'))return json({statuses});
   if(p==='/repos/'+repo+'/codespaces'&&m==='GET')return json({codespaces:spaces});
-  if(p==='/repos/'+repo+'/codespaces'&&m==='POST'){const b=JSON.parse(opt.body);assert.equal(b.ref,base);assert.equal(b.idle_timeout_minutes,5);assert.equal(b.machine,'basicLinux32gb');const c=cs('combined',base,'review-space','Queued');spaces.push(c);return json(c);}
+  if(p==='/repos/'+repo+'/codespaces'&&m==='POST'){
+   const b=JSON.parse(opt.body);assert.equal(b.ref,base);assert.equal(b.idle_timeout_minutes,5);assert.equal(b.machine,'basicLinux32gb');
+   const c=cs('combined',base,'review-space','Queued');spaces.push(c);return json(c);
+  }
   if(p.endsWith('/review-space/start')&&m==='POST'){spaces[0].state='Starting';return json(spaces[0]);}
   if(p==='/user/codespaces/specific-space'&&m==='DELETE'){spaces=spaces.filter(x=>x.name!=='specific-space');return new Response(null,{status:204});}
-  throw Error('Unexpected '+m+' '+p);
+  throw Error('Unexpected '+m+' '+u.hostname+p);
  };
  try{
-  const d=new ReviewCoordinator({storage:{get:async k=>storage.get(k),put:async(k,v)=>storage.set(k,v),delete:async k=>storage.delete(k)}},{GITHUB_REVIEW_TOKEN:'mock-only'});
-  const open=()=>d.fetch(new Request('https://review.internal/'));
+  const env={GITHUB_REVIEW_TOKEN:'mock-only',ACCESS_AUD:'combined-aud',ACCESS_SPECIFIC_AUD:'specific-aud',ACCESS_ISSUER:issuer,OWNER_EMAIL:'owner@example.test'};
+  const d=new ReviewCoordinator({storage:{get:async k=>storage.get(k),put:async(k,v)=>storage.set(k,v),delete:async k=>storage.delete(k),list:async({prefix})=>new Map([...storage].filter(([k])=>k.startsWith(prefix)))}},env);
+  env.COORDINATOR={idFromName:x=>x,get:()=>({fetch:(url,init)=>d.fetch(new Request(url,init))})};
+  const open=()=>d.fetch(new Request('https://review.internal/open/combined?fresh=1'));
+  const browse=(url,token=authCombined,more={})=>gateway.fetch(new Request(url,{headers:{'cf-access-jwt-assertion':token,accept:'text/html',cookie:'CF_Authorization=private; tx=opaque',...more}}),env);
   assert.equal((await open()).status,202);assert.equal((await open()).status,202);
-  assert.equal(calls.filter(([m,p])=>m==='POST'&&p.endsWith('/codespaces')).length,1);
+  assert.equal(calls.filter(([m,h,p])=>m==='POST'&&p.endsWith('/codespaces')).length,1);
   spaces[0].state='Available';assert.equal((await open()).status,202);
-  statuses=[{context:'skillor-review-v2/review-space',state:'success',target_url:'https://review-space-3000.app.github.dev',updated_at:new Date().toISOString()}];
-  const ready=await open();assert.equal(ready.status,302);assert.equal(ready.headers.get('location'),'https://review-space-3000.app.github.dev');
+  const status=c=>({context:'skillor-review-v2/'+c.name,state:'success',description:'Auth ready; client='+clientHash,target_url:'https://'+c.name+'-3000.app.github.dev',updated_at:new Date().toISOString()});
+  statuses=[status(spaces[0])];
+  portAuthorized=false;assert.equal((await open()).status,503);
+  portAuthorized=true;const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
+  const combined=await browse(permanent+'/');assert.equal(combined.status,200);assert.equal(await combined.text(),'application review-space');assert.equal(combined.headers.get('x-skillor-review-revision'),base);
+  const alias=await browse(permanent+'/pr/12');assert.equal(alias.status,303);assert.equal(alias.headers.get('location'),'https://pr-12-review.skillor.in/');
+  spaces.push(cs('pr-12',merge,'specific-space'),{...cs('pr-12',merge,'unrelated-space','Shutdown'),display_name:'my-personal-workspace'});
+  statuses.push(status(spaces[1]));
+  const specific='https://pr-12-review.skillor.in';
+  assert.equal((await browse(specific+'/',authCombined)).status,403);
+  const website=await browse(specific+'/',authSpecific);assert.equal(website.status,200);assert.equal(await website.text(),'application specific-space');
+  const login=await browse(specific+'/auth/login',authSpecific);assert.equal(login.status,302);assert.equal(login.headers.get('location'),authUrl.href);assert.ok(!login.headers.get('set-cookie').includes('Domain='));
+  const query='?code=not-a-real-code&state='+state;
+  const relay=await browse(permanent+'/auth/callback'+query);assert.equal(relay.status,303);assert.equal(relay.headers.get('location'),specific+'/auth/callback'+query);
+  const complete=await browse(specific+'/auth/callback'+query,authSpecific);assert.equal(complete.status,302);assert.equal(complete.headers.get('location'),specific+'/learn');
+  assert.equal((await browse(specific+'/auth/callback'+query,authSpecific)).status,400);
+  const logout=await browse(specific+'/auth/logout',authSpecific);assert.equal(logout.status,302);
+  assert.equal(logout.headers.get('location'),'https://skillor-us-prod.us.auth0.com/oidc/logout?client_id='+client+'&post_logout_redirect_uri='+encodeURIComponent(permanent));
+  assert.equal(new URL(logout.headers.get('location')).searchParams.get('post_logout_redirect_uri'),permanent);
+  assert.equal(new URL(logout.headers.get('location')).searchParams.has('state'),false);
+  assert.equal([...storage.keys()].some(k=>k.startsWith('oauth:logout:')),false);
   spaces[0].state='Shutdown';assert.equal((await open()).status,202);assert.equal(spaces[0].state,'Starting');
-  spaces.push(cs('pr-12',merge,'specific-space','Shutdown'),{...cs('pr-12',merge,'unrelated-space','Shutdown'),display_name:'my-personal-workspace'});
   prOpen=false;assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
   assert.equal(spaces.some(c=>c.name==='specific-space'),false);assert.equal(spaces.some(c=>c.name==='unrelated-space'),true);
  }finally{globalThis.fetch=original;}

@@ -2,8 +2,7 @@ const REPO='codewptech/skillor';
 const ROOT='/repos/'+REPO;
 const CONFIG='.devcontainer/review/devcontainer.json';
 const PREFIX='skrev2-';
-const BOOTSTRAP=[CONFIG,'engineering/review-v2/launch.sh','engineering/review-v2/serve.mjs'];
-const HOST='review.skillor.in';
+const BOOTSTRAP=[CONFIG,'engineering/review-v2/launch.sh','engineering/review-v2/serve.mjs','engineering/review-v2/permanent-contract.json'];
 const SHA=/^[0-9a-f]{40}$/;
 const NAME=/^[a-z0-9-]{1,128}$/;
 const TAG=/^skrev2-(combined|pr-[1-9][0-9]{0,8})-([a-f0-9]{12})$/;
@@ -16,11 +15,58 @@ class ReviewError extends Error{constructor(message,status=503){super(message);t
 export function slotFromPath(path){if(path==='/')return 'combined';const m=/^\/pr\/([1-9][0-9]{0,8})\/?$/.exec(path);return m?'pr-'+m[1]:null;}
 export function slotTag(slot,sha){if(!SHA.test(sha))throw Error('Invalid revision');return PREFIX+slot+'-'+sha.slice(0,12);}
 export function validMerge(p,base,commit){return p.state==='open'&&p.base?.ref==='development'&&p.base?.repo?.full_name===REPO&&p.head?.repo?.full_name===REPO&&p.mergeable===true&&SHA.test(p.head.sha)&&SHA.test(p.merge_commit_sha)&&commit.sha===p.merge_commit_sha&&commit.parents?.length===2&&commit.parents[0].sha===base&&commit.parents[1].sha===p.head.sha;}
+
+// One exact Auth0 callback origin for all independently addressed review environments.
+const AUTH0_ORIGIN='https://skillor-us-prod.us.auth0.com';
+const FIXED_ORIGIN='https://review.skillor.in';
+const DEVELOPMENT_CLIENT='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J';
+const SLOT=/^(?:combined|pr-[1-9][0-9]{0,8})$/;
+const OAUTH_TTL=15*60*1000;
+const ROUTE_TTL=15000;
+export function slotFromHost(host){
+ if(host==='review.skillor.in')return 'combined';
+ const match=/^pr-([1-9][0-9]{0,8})-review\.skillor\.in$/.exec(host);
+ return match?'pr-'+match[1]:null;
+}
+export function originForSlot(slot){
+ if(!SLOT.test(slot))throw new ReviewError('Invalid review environment.',404);
+ return slot==='combined'?FIXED_ORIGIN:'https://'+slot+'-review.skillor.in';
+}
+export async function authClientFingerprint(id){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id));
+ return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16);
+}
+async function oauthKey(kind,state){
+ if(kind!=='login'||typeof state!=='string'||state.length<16||state.length>2048||!/^[-A-Za-z0-9_.~+/=]+$/.test(state))throw new ReviewError('Invalid or missing authentication state.',400);
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(state));
+ return 'oauth:'+kind+':'+Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function redirectTo(location,status=303){
+ return new Response(null,{status,headers:{...headers,location}});
+}
+function json(value,status=200){return Response.json(value,{status,headers:{'cache-control':'no-store'}});}
+function privateUrl(name,path='/'){
+ if(!NAME.test(name))throw new ReviewError('Invalid Codespace name.');
+ if(typeof path!=='string'||!path.startsWith('/'))throw new ReviewError('Invalid private origin path.',400);
+ const host=name+'-3000.app.github.dev',url=new URL('https://'+host+path);
+ if(url.hostname!==host||url.protocol!=='https:'||url.port||url.username||url.password)throw new ReviewError('Invalid private origin URL.',400);
+ return url;
+}
+async function probePrivatePort(env,name,sha){
+ const url=privateUrl(name,'/__skillor_review_ready');
+ let r;
+ try{
+  r=await fetch(url,{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000),cache:'no-store'});
+ }catch{return false;}
+ if([401,403].includes(r.status)||r.status>=300&&r.status<400)throw new ReviewError('GitHub private-port authorization rejected the gateway credential. The application remains private.');
+ if(!r.ok)return false;
+ try{const v=await r.json();return v.status==='ok'&&v.revision===sha;}catch{return false;}
+}
 async function gh(env,path,method='GET',body){
  if(!env.GITHUB_REVIEW_TOKEN)throw new ReviewError('GitHub authorization has not been configured.');
  const r=await fetch('https://api.github.com'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});
  if(r.status===404)return null;
- if(!r.ok)throw new ReviewError('GitHub rejected the review operation (HTTP '+r.status+').',r.status===401||r.status===403?503:502);
+ if(!r.ok){console.warn('GitHub review API',method,path.split('?')[0],r.status);throw new ReviewError('GitHub rejected the review operation (HTTP '+r.status+').',r.status===401||r.status===403?503:502);}
  return r.status===204?{}:r.json();
 }
 async function revision(env,slot){
@@ -64,33 +110,65 @@ function readyReceipt(status,c,after){
 }
 export class ReviewCoordinator{
  constructor(state,env){this.state=state;this.env=env;this.tail=Promise.resolve();}
+ async removeOwned(c){
+  const slot=TAG.exec(c.display_name)?.[1];
+  if(slot)await this.state.storage.delete('route:'+slot);
+  await remove(this.env,c);
+ }
+ async oauth(req,op){
+  const value=await req.json(),key=await oauthKey(value.kind,value.state),now=Date.now();
+  if(op==='register'){
+   if(!SLOT.test(value.slot||'')||!SHA.test(value.sha||''))throw new ReviewError('Invalid review transaction.',400);
+   if(await this.state.storage.get(key))throw new ReviewError('Duplicate review transaction.',409);
+   await this.state.storage.put(key,{slot:value.slot,sha:value.sha,expires:now+OAUTH_TTL});
+   return json({ok:true});
+  }
+  const stored=await this.state.storage.get(key);
+  if(!stored||stored.expires<now){if(stored)await this.state.storage.delete(key);throw new ReviewError('Authentication transaction expired or unknown. Start sign-in again.',400);}
+  if(op==='consume'){
+   if(stored.slot!==value.slot||stored.sha!==value.sha)throw new ReviewError('The review changed during authentication. Start sign-in again.',409);
+   await this.state.storage.delete(key);
+  }
+  return json({slot:stored.slot,sha:stored.sha});
+ }
  fetch(req){const run=this.tail.then(()=>this.handle(req));this.tail=run.catch(()=>{});return run;}
  async handle(req){
   try{
-   const path=new URL(req.url).pathname;
+   const u=new URL(req.url),path=u.pathname;
    if(path==='/cleanup'){await this.cleanup();return new Response('ok');}
-   const slot=slotFromPath(path);
-   if(!slot)return page('Not found','Use the Combined or a specific PR review URL.',404);
+   if(path.startsWith('/oauth/')&&req.method==='POST'){
+    const op=path.slice(7);
+    if(!['register','lookup','consume'].includes(op))return json({error:'not found'},404);
+    return await this.oauth(req,op);
+   }
+   const match=/^\/open\/(combined|pr-[1-9][0-9]{0,8})$/.exec(path);
+   if(!match)return page('Not found','Unknown internal review route.',404);
+   const slot=match[1];
+   if(u.searchParams.get('fresh')!=='1'){
+    const cached=await this.state.storage.get('route:'+slot);
+    if(cached&&Date.now()-cached.verifiedAt<ROUTE_TTL)return json(cached);
+   }
    return await this.open(slot);
-  }catch(e){const s=e instanceof ReviewError?e.status:503;return page(s===202?'Preparing review':'Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed. No stale site will be opened.',s,s===202);}
+  }catch(e){const s=e instanceof ReviewError?e.status:503;if(s!==202)console.warn('Review operation',s,e instanceof ReviewError?e.message:'Unexpected internal failure');return page(s===202?'Preparing review':'Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed. No stale site will be opened.',s,s===202);}
  }
  async open(slot){
   const env=this.env,r=await revision(env,slot),tag=slotTag(slot,r.sha);
+  await this.state.storage.delete('route:'+slot);
   await checkBootstrap(env,r);
   const all=await inventory(env),owned=all.filter(c=>TAG.exec(c.display_name)[1]===slot);
   // Never delete a Codespace without the dedicated review marker, repository and config.
-  for(const c of owned.filter(c=>c.display_name!==tag))await remove(env,c);
+  for(const c of owned.filter(c=>c.display_name!==tag))await this.removeOwned(c);
   let candidates=owned.filter(c=>c.display_name===tag);
   candidates.sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
   let c=candidates.shift();
-  for(const duplicate of candidates)await remove(env,duplicate);
+  for(const duplicate of candidates)await this.removeOwned(duplicate);
   let wake=await this.state.storage.get('wake:'+slot);
   if(!c&&wake?.sha===r.sha&&NAME.test(wake.name||'')&&Date.now()-wake.at<120000){
    const pending=await gh(env,'/user/codespaces/'+encodeURIComponent(wake.name));
    if(pending?.repository?.full_name===REPO&&pending.display_name===tag&&pending.devcontainer_path===CONFIG)c=pending;
    else return page('Preparing review','Waiting for GitHub to finish registering the Codespace.',202,true);
   }
-  if(c?.state==='Archived'){await remove(env,c);c=null;}
+  if(c?.state==='Archived'){await this.removeOwned(c);c=null;}
   if(!c){
    const m=await gh(env,ROOT+'/codespaces/machines?ref='+r.sha+'&devcontainer_path='+encodeURIComponent(CONFIG));
    const machine=m?.machines?.find(x=>x.cpus===2);
@@ -118,21 +196,31 @@ export class ReviewCoordinator{
    if(Date.now()-wake.at>12*60000)throw new ReviewError('The application did not provide a fresh readiness receipt. Inspect startup logs.');
    return page('Building review','Waiting for the exact revision and successful local application health check.',202,true);
   }
+  const fingerprint=await authClientFingerprint(DEVELOPMENT_CLIENT);
+  if(receipt.description!=='Auth ready; client='+fingerprint)throw new ReviewError('The Codespace authentication configuration does not match the isolated Auth0 application.');
+  if(!await probePrivatePort(env,c.name,r.sha)){
+   if(Date.now()-wake.at>12*60000)throw new ReviewError('The private forwarded port failed its live revision health check.');
+   return page('Preparing review','Waiting for the private forwarded port and exact application revision.',202,true);
+  }
   const latest=await revision(env,slot);
   if(latest.sha!==r.sha)return page('Updating review','Development or the PR changed during preparation.',202,true);
-  return new Response(null,{status:302,headers:{...headers,location:receipt.target_url}});
+  const route={slot,name:c.name,sha:r.sha,verifiedAt:Date.now()};
+  await this.state.storage.put('route:'+slot,route);
+  return json(route);
  }
  async cleanup(){
   const env=this.env,all=await inventory(env);
+  const records=await this.state.storage.list({prefix:'oauth:',limit:256});
+  for(const [key,value] of records)if(value.expires<Date.now())await this.state.storage.delete(key);
   const bySlot=new Map();
   for(const c of all){const slot=TAG.exec(c.display_name)[1];if(!bySlot.has(slot))bySlot.set(slot,[]);bySlot.get(slot).push(c);}
   for(const [slot,items] of bySlot){
    let target;
    try{target=await revision(env,slot);}catch(e){
-    if(e instanceof ReviewError&&e.status===410){for(const c of items)await remove(env,c);await this.state.storage.delete('wake:'+slot);}
+    if(e instanceof ReviewError&&e.status===410){for(const c of items)await this.removeOwned(c);await this.state.storage.delete('wake:'+slot);await this.state.storage.delete('route:'+slot);}
     continue;
    }
-   for(const c of items)if(stopped(c)&&c.display_name!==slotTag(slot,target.sha))await remove(env,c);
+   for(const c of items)if(stopped(c)&&c.display_name!==slotTag(slot,target.sha))await this.removeOwned(c);
   }
  }
 }
@@ -140,29 +228,121 @@ const decoder=new TextDecoder();
 function b64url(s){return Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),x=>x.charCodeAt(0));}
 let jwks=null,jwksUntil=0;
 async function authorized(req,env){
+ const deny=reason=>{console.warn('Access validation',reason);return false;};
  const token=req.headers.get('cf-access-jwt-assertion');
- if(!token||!env.ACCESS_AUD||!env.ACCESS_ISSUER||!env.OWNER_EMAIL)return false;
+ if(!token||!env.ACCESS_AUD||!env.ACCESS_ISSUER||!env.OWNER_EMAIL)return deny('missing assertion or configuration');
  try{
-  const parts=token.split('.');if(parts.length!==3)return false;
+  const parts=token.split('.');if(parts.length!==3)return deny('invalid JWT structure');
   const head=JSON.parse(decoder.decode(b64url(parts[0]))),claims=JSON.parse(decoder.decode(b64url(parts[1])));
   const now=Math.floor(Date.now()/1000);
-  if(head.alg!=='RS256'||claims.iss!==env.ACCESS_ISSUER||!Array.isArray(claims.aud)||!claims.aud.includes(env.ACCESS_AUD)||!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!=null&&(!Number.isFinite(claims.nbf)||claims.nbf>now))||String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return false;
+  if(head.alg!=='RS256')return deny('algorithm');
+  if(claims.iss!==env.ACCESS_ISSUER)return deny('issuer');
+  const expected=slotFromHost(new URL(req.url).hostname)==='combined'?env.ACCESS_AUD:env.ACCESS_SPECIFIC_AUD;
+  if(!expected||!Array.isArray(claims.aud)||!claims.aud.includes(expected))return deny('audience');
+  if(!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!=null&&(!Number.isFinite(claims.nbf)||claims.nbf>now)))return deny('expired or not active');
+  if(String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return deny('owner identity');
   if(!jwks||Date.now()>jwksUntil||!jwks.some(k=>k.kid===head.kid)){
    const r=await fetch(env.ACCESS_ISSUER+'/cdn-cgi/access/certs',{redirect:'error',signal:AbortSignal.timeout(8000)});
-   if(!r.ok)return false;jwks=(await r.json()).keys;jwksUntil=Date.now()+300000;
+   if(!r.ok)return deny('issuer certificate fetch');jwks=(await r.json()).keys;jwksUntil=Date.now()+300000;
   }
-  const jwk=jwks.find(k=>k.kid===head.kid);if(!jwk)return false;
+  const jwk=jwks.find(k=>k.kid===head.kid);if(!jwk)return deny('unknown signing key');
   const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-  return crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1]));
- }catch{return false;}
+  return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1]))||deny('signature');
+ }catch{return deny('verification exception');}
+}
+function coordinator(env){return env.COORDINATOR.get(env.COORDINATOR.idFromName('skillor'));}
+async function transaction(env,op,value){
+ const r=await coordinator(env).fetch('https://review.internal/oauth/'+op,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
+ if(!r.ok)throw new ReviewError('Authentication transaction is missing, expired, or no longer matches this review.',r.status);
+ return r.json();
+}
+function applicationHeaders(req,env,origin){
+ const h=new Headers(req.headers);
+ for(const key of [...h.keys()])if(key.startsWith('cf-')||key.startsWith('x-forwarded-')||['host','connection','transfer-encoding','content-length','upgrade','x-github-token','x-real-ip','forwarded','proxy-authorization','proxy-connection'].includes(key))h.delete(key);
+ const cookies=(h.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x&&!/^CF_(?:Authorization|AppSession|Binding)=/i.test(x)&&!/^__cf_bm=/i.test(x)&&!/^cf_clearance=/i.test(x));
+ if(cookies.length)h.set('cookie',cookies.join('; '));else h.delete('cookie');
+ h.set('X-Github-Token',env.GITHUB_REVIEW_TOKEN);
+ h.set('X-Forwarded-Host',new URL(origin).host);h.set('X-Forwarded-Proto','https');
+ return h;
+}
+function responseCookies(h){
+ if(typeof h.getSetCookie==='function')return h.getSetCookie();
+ if(typeof h.getAll==='function')return h.getAll('Set-Cookie');
+ const one=h.get('set-cookie');return one?[one]:[];
+}
+export function sanitizeCookie(cookie){
+ // Cookies from one review cannot be set for the parent zone or another review.
+ if(/^\s*(?:CF_Authorization|CF_AppSession|CF_Binding|__cf_bm|cf_clearance)=/i.test(cookie))return null;
+ return cookie.replace(/;\s*Domain\s*=\s*[^;]*/gi,'')+(/;\s*Secure(?:;|$)/i.test(cookie)?'':'; Secure');
+}
+async function proxy(req,env,route,slot){
+ const u=new URL(req.url),publicOrigin=originForSlot(slot),origin=privateUrl(route.name,u.pathname+u.search);
+ const opts={method:req.method,headers:applicationHeaders(req,env,publicOrigin),redirect:'manual',cache:'no-store'};
+ if(!['GET','HEAD'].includes(req.method)){opts.body=req.body;opts.duplex='half';}
+ let upstream;
+ try{upstream=await fetch(origin,opts);}catch{throw new ReviewError('The private application connection was interrupted. Reopen the review URL.',503);}
+ const h=new Headers(upstream.headers);
+ h.delete('set-cookie');
+ for(const cookie of responseCookies(upstream.headers)){const safe=sanitizeCookie(cookie);if(safe)h.append('set-cookie',safe);}
+ h.set('cache-control','private, no-store');
+ h.set('x-robots-tag','noindex, nofollow');
+ h.set('referrer-policy','no-referrer');
+ h.set('x-skillor-review-revision',route.sha);
+ for(const key of ['connection','transfer-encoding','x-github-token','cf-access-jwt-assertion'])h.delete(key);
+ const location=upstream.headers.get('location');
+ if(location&&upstream.status>=300&&upstream.status<400){
+  const dest=new URL(location,publicOrigin);
+  if(dest.origin===AUTH0_ORIGIN){
+   if(u.pathname==='/auth/login'&&dest.pathname==='/authorize'){
+    const q=dest.searchParams,state=q.get('state');
+    if(q.get('client_id')!==DEVELOPMENT_CLIENT||q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'||q.get('connection')!=='Skillor-Development-Users'||!state||!responseCookies(upstream.headers).length)throw new ReviewError('The application returned an invalid development authorization redirect.');
+    await transaction(env,'register',{kind:'login',state,slot,sha:route.sha});
+   }else if(u.pathname==='/auth/logout'&&['/oidc/logout','/v2/logout'].includes(dest.pathname)){
+    // Preserve the Auth0 SDK's original logout URL, including its return destination.
+    const returned=dest.searchParams.get(dest.pathname==='/oidc/logout'?'post_logout_redirect_uri':'returnTo');
+    if(returned!==FIXED_ORIGIN&&returned!==FIXED_ORIGIN+'/')throw new ReviewError('Unexpected SDK logout destination.');
+   }else throw new ReviewError('Unexpected identity-provider redirect.',502);
+   h.set('location',location);
+  }else if(dest.origin===FIXED_ORIGIN||dest.origin===origin.origin||dest.origin===publicOrigin){
+   h.set('location',publicOrigin+dest.pathname+dest.search+dest.hash);
+  }else throw new ReviewError('Unexpected upstream redirect. The private origin is not exposed.',502);
+ }
+ return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers:h});
+}
+async function handlePublic(req,env,slot){
+ const u=new URL(req.url),path=u.pathname;
+ // A legacy link is an entry point, not a mutable browser-wide selection.
+ if(slot==='combined'&&req.method==='GET'&&/^\/pr\/[1-9][0-9]{0,8}\/?$/.test(path))return redirectTo(originForSlot(slotFromPath(path))+'/');
+
+ let callback=null;
+ if(path==='/auth/callback'){
+  if(req.method!=='GET')throw new ReviewError('Invalid authentication callback.',400);
+  const state=u.searchParams.get('state');
+  callback=await transaction(env,'lookup',{kind:'login',state});
+  if(slot==='combined'&&callback.slot!=='combined')return redirectTo(originForSlot(callback.slot)+path+u.search);
+  if(callback.slot!==slot)throw new ReviewError('Authentication belongs to a different review.',409);
+ }
+ const document=req.method==='GET'&&(req.headers.get('sec-fetch-dest')==='document'||req.headers.get('accept')?.includes('text/html')||path==='/'||path.startsWith('/auth/'));
+ const fresh=document||!!callback;
+ const resolution=await coordinator(env).fetch('https://review.internal/open/'+slot+'?fresh='+(fresh?'1':'0'));
+ if(!resolution.ok||resolution.status!==200){
+  if(document)return resolution;
+  return json({error:'Review is not ready. Reopen the permanent review URL.'},503);
+ }
+ const route=await resolution.json();
+ if(route.slot!==slot||!SHA.test(route.sha||'')||!NAME.test(route.name||''))throw new ReviewError('Invalid review route.');
+ if(callback){
+  if(callback.sha!==route.sha)throw new ReviewError('The review changed during sign-in. Start sign-in again.',409);
+  await transaction(env,'consume',{kind:'login',state:u.searchParams.get('state'),slot,sha:route.sha});
+ }
+ return proxy(req,env,route,slot);
 }
 export default {
  async fetch(req,env){
-  const u=new URL(req.url);
-  if(u.hostname!==HOST||u.protocol!=='https:'||req.method!=='GET'||!await authorized(req,env))return page('Private review','Access is restricted to the authorized owner.',403);
-  if(!slotFromPath(u.pathname))return page('Not found','Use the Combined or a specific PR review URL.',404);
-  const id=env.COORDINATOR.idFromName('skillor');
-  return env.COORDINATOR.get(id).fetch('https://review.internal'+u.pathname);
+  const u=new URL(req.url),slot=slotFromHost(u.hostname);
+  if(!slot||u.protocol!=='https:'||!['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'].includes(req.method)||!await authorized(req,env))return page('Private review','Access is restricted to the authorized owner.',403);
+  try{return await handlePublic(req,env,slot);}
+  catch(e){const status=e instanceof ReviewError?e.status:503;console.warn('Public review operation',status,e instanceof ReviewError?e.message:'Unexpected internal failure');return page('Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed.',status);}
  },
- async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN)ctx.waitUntil(env.COORDINATOR.get(env.COORDINATOR.idFromName('skillor')).fetch('https://review.internal/cleanup'));}
+ async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN)ctx.waitUntil(coordinator(env).fetch('https://review.internal/cleanup'));}
 };

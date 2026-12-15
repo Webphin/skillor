@@ -1,0 +1,10 @@
+{
+  "version": 3,
+  "auth0Origin": "https://review.skillor.in",
+  "callback": "/auth/callback",
+  "specificHostname": "pr-{number}-review.skillor.in",
+  "transport": "private-github-forwarded-port",
+  "authMode": "real-development-only",
+  "logout": "/auth/logout",
+  "postLogoutRedirect": "https://review.skillor.in"
+}
