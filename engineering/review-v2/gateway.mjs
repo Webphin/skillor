@@ -101,7 +101,7 @@ export class ReviewCoordinator{
    await this.state.storage.put('wake:'+slot,{name:c.name,sha:r.sha,at});
    return page('Starting review','The private Codespace is being restarted.',202,true);
   }
-  if(c.state==='Failed'||c.state==='Deleted')throw new ReviewError('GitHub reports a failed review Codespace. Inspect GitHub Codespaces.');
+  if(['Failed','Deleted','Unavailable'].includes(c.state))throw new ReviewError('GitHub reports a failed review Codespace. Inspect GitHub Codespaces.');
   if(c.state!=='Available')return page('Preparing review','GitHub reports: '+c.state+'.',202,true);
   if(c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes)throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
   if(!wake||wake.name!==c.name||wake.sha!==r.sha){wake={name:c.name,sha:r.sha,at:Date.parse(c.created_at)};await this.state.storage.put('wake:'+slot,wake);}
@@ -139,7 +139,7 @@ async function authorized(req,env){
   const parts=token.split('.');if(parts.length!==3)return false;
   const head=JSON.parse(decoder.decode(b64url(parts[0]))),claims=JSON.parse(decoder.decode(b64url(parts[1])));
   const now=Math.floor(Date.now()/1000);
-  if(head.alg!=='RS256'||claims.iss!==env.ACCESS_ISSUER||!Array.isArray(claims.aud)||!claims.aud.includes(env.ACCESS_AUD)||claims.exp<=now||claims.nbf>now||String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return false;
+  if(head.alg!=='RS256'||claims.iss!==env.ACCESS_ISSUER||!Array.isArray(claims.aud)||!claims.aud.includes(env.ACCESS_AUD)||!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!=null&&(!Number.isFinite(claims.nbf)||claims.nbf>now))||String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return false;
   if(!jwks||Date.now()>jwksUntil||!jwks.some(k=>k.kid===head.kid)){
    const r=await fetch(env.ACCESS_ISSUER+'/cdn-cgi/access/certs',{redirect:'error',signal:AbortSignal.timeout(8000)});
    if(!r.ok)return false;jwks=(await r.json()).keys;jwksUntil=Date.now()+300000;
