@@ -7,6 +7,7 @@ const [revision,state]=process.argv.slice(2);
 if(!/^[a-f0-9]{40}$/.test(revision||'')||!state)throw Error('Invalid supervisor arguments');
 const client=createHash('sha256').update(process.env.NUXT_AUTH0_CLIENT_ID||'').digest('hex').slice(0,16);
 const stageFile=join(state,'stage');
+const pidFile=join(state,'supervisor.pid');
 writeFileSync(stageFile,'configuration\n',{mode:0o600});
 let child,ended=false,stopping=false;
 const stages=/^(?:configuration|dependencies|build|application|database|authentication|ready|error:(?:configuration|dependencies|build|application|database|authentication|ready))$/;
@@ -30,7 +31,10 @@ const server=createServer(async(req,res)=>{
  upstream.on('error',()=>{if(!res.headersSent)res.writeHead(503,{'cache-control':'no-store'});res.end('Review application unavailable');});
  req.on('aborted',()=>upstream.destroy());req.pipe(upstream);
 });
+server.on('error',e=>{console.error('Review supervisor listener failed:',e.code||e.name);process.exit(1);});
 server.listen(3000,'0.0.0.0',()=>{
+ writeFileSync(pidFile,String(process.pid)+'\n',{mode:0o600});
+ console.log('Review supervisor listening at http://localhost:3000');
  child=spawn('bash',['engineering/review-v2/launch.sh','run'],{env:process.env,stdio:'inherit'});
  child.on('error',()=>{ended=true;});
  child.on('exit',()=>{if(!phase().startsWith('error:'))ended=true;});
