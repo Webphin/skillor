@@ -10,7 +10,7 @@ const stageFile=join(state,'stage');
 const pidFile=join(state,'supervisor.pid');
 writeFileSync(stageFile,'configuration\n',{mode:0o600});
 let child,ended=false,stopping=false;
-const stages=/^(?:configuration|dependencies|build|application|database|authentication|ready|error:(?:configuration|dependencies|build|application|database|authentication|ready))$/;
+const stages=/^(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready|error:(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready))$/;
 function phase(){
  if(ended)return 'error:application';
  try{const value=readFileSync(stageFile,'utf8').trim();return stages.test(value)?value:'configuration';}catch{return 'configuration';}
