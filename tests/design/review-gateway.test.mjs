@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge} from '../../engineering/review-v2/gateway.mjs';
+import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,desiredAuthUrls,authClientFingerprint} from '../../engineering/review-v2/gateway.mjs';
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40);
 const repo='codewptech/skillor',config='.devcontainer/review/devcontainer.json';
 test('route grammar and exact merge ancestry',()=>{
@@ -19,13 +19,27 @@ test('unauthenticated gateway fails closed and never calls GitHub',async()=>{
 test('launch and proxy syntax',()=>{
  execFileSync('bash',['-n','engineering/review-v2/launch.sh']);execFileSync(process.execPath,['--check','engineering/review-v2/serve.mjs']);
 });
+test('Auth0 URL reconciliation preserves localhost, blocks wildcard, and removes only exact owned origins',()=>{
+ const a='https://review-space-3000.app.github.dev',b='https://old-space-3000.app.github.dev';
+ const old={callbacks:['http://localhost:3000/auth/callback',b+'/auth/callback'],allowed_logout_urls:[b,b+'/'],web_origins:[b]};
+ assert.deepEqual(desiredAuthUrls(old,[a],[b]),{callbacks:['http://localhost:3000/auth/callback',a+'/auth/callback'],allowed_logout_urls:[a,a+'/'],web_origins:[a]});
+ assert.throws(()=>desiredAuthUrls({callbacks:['https://*.app.github.dev/auth/callback']},[a],[]),/wildcard/);
+ assert.throws(()=>desiredAuthUrls({},['https://unrelated.example'],[]),/Invalid review origin/);
+});
 test('create once, wait for health, verify exact revision, restart, remove closed specific',async()=>{
  const original=globalThis.fetch,storage=new Map(),calls=[];
  let spaces=[],statuses=[],baseSha=base,prOpen=true;
+ const appId='mock-dev-app',clientHash=await authClientFingerprint(appId);
+ let authClient={client_id:appId,app_type:'regular_web',name:'Skillor - Development',callbacks:[],allowed_logout_urls:[],web_origins:[]};
  const cs=(slot,sha,name,state='Available')=>({name,display_name:slotTag(slot,sha),state,repository:{full_name:repo},devcontainer_path:config,created_at:new Date().toISOString(),git_status:{has_uncommitted_changes:false,has_unpushed_changes:false}});
  const json=x=>Response.json(x);
  globalThis.fetch=async(url,opt)=>{
-  const p=new URL(url).pathname,m=opt.method;calls.push([m,p]);
+  const u=new URL(url),p=u.pathname,m=opt.method;calls.push([m,p]);
+  if(u.hostname==='skillor-us-prod.us.auth0.com'){
+   if(p==='/oauth/token')return json({access_token:'mock-management-token',expires_in:3600});
+   if(p==='/api/v2/clients/'+appId){if(m==='PATCH')authClient={...authClient,...JSON.parse(opt.body)};return json(authClient);}
+   throw Error('Unexpected Auth0 path');
+  }
   if(p.endsWith('/git/ref/heads/development'))return json({object:{sha:baseSha}});
   if(p.includes('/contents/'))return json({sha:'same'});
   if(p.endsWith('/codespaces/machines'))return json({machines:[{name:'basicLinux32gb',cpus:2},{name:'standardLinux',cpus:4}]});
@@ -39,13 +53,13 @@ test('create once, wait for health, verify exact revision, restart, remove close
   throw Error('Unexpected '+m+' '+p);
  };
  try{
-  const d=new ReviewCoordinator({storage:{get:async k=>storage.get(k),put:async(k,v)=>storage.set(k,v),delete:async k=>storage.delete(k)}},{GITHUB_REVIEW_TOKEN:'mock-only'});
+  const d=new ReviewCoordinator({storage:{get:async k=>storage.get(k),put:async(k,v)=>storage.set(k,v),delete:async k=>storage.delete(k)}},{GITHUB_REVIEW_TOKEN:'mock-only',AUTH0_REVIEW_CLIENT_ID:appId,AUTH0_MANAGEMENT_CLIENT_ID:'mock-management-app',AUTH0_MANAGEMENT_CLIENT_SECRET:'mock-not-a-secret'});
   const open=()=>d.fetch(new Request('https://review.internal/'));
   assert.equal((await open()).status,202);assert.equal((await open()).status,202);
   assert.equal(calls.filter(([m,p])=>m==='POST'&&p.endsWith('/codespaces')).length,1);
   spaces[0].state='Available';assert.equal((await open()).status,202);
-  statuses=[{context:'skillor-review-v2/review-space',state:'success',target_url:'https://review-space-3000.app.github.dev',updated_at:new Date().toISOString()}];
-  const ready=await open();assert.equal(ready.status,302);assert.equal(ready.headers.get('location'),'https://review-space-3000.app.github.dev');
+  statuses=[{context:'skillor-review-v2/review-space',state:'success',description:'Auth ready; client='+clientHash,target_url:'https://review-space-3000.app.github.dev',updated_at:new Date().toISOString()}];
+  const ready=await open();assert.equal(ready.status,302);assert.equal(ready.headers.get('location'),'https://review-space-3000.app.github.dev');assert.ok(authClient.callbacks.includes('https://review-space-3000.app.github.dev/auth/callback'));
   spaces[0].state='Shutdown';assert.equal((await open()).status,202);assert.equal(spaces[0].state,'Starting');
   spaces.push(cs('pr-12',merge,'specific-space','Shutdown'),{...cs('pr-12',merge,'unrelated-space','Shutdown'),display_name:'my-personal-workspace'});
   prOpen=false;assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
