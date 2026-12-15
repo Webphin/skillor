@@ -32,6 +32,13 @@ export function assertReviewEnvironment(env: Record<string, string | undefined>)
 export function codespaceBaseUrl(env: Record<string, string | undefined>): string {
   const name = env.CODESPACE_NAME, domain = env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
   if (!name || !domain || !/^[a-z0-9-]+$/.test(name) || domain !== 'app.github.dev') throw new Error('Expected a GitHub Codespaces HTTPS forwarding origin')
+  // CI and legacy local checks may use the native forwarding origin.
+  // The permanent review launcher explicitly selects the fixed Auth0 origin.
+  const origin = env.SKILLOR_REVIEW_ORIGIN
+  if (origin !== undefined) {
+    if (origin !== 'https://review.skillor.in') throw new Error('Unexpected permanent review origin')
+    return origin
+  }
   return 'https://' + name + '-3000.' + domain
 }
 // Consistency is not proof of environment ownership. The owner verifies
