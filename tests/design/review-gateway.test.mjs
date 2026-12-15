@@ -63,7 +63,7 @@ test('launcher accepts only the isolated development database and Auth0 applicat
 
 test('private lifecycle, revision-bound OAuth relay, cookie isolation, and cleanup',async()=>{
  const original=globalThis.fetch,storage=new Map(),calls=[];
- let spaces=[],statuses=[],baseSha=base,prOpen=true,portAuthorized=true;
+ let spaces=[],baseSha=base,prOpen=true,portAuthorized=true,phase='dependencies';
  const clientHash=await authClientFingerprint(client);
  const cs=(slot,sha,name,state='Available')=>({name,display_name:slotTag(slot,sha),state,repository:{full_name:repo},devcontainer_path:config,created_at:new Date().toISOString(),git_status:{has_uncommitted_changes:false,has_unpushed_changes:false}});
  const json=x=>Response.json(x);
@@ -87,7 +87,7 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
    assert.equal(opt.redirect,'manual');
    if(!portAuthorized)return new Response('Private port forbidden',{status:403});
    const c=spaces.find(x=>u.hostname===x.name+'-3000.app.github.dev');assert.ok(c);
-   if(p==='/__skillor_review_ready')return json({status:'ok',revision:c.display_name.includes('combined')?baseSha:merge});
+   if(p==='/__skillor_review_ready')return json({status:phase==='ready'?'ok':phase.startsWith('error:')?'error':'starting',stage:phase,client:clientHash,revision:c.display_name.includes('combined')?baseSha:merge});
    assert.equal(new Headers(opt.headers).has('cf-access-jwt-assertion'),false);
    assert.ok(!new Headers(opt.headers).get('cookie')?.includes('CF_Authorization'));
    if(p==='/auth/login')return new Response(null,{status:302,headers:{location:authUrl.href,'set-cookie':'tx=opaque; Path=/; HttpOnly; SameSite=Lax; Domain=.skillor.in'}});
@@ -101,13 +101,13 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   if(p.endsWith('/codespaces/machines'))return json({machines:[{name:'basicLinux32gb',cpus:2},{name:'standardLinux',cpus:4}]});
   if(p.endsWith('/pulls/12'))return json({state:prOpen?'open':'closed',base:{ref:'development',repo:{full_name:repo}},head:{sha:head,repo:{full_name:repo}},mergeable:true,merge_commit_sha:merge});
   if(p.endsWith('/commits/'+merge))return json({sha:merge,parents:[{sha:baseSha},{sha:head}]});
-  if(p.endsWith('/status'))return json({statuses});
   if(p==='/repos/'+repo+'/codespaces'&&m==='GET')return json({codespaces:spaces});
   if(p==='/repos/'+repo+'/codespaces'&&m==='POST'){
-   const b=JSON.parse(opt.body);assert.equal(b.ref,base);assert.equal(b.idle_timeout_minutes,5);assert.equal(b.machine,'basicLinux32gb');
+   const b=JSON.parse(opt.body);assert.equal(b.ref,base);assert.equal(b.idle_timeout_minutes,30);assert.equal(b.machine,'basicLinux32gb');
    const c=cs('combined',base,'review-space','Queued');spaces.push(c);return json(c);
   }
   if(p.endsWith('/review-space/start')&&m==='POST'){spaces[0].state='Starting';return json(spaces[0]);}
+  if(p.endsWith('/review-space/stop')&&m==='POST'){spaces[0].state='Shutdown';return json(spaces[0]);}
   if(p==='/user/codespaces/specific-space'&&m==='DELETE'){spaces=spaces.filter(x=>x.name!=='specific-space');return new Response(null,{status:204});}
   throw Error('Unexpected '+m+' '+u.hostname+p);
  };
@@ -120,14 +120,12 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   assert.equal((await open()).status,202);assert.equal((await open()).status,202);
   assert.equal(calls.filter(([m,h,p])=>m==='POST'&&p.endsWith('/codespaces')).length,1);
   spaces[0].state='Available';assert.equal((await open()).status,202);
-  const status=c=>({context:'skillor-review-v2/'+c.name,state:'success',description:'Auth ready; client='+clientHash,target_url:'https://'+c.name+'-3000.app.github.dev',updated_at:new Date().toISOString()});
-  statuses=[status(spaces[0])];
-  portAuthorized=false;assert.equal((await open()).status,503);
-  portAuthorized=true;const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
+  phase='error:configuration';assert.equal((await open()).status,503);
+  phase='build';portAuthorized=false;assert.equal((await open()).status,202);
+  portAuthorized=true;phase='ready';const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
   const combined=await browse(permanent+'/');assert.equal(combined.status,200);assert.equal(await combined.text(),'application review-space');assert.equal(combined.headers.get('x-skillor-review-revision'),base);
   const alias=await browse(permanent+'/pr/12');assert.equal(alias.status,303);assert.equal(alias.headers.get('location'),'https://pr-12-review.skillor.in/');
   spaces.push(cs('pr-12',merge,'specific-space'),{...cs('pr-12',merge,'unrelated-space','Shutdown'),display_name:'my-personal-workspace'});
-  statuses.push(status(spaces[1]));
   const specific='https://pr-12-review.skillor.in';
   assert.equal((await browse(specific+'/',authCombined)).status,403);
   const website=await browse(specific+'/',authSpecific);assert.equal(website.status,200);assert.equal(await website.text(),'application specific-space');
@@ -141,7 +139,10 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   assert.equal(new URL(logout.headers.get('location')).searchParams.get('post_logout_redirect_uri'),permanent);
   assert.equal(new URL(logout.headers.get('location')).searchParams.has('state'),false);
   assert.equal([...storage.keys()].some(k=>k.startsWith('oauth:logout:')),false);
-  spaces[0].state='Shutdown';assert.equal((await open()).status,202);assert.equal(spaces[0].state,'Starting');
+  storage.set('activity:combined',{name:'review-space',at:Date.now()-360000});
+  assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
+  assert.equal(spaces[0].state,'Shutdown');
+  assert.equal((await open()).status,202);assert.equal(spaces[0].state,'Starting');
   prOpen=false;assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
   assert.equal(spaces.some(c=>c.name==='specific-space'),false);assert.equal(spaces.some(c=>c.name==='unrelated-space'),true);
  }finally{globalThis.fetch=original;}
