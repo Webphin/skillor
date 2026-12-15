@@ -64,7 +64,12 @@ async function probePrivatePort(env,name,sha){
 }
 async function gh(env,path,method='GET',body){
  if(!env.GITHUB_REVIEW_TOKEN)throw new ReviewError('GitHub authorization has not been configured.');
- const r=await fetch('https://api.github.com'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});
+ let r;
+ try{r=await fetch('https://api.github.com'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});}catch(e){
+  const kind=e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'network failure';
+  console.warn('GitHub review API',method,path.split('?')[0],kind);
+  throw new ReviewError('GitHub Codespaces API '+kind+'. The gateway did not receive a response.',503);
+ }
  if(r.status===404)return null;
  if(!r.ok){console.warn('GitHub review API',method,path.split('?')[0],r.status);throw new ReviewError('GitHub rejected the review operation (HTTP '+r.status+').',r.status===401||r.status===403?503:502);}
  return r.status===204?{}:r.json();
@@ -227,10 +232,21 @@ export class ReviewCoordinator{
 const decoder=new TextDecoder();
 function b64url(s){return Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),x=>x.charCodeAt(0));}
 let jwks=null,jwksUntil=0;
-async function authorized(req,env){
+async function authorized(req,env,ctx){
  const deny=reason=>{console.warn('Access validation',reason);return false;};
+ // Cloudflare's runtime-verified Access context is not a caller-controlled header.
+ // Prefer its native verification on direct HTTP invocations. Retain the
+ // cryptographic JWT verifier for runtimes where this capability is absent.
+ if(ctx?.access&&typeof ctx.access.getIdentity==='function'){
+  try{
+   const identity=await ctx.access.getIdentity();
+   if(!identity||!env.OWNER_EMAIL||typeof identity.email!=='string'||identity.email.toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return deny('native owner identity');
+   return true;
+  }catch(e){return deny('native identity unavailable '+(e?.name||'Error'));}
+ }
  const token=req.headers.get('cf-access-jwt-assertion');
  if(!token||!env.ACCESS_AUD||!env.ACCESS_ISSUER||!env.OWNER_EMAIL)return deny('missing assertion or configuration');
+ let stage='JWT decoding';
  try{
   const parts=token.split('.');if(parts.length!==3)return deny('invalid JWT structure');
   const head=JSON.parse(decoder.decode(b64url(parts[0]))),claims=JSON.parse(decoder.decode(b64url(parts[1])));
@@ -242,13 +258,17 @@ async function authorized(req,env){
   if(!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!=null&&(!Number.isFinite(claims.nbf)||claims.nbf>now)))return deny('expired or not active');
   if(String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return deny('owner identity');
   if(!jwks||Date.now()>jwksUntil||!jwks.some(k=>k.kid===head.kid)){
-   const r=await fetch(env.ACCESS_ISSUER+'/cdn-cgi/access/certs',{redirect:'error',signal:AbortSignal.timeout(8000)});
-   if(!r.ok)return deny('issuer certificate fetch');jwks=(await r.json()).keys;jwksUntil=Date.now()+300000;
+   stage='signing key fetch';
+   const r=await fetch(env.ACCESS_ISSUER+'/cdn-cgi/access/certs',{redirect:'manual',signal:AbortSignal.timeout(8000)});
+   if(r.status>=300&&r.status<400)return deny('issuer certificate redirected');
+   if(!r.ok)return deny('issuer certificate HTTP '+r.status);stage='signing key response';const keys=(await r.json()).keys;if(!Array.isArray(keys))return deny('invalid issuer key set');jwks=keys;jwksUntil=Date.now()+300000;
   }
   const jwk=jwks.find(k=>k.kid===head.kid);if(!jwk)return deny('unknown signing key');
-  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  stage='RSA key import';
+  const key=await crypto.subtle.importKey('jwk',{kty:jwk.kty,n:jwk.n,e:jwk.e},{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  stage='RSA signature verification';
   return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1]))||deny('signature');
- }catch{return deny('verification exception');}
+ }catch(e){return deny(stage+' '+(e?.name||'Error'));}
 }
 function coordinator(env){return env.COORDINATOR.get(env.COORDINATOR.idFromName('skillor'));}
 async function transaction(env,op,value){
@@ -338,9 +358,9 @@ async function handlePublic(req,env,slot){
  return proxy(req,env,route,slot);
 }
 export default {
- async fetch(req,env){
+ async fetch(req,env,ctx){
   const u=new URL(req.url),slot=slotFromHost(u.hostname);
-  if(!slot||u.protocol!=='https:'||!['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'].includes(req.method)||!await authorized(req,env))return page('Private review','Access is restricted to the authorized owner.',403);
+  if(!slot||u.protocol!=='https:'||!['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'].includes(req.method)||!await authorized(req,env,ctx))return page('Private review','Access is restricted to the authorized owner.',403);
   try{return await handlePublic(req,env,slot);}
   catch(e){const status=e instanceof ReviewError?e.status:503;console.warn('Public review operation',status,e instanceof ReviewError?e.message:'Unexpected internal failure');return page('Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed.',status);}
  },
