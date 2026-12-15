@@ -91,13 +91,14 @@ async function gh(env,path,method='GET',body){
 // API path. Never returns a token, response body, user data or raw exception.
 async function githubConnectivity(env){
  const checks=[['public','https://api.github.com/repos/codewptech/skillor',false],['authorized','https://api.github.com/repos/codewptech/skillor/git/ref/heads/development',true]];
- for(const [label,url,auth] of checks){
+ return Promise.all(checks.map(async([label,url,auth])=>{
   try{
    const r=await fetch(url,{headers:{'user-agent':'Skillor-Review-v2',accept:'application/vnd.github+json',...(auth?{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN}:{})},redirect:'manual',signal:AbortSignal.timeout(8000)});
    console.info('Review connectivity',label,'HTTP',r.status);
    await r.body?.cancel();
-  }catch(e){console.warn('Review connectivity',label,networkKind(e));}
- }
+   return {label,status:r.status};
+  }catch(e){const failure=networkKind(e);console.warn('Review connectivity',label,failure);return {label,failure};}
+ }));
 }
 async function revision(env,slot){
  const base=(await gh(env,ROOT+'/git/ref/heads/development'))?.object?.sha;
@@ -371,6 +372,14 @@ async function handlePublic(req,env,slot){
  const fresh=document||!!callback;
  const resolution=await coordinator(env).fetch('https://review.internal/open/'+slot+'?fresh='+(fresh?'1':'0'));
  if(!resolution.ok||resolution.status!==200){
+  if(document&&resolution.status===503){
+   const body=await resolution.clone().text();
+   if(body.includes('GitHub API ')&&body.includes('gateway did not receive a response')){
+    const report=await githubConnectivity(env);
+    const description=report.map(x=>x.label+': '+(x.status?'HTTP '+x.status:x.failure)).join('; ');
+    return page('Review unavailable','The GitHub lifecycle request failed. Direct gateway connectivity check: '+description+'.',503);
+   }
+  }
   if(document)return resolution;
   return json({error:'Review is not ready. Reopen the permanent review URL.'},503);
  }
@@ -389,5 +398,5 @@ export default {
   try{return await handlePublic(req,env,slot);}
   catch(e){const status=e instanceof ReviewError?e.status:503;console.warn('Public review operation',status,e instanceof ReviewError?e.message:'Unexpected internal failure');return page('Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed.',status);}
  },
- async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN){await githubConnectivity(env);await coordinator(env).fetch('https://review.internal/cleanup');}}
+ async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN)await coordinator(env).fetch('https://review.internal/cleanup');}
 };
