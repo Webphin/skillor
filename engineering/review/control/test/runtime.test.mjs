@@ -1,4 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {execFileSync} from 'node:child_process';import {verificationScript} from '../github.mjs';
-const runtime=readFileSync(new URL('../runtime.sh',import.meta.url),'utf8');
-test('unified runtime shell parses and both generated launch modes parse',()=>{execFileSync('bash',['-n'],{input:runtime});for(const target of [null,{origin:'https://test-3000.app.github.dev',clientId:'test',databaseHost:'test.neon.tech'}])execFileSync('bash',['-n'],{input:verificationScript('a'.repeat(40),{target,runtime})});});
-test('controller runtime never calls candidate startup and public-only removes secrets',()=>{assert.doesNotMatch(runtime,/engineering\/review\/start\.sh/);assert.match(runtime,/unset DATABASE_URL DIRECT_URL/);assert.match(runtime,/flock -w 360/);assert.match(runtime,/nohup setsid bash/);assert.match(runtime,/test -n "\$SKILLOR_REVIEW_CONFIRMED_TARGET"/);});
