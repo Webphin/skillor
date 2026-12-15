@@ -172,6 +172,7 @@ export class ReviewCoordinator{
   try{
    const u=new URL(req.url),path=u.pathname;
    if(path==='/cleanup'){await this.cleanup();return new Response('ok');}
+   if(path==='/smoke'&&req.method==='POST')return this.smoke();
    if(path.startsWith('/oauth/')&&req.method==='POST'){
     const op=path.slice(7);
     if(!['register','lookup','consume'].includes(op))return json({error:'not found'},404);
@@ -194,8 +195,35 @@ export class ReviewCoordinator{
   const key='activity:'+slot,old=await this.state.storage.get(key),now=Date.now();
   if(!old||old.name!==name||now-old.at>=15000)await this.state.storage.put(key,{name,at:now});
  }
- async open(slot){
+ async smoke(){
+  // Deployment smoke testing is opt-in, internal-only, exact-revision-bound
+  // and bounded. It never authenticates as a user or exposes response content.
+  const expected=this.env.REVIEW_SMOKE_REVISION,until=Number(this.env.REVIEW_SMOKE_EXPIRES);
+  const now=Date.now();
+  if(!SHA.test(expected||'')||!Number.isFinite(until)||until<=now||until-now>20*60000)return json({enabled:false});
+  const key='smoke:'+expected,previous=await this.state.storage.get(key);
+  if(previous?.done||(previous?.attempts||0)>=10)return json({done:true});
+  const attempts=(previous?.attempts||0)+1;
+  await this.state.storage.put(key,{attempts,done:false});
+  let status=503,detail='unexpected failure';
+  try{
+   const result=await this.open('combined',expected);
+   status=result.status;
+   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);detail='exact revision and private application health verified';}
+   else if(status===202){
+    const body=await result.text();
+    const match=body.match(/Current startup phase: ([A-Za-z0-9 :()_-]{1,120})\./);
+    detail=match?match[1]:'creation or restart in progress';
+   }
+  }catch(e){status=e instanceof ReviewError?e.status:503;detail=e instanceof ReviewError?e.message:'unexpected failure';}
+  const done=status===200||status===409||status===403||status===410||attempts>=10;
+  await this.state.storage.put(key,{attempts,done,status,at:Date.now()});
+  console.info('Review deployment smoke',expected.slice(0,12),attempts,status,detail);
+  return json({done,status,attempts});
+ }
+ async open(slot,expected){
   const env=this.env,r=await revision(env,slot),tag=slotTag(slot,r.sha);
+  if(expected&&r.sha!==expected)throw new ReviewError('Smoke target changed; no environment was created.',409);
   await this.state.storage.delete('route:'+slot);
   await checkBootstrap(env,r);
   const all=await inventory(env),owned=all.filter(c=>TAG.exec(c.display_name)[1]===slot);
@@ -426,5 +454,5 @@ export default {
   try{return await handlePublic(req,env,slot);}
   catch(e){const status=e instanceof ReviewError?e.status:503;console.warn('Public review operation',status,e instanceof ReviewError?e.message:'Unexpected internal failure');return page('Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed.',status);}
  },
- async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN)await coordinator(env).fetch('https://review.internal/cleanup');}
+ async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN){const d=coordinator(env);await d.fetch('https://review.internal/cleanup');if(env.REVIEW_SMOKE_REVISION)await d.fetch('https://review.internal/smoke',{method:'POST'});}}
 };
