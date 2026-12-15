@@ -40,3 +40,26 @@ test('real creation hook exposes an exact-revision health response even if crede
   await sleep(1800);rmSync(home,{recursive:true,force:true});
  }
 });
+
+test('database dependency can recover without changing application readiness',()=>{
+ const source=readFileSync('engineering/review-v2/launch.sh','utf8');
+ const block=source.match(/# BEGIN DATABASE MONITOR\n([\s\S]*?)\n# END DATABASE MONITOR/)?.[1];
+ assert.ok(block);
+ const home=mkdtempSync(join(tmpdir(),'skillor-db-probe-'));
+ try{
+  const program=block+'\n'+[
+   'curl() { return 22; }',
+   'probe_database',
+   'test "$(cat "$state/database")" = unavailable',
+   'curl() { printf \'%s\' \'{"status":"unavailable"}\'; }',
+   'probe_database',
+   'test "$(cat "$state/database")" = unavailable',
+   'curl() { printf \'%s\' \'{"status":"ready","items":[]}\'; }',
+   'probe_database',
+   'test "$(cat "$state/database")" = ok'
+  ].join('\n');
+  execFileSync('bash',['-e','-c',program],{env:{PATH:process.env.PATH,state:home}});
+  assert.ok(source.indexOf('    report ready')<source.indexOf('    monitor_database &'));
+  assert.ok(!source.includes('Development database/application health check failed"; exit 1'));
+ }finally{rmSync(home,{recursive:true,force:true});}
+});

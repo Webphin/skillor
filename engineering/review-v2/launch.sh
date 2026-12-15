@@ -57,8 +57,10 @@ report() {
   printf 'Review phase: %s\n' "$phase"
 }
 child=""
+monitor=""
 cleanup() {
   local rc=$?
+  [[ -z "$monitor" ]] || kill "$monitor" 2>/dev/null || true
   [[ -z "$child" ]] || kill "$child" 2>/dev/null || true
   printf 'error:%s\n' "$phase" >"$state/stage.tmp"
   mv -f "$state/stage.tmp" "$state/stage"
@@ -133,16 +135,42 @@ if [[ ! -f .output/server/index.mjs || ! -f "$state/built-sha" || "$(cat "$state
   "${build_env[@]}" npm run build
   printf '%s\n' "$build_key" >"$state/built-sha"
 fi
+# Dependency readiness is independent of serving the verified application.
+# Never substitute fixtures or relax the development target guard.
+# BEGIN DATABASE MONITOR
+database_status() {
+  printf '%s\n' "$1" >"$state/database.tmp"
+  mv -f "$state/database.tmp" "$state/database"
+}
+probe_database() {
+  local response
+  if response="$(curl --silent --fail --max-time 12 'http://127.0.0.1:3100/api/v1/discovery?q=&type=&scope=&page=1')" &&
+     grep -Eq '"status"[[:space:]]*:[[:space:]]*"ready"' <<<"$response"; then
+    database_status ok
+  else
+    database_status unavailable
+  fi
+}
+# END DATABASE MONITOR
+monitor_database() {
+  local previous="" current
+  while kill -0 "$child" 2>/dev/null; do
+    probe_database
+    current="$(cat "$state/database")"
+    if [[ "$current" != "$previous" ]]; then
+      printf 'Review database dependency: %s\n' "$current"
+      previous="$current"
+    fi
+    sleep 15
+  done
+}
+database_status checking
 report application
 "${clean[@]}" HOST=127.0.0.1 PORT=3100 NITRO_HOST=127.0.0.1 NITRO_PORT=3100 node .output/server/index.mjs &
 child=$!
 for ((i=0;i<90;i++)); do
   kill -0 "$child" 2>/dev/null || exit 1
   if curl --silent --fail --max-time 3 http://127.0.0.1:3100/api/v1/health | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; then
-    report database
-    if ! curl --silent --fail --max-time 15 'http://127.0.0.1:3100/api/v1/discovery?q=&type=&scope=&page=1' >/dev/null; then
-      echo "Development database/application health check failed"; exit 1
-    fi
     report authentication
     # Exercise the real SDK login route without submitting credentials.
     "${clean[@]}" node --input-type=module <<'NODE'
@@ -157,6 +185,10 @@ if(u.origin!=='https://skillor-us-prod.us.auth0.com'||u.pathname!=='/authorize'|
   throw Error('Auth0 login target did not match development configuration');
 NODE
     report ready
+    # The verified website is available now; database-backed requests retain
+    # their normal real errors and recover on subsequent requests.
+    monitor_database &
+    monitor=$!
     wait "$child"
     exit $?
   fi

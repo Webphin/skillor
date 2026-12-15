@@ -9,6 +9,11 @@ const client=createHash('sha256').update((process.env.NUXT_AUTH0_CLIENT_ID||'').
 const stageFile=join(state,'stage');
 const pidFile=join(state,'supervisor.pid');
 writeFileSync(stageFile,'configuration\n',{mode:0o600});
+const databaseFile=join(state,'database');
+writeFileSync(databaseFile,'checking\n',{mode:0o600});
+function databaseStatus(){
+ try{const value=readFileSync(databaseFile,'utf8').trim();return ['checking','ok','unavailable'].includes(value)?value:'checking';}catch{return 'checking';}
+}
 let child,ended=false,stopping=false;
 const stages=/^(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready|error:(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready))$/;
 function phase(){
@@ -22,7 +27,7 @@ const server=createServer(async(req,res)=>{
    try{const r=await fetch('http://127.0.0.1:3100/api/v1/health',{signal:AbortSignal.timeout(2500)});if(!r.ok||(await r.json()).status!=='ok')stage='error:application';}catch{stage='error:application';}
   }
   res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});
-  return res.end(JSON.stringify({status:stage==='ready'?'ok':stage.startsWith('error:')?'error':'starting',stage,revision,client}));
+  return res.end(JSON.stringify({status:stage==='ready'?'ok':stage.startsWith('error:')?'error':'starting',stage,revision,client,database:databaseStatus()}));
  }
  if(phase()!=='ready'){res.writeHead(503,{'cache-control':'no-store'});return res.end('Review application is not ready');}
  const headers={...req.headers};
