@@ -1,0 +1,23 @@
+{
+  "name": "Skillor private review",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:4.0.3-24-bookworm",
+  "forwardPorts": [
+    3000
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "Skillor review",
+      "onAutoForward": "silent",
+      "protocol": "http"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  "postStartCommand": "bash engineering/review-v2/launch.sh",
+  "customizations": {
+    "codespaces": {
+      "openFiles": []
+    }
+  }
+}
