@@ -25,21 +25,53 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 143' TERM INT
 status pending "Starting isolated review runtime"
-# Deliberately exclude all Codespaces and repository secrets from build/application subprocesses.
-clean=(env -i "PATH=$PATH" "HOME=$HOME" "USER=${USER:-node}" "CI=1" "SKILLOR_REVIEW_PUBLIC_ONLY=1")
-if [[ ! -f .output/server/index.mjs || ! -f "$state/built-sha" || "$(cat "$state/built-sha")" != "$sha" ]]; then
+# Real development authentication; never silently fall back to fixture mode.
+# Only the six existing development credentials are passed to the application.
+# Never pass a GitHub PAT, Auth0 Management API credential, or other repo secrets.
+for key in DATABASE_URL DIRECT_URL NUXT_AUTH0_DOMAIN NUXT_AUTH0_CLIENT_ID NUXT_AUTH0_CLIENT_SECRET NUXT_AUTH0_SESSION_SECRET; do
+  [[ -n "${!key:-}" ]] || { echo "Missing development credential: $key"; exit 1; }
+done
+# Verify the actual Neon development endpoint, not merely matching URLs.
+receipt="$(node --input-type=module <<'NODE'
+const e=process.env;
+const direct=new URL(e.DIRECT_URL),pooled=new URL(e.DATABASE_URL);
+const host='ep-weathered-night-bifo1gns.c-5.ap-southeast-1.aws.neon.tech';
+if(direct.hostname!==host||pooled.hostname.replace(/-pooler\\./,'.')!==host||
+   direct.pathname!=='/neondb'||pooled.pathname!==direct.pathname||
+   direct.username!==pooled.username||!direct.username||!direct.password||!pooled.password||
+   ![direct,pooled].every(u=>['postgres:','postgresql:'].includes(u.protocol)&&
+     (!u.port||u.port==='5432')&&['require','verify-ca','verify-full'].includes(u.searchParams.get('sslmode'))))
+  throw Error('Development database identity mismatch');
+if(e.NUXT_AUTH0_DOMAIN!=='skillor-us-prod.us.auth0.com'||!(/^[a-zA-Z0-9_-]+$/).test(e.NUXT_AUTH0_CLIENT_ID)||
+   !(/^[a-f0-9]{64,}$/i).test(e.NUXT_AUTH0_SESSION_SECRET))throw Error('Development Auth0 configuration mismatch');
+process.stdout.write(JSON.stringify({origin:'https://'+e.CODESPACE_NAME+'-3000.app.github.dev',domain:e.NUXT_AUTH0_DOMAIN,clientId:e.NUXT_AUTH0_CLIENT_ID,databaseHost:host,database:'neondb',role:direct.username}));
+NODE
+)"
+client_hash="$(printf '%s' "$NUXT_AUTH0_CLIENT_ID" | sha256sum | cut -c1-16)"
+# Build/runtime input values are inherited only through this explicit allowlist.
+clean=(env -i "PATH=$PATH" "HOME=$HOME" "USER=${USER:-node}" "CI=1" "SKILLOR_REVIEW_AUTH=1"
+  "CODESPACE_NAME=$CODESPACE_NAME" "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"
+  "DATABASE_URL=$DATABASE_URL" "DIRECT_URL=$DIRECT_URL" "NUXT_AUTH0_DOMAIN=$NUXT_AUTH0_DOMAIN"
+  "NUXT_AUTH0_CLIENT_ID=$NUXT_AUTH0_CLIENT_ID" "NUXT_AUTH0_CLIENT_SECRET=$NUXT_AUTH0_CLIENT_SECRET"
+  "NUXT_AUTH0_SESSION_SECRET=$NUXT_AUTH0_SESSION_SECRET" "NUXT_AUTH0_APP_BASE_URL=$target"
+  "SKILLOR_REVIEW_CONFIRMED_TARGET=$receipt")
+build_key="$sha-auth-$client_hash"
+if [[ ! -f .output/server/index.mjs || ! -f "$state/built-sha" || "$(cat "$state/built-sha")" != "$build_key" ]]; then
   rm -f "$state/built-sha"
   "${clean[@]}" npm ci
   "${clean[@]}" npx --no-install prisma generate
   "${clean[@]}" npm run build
-  printf '%s\n' "$sha" >"$state/built-sha"
+  printf '%s\n' "$build_key" >"$state/built-sha"
 fi
 "${clean[@]}" node engineering/review-v2/serve.mjs "$sha" &
 child=$!
 for ((i=0;i<90;i++)); do
   kill -0 "$child" 2>/dev/null || exit 1
   if curl --silent --fail http://127.0.0.1:3000/__skillor_review_ready | grep -Fq "\"revision\":\"$sha\""; then
-    status success "Health checked; exact revision serving"
+    if ! curl --silent --fail --max-time 15 'http://127.0.0.1:3000/api/v1/discovery?q=&type=&scope=&page=1' >/dev/null; then
+      echo "Development database/application health check failed"; exit 1
+    fi
+    status success "Auth ready; client=$client_hash"
     wait "$child"
     exit $?
   fi
