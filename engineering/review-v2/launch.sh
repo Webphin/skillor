@@ -58,8 +58,10 @@ report() {
 }
 child=""
 monitor=""
+auth_monitor=""
 cleanup() {
   local rc=$?
+  [[ -z "$auth_monitor" ]] || kill "$auth_monitor" 2>/dev/null || true
   [[ -z "$monitor" ]] || kill "$monitor" 2>/dev/null || true
   [[ -z "$child" ]] || kill "$child" 2>/dev/null || true
   printf 'error:%s\n' "$phase" >"$state/stage.tmp"
@@ -164,17 +166,14 @@ monitor_database() {
     sleep 15
   done
 }
-database_status checking
-report application
-"${clean[@]}" HOST=127.0.0.1 PORT=3100 NITRO_HOST=127.0.0.1 NITRO_PORT=3100 node .output/server/index.mjs &
-child=$!
-for ((i=0;i<90;i++)); do
-  kill -0 "$child" 2>/dev/null || exit 1
-  if curl --silent --fail --max-time 3 http://127.0.0.1:3100/api/v1/health | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; then
-    report authentication
-    # Exercise the real SDK login route without submitting credentials.
-    "${clean[@]}" node --input-type=module <<'NODE'
-const response=await fetch('http://127.0.0.1:3100/auth/login?returnTo=%2F',{redirect:'manual',signal:AbortSignal.timeout(10000)});
+# BEGIN AUTHENTICATION MONITOR
+authentication_status() {
+  printf '%s\n' "$1" >"$state/authentication.tmp"
+  mv -f "$state/authentication.tmp" "$state/authentication"
+}
+probe_authentication() {
+  if "${clean[@]}" node --input-type=module >/dev/null 2>&1 <<'NODE'
+const response=await fetch('http://127.0.0.1:3100/auth/login?returnTo=%2F',{headers:{host:'review.skillor.in','x-forwarded-host':'review.skillor.in','x-forwarded-proto':'https'},redirect:'manual',signal:AbortSignal.timeout(10000)});
 const location=response.headers.get('location');
 if(![302,303,307].includes(response.status)||!location)throw Error('Auth0 login redirect unavailable');
 const u=new URL(location),q=u.searchParams;
@@ -184,11 +183,39 @@ if(u.origin!=='https://skillor-us-prod.us.auth0.com'||u.pathname!=='/authorize'|
    q.get('connection')!=='Skillor-Development-Users'||!q.get('state'))
   throw Error('Auth0 login target did not match development configuration');
 NODE
+  then authentication_status ok
+  else authentication_status unavailable
+  fi
+}
+# END AUTHENTICATION MONITOR
+monitor_authentication() {
+  local previous="" current
+  while kill -0 "$child" 2>/dev/null; do
+    probe_authentication
+    current="$(cat "$state/authentication")"
+    if [[ "$current" != "$previous" ]]; then
+      printf 'Review authentication dependency: %s\n' "$current"
+      previous="$current"
+    fi
+    sleep 30
+  done
+}
+authentication_status checking
+database_status checking
+report application
+"${clean[@]}" HOST=127.0.0.1 PORT=3100 NITRO_HOST=127.0.0.1 NITRO_PORT=3100 node .output/server/index.mjs &
+child=$!
+for ((i=0;i<90;i++)); do
+  kill -0 "$child" 2>/dev/null || exit 1
+  if curl --silent --fail --max-time 3 http://127.0.0.1:3100/api/v1/health | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; then
+
     report ready
     # The verified website is available now; database-backed requests retain
     # their normal real errors and recover on subsequent requests.
     monitor_database &
     monitor=$!
+    monitor_authentication &
+    auth_monitor=$!
     wait "$child"
     exit $?
   fi

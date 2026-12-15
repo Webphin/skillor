@@ -14,6 +14,11 @@ writeFileSync(databaseFile,'checking\n',{mode:0o600});
 function databaseStatus(){
  try{const value=readFileSync(databaseFile,'utf8').trim();return ['checking','ok','unavailable'].includes(value)?value:'checking';}catch{return 'checking';}
 }
+const authenticationFile=join(state,'authentication');
+writeFileSync(authenticationFile,'checking\n',{mode:0o600});
+function authenticationStatus(){
+ try{const value=readFileSync(authenticationFile,'utf8').trim();return ['checking','ok','unavailable'].includes(value)?value:'checking';}catch{return 'checking';}
+}
 let child,ended=false,stopping=false;
 const stages=/^(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready|error:(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready))$/;
 function phase(){
@@ -27,9 +32,15 @@ const server=createServer(async(req,res)=>{
    try{const r=await fetch('http://127.0.0.1:3100/api/v1/health',{signal:AbortSignal.timeout(2500)});if(!r.ok||(await r.json()).status!=='ok')stage='error:application';}catch{stage='error:application';}
   }
   res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});
-  return res.end(JSON.stringify({status:stage==='ready'?'ok':stage.startsWith('error:')?'error':'starting',stage,revision,client,database:databaseStatus()}));
+  return res.end(JSON.stringify({status:stage==='ready'?'ok':stage.startsWith('error:')?'error':'starting',stage,revision,client,database:databaseStatus(),authentication:authenticationStatus()}));
  }
  if(phase()!=='ready'){res.writeHead(503,{'cache-control':'no-store'});return res.end('Review application is not ready');}
+ // Never forward a login or callback while its dependency is unavailable.
+ // No alternative session, public port or identity is introduced.
+ if(/^\/auth\/(?:login|callback)$/.test((req.url||'').split('?')[0]) && authenticationStatus()!=='ok'){
+  res.writeHead(503,{'cache-control':'no-store','retry-after':'30','content-type':'text/plain; charset=utf-8'});
+  return res.end('Sign-in is temporarily unavailable. Please try again.');
+ }
  const headers={...req.headers};
  for(const key of Object.keys(headers))if(key==='x-github-token'||key.startsWith('cf-access-')||key==='cf-authorization')delete headers[key];
  const upstream=request({hostname:'127.0.0.1',port:3100,path:req.url,method:req.method,headers},r=>{res.writeHead(r.statusCode||502,r.headers);r.pipe(res);});

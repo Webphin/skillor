@@ -63,3 +63,27 @@ test('database dependency can recover without changing application readiness',()
   assert.ok(!source.includes('Development database/application health check failed"; exit 1'));
  }finally{rmSync(home,{recursive:true,force:true});}
 });
+
+test('authentication probe failure is nonfatal and auth routes fail closed',()=>{
+ const launch=readFileSync('engineering/review-v2/launch.sh','utf8');
+ const supervisor=readFileSync('engineering/review-v2/serve.mjs','utf8');
+ assert.ok(launch.indexOf('    report ready')<launch.indexOf('    monitor_authentication &'));
+ assert.match(launch,/authentication_status unavailable/);
+ assert.match(launch,/x-forwarded-proto':'https'/);
+ assert.match(supervisor,/authenticationStatus\(\)!=='ok'/);
+ assert.match(supervisor,/Sign-in is temporarily unavailable/);
+ const source=launch.match(/# BEGIN AUTHENTICATION MONITOR\n([\s\S]*?)\n# END AUTHENTICATION MONITOR/)?.[1];
+ assert.ok(source);
+ const home=mkdtempSync(join(tmpdir(),'skillor-auth-probe-'));
+ try{
+  const program=source+'\n'+[
+   'clean=(false)',
+   'probe_authentication',
+   'test "$(cat "$state/authentication")" = unavailable',
+   'clean=(true)',
+   'probe_authentication',
+   'test "$(cat "$state/authentication")" = ok'
+  ].join('\n');
+  execFileSync('bash',['-e','-c',program],{env:{PATH:process.env.PATH,state:home}});
+ }finally{rmSync(home,{recursive:true,force:true});}
+});
