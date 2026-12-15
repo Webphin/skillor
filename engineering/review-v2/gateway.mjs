@@ -37,7 +37,7 @@ export async function authClientFingerprint(id){
  return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16);
 }
 async function oauthKey(kind,state){
- if(!['login','logout'].includes(kind)||typeof state!=='string'||state.length<16||state.length>2048||!/^[-A-Za-z0-9_.~+/=]+$/.test(state))throw new ReviewError('Invalid or missing authentication state.',400);
+ if(kind!=='login'||typeof state!=='string'||state.length<16||state.length>2048||!/^[-A-Za-z0-9_.~+/=]+$/.test(state))throw new ReviewError('Invalid or missing authentication state.',400);
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(state));
  return 'oauth:'+kind+':'+Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('');
 }
@@ -298,13 +298,11 @@ async function proxy(req,env,route,slot){
     if(q.get('client_id')!==DEVELOPMENT_CLIENT||q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'||q.get('connection')!=='Skillor-Development-Users'||!state||!responseCookies(upstream.headers).length)throw new ReviewError('The application returned an invalid development authorization redirect.');
     await transaction(env,'register',{kind:'login',state,slot,sha:route.sha});
    }else if(u.pathname==='/auth/logout'&&['/oidc/logout','/v2/logout'].includes(dest.pathname)){
-    const state=crypto.randomUUID()+crypto.randomUUID();
-    await transaction(env,'register',{kind:'logout',state,slot,sha:route.sha});
-    const done=FIXED_ORIGIN+'/auth/logout-complete';
-    if(dest.pathname==='/oidc/logout'){dest.searchParams.set('post_logout_redirect_uri',done);dest.searchParams.set('state',state);}
-    else dest.searchParams.set('returnTo',done+'?state='+encodeURIComponent(state));
+    // Preserve the Auth0 SDK's original logout URL, including its return destination.
+    const returned=dest.searchParams.get(dest.pathname==='/oidc/logout'?'post_logout_redirect_uri':'returnTo');
+    if(returned!==FIXED_ORIGIN&&returned!==FIXED_ORIGIN+'/')throw new ReviewError('Unexpected SDK logout destination.');
    }else throw new ReviewError('Unexpected identity-provider redirect.',502);
-   h.set('location',dest.href);
+   h.set('location',location);
   }else if(dest.origin===FIXED_ORIGIN||dest.origin===origin.origin||dest.origin===publicOrigin){
    h.set('location',publicOrigin+dest.pathname+dest.search+dest.hash);
   }else throw new ReviewError('Unexpected upstream redirect. The private origin is not exposed.',502);
@@ -315,13 +313,7 @@ async function handlePublic(req,env,slot){
  const u=new URL(req.url),path=u.pathname;
  // A legacy link is an entry point, not a mutable browser-wide selection.
  if(slot==='combined'&&req.method==='GET'&&/^\/pr\/[1-9][0-9]{0,8}\/?$/.test(path))return redirectTo(originForSlot(slotFromPath(path))+'/');
- if(path==='/auth/logout-complete'){
-  if(slot!=='combined'||req.method!=='GET')throw new ReviewError('Invalid logout callback.',400);
-  const state=u.searchParams.get('state');
-  const r=await transaction(env,'lookup',{kind:'logout',state});
-  await transaction(env,'consume',{kind:'logout',state,slot:r.slot,sha:r.sha});
-  return redirectTo(originForSlot(r.slot)+'/');
- }
+
  let callback=null;
  if(path==='/auth/callback'){
   if(req.method!=='GET')throw new ReviewError('Invalid authentication callback.',400);
