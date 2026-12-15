@@ -60,17 +60,18 @@ async function probePrivatePort(env,name,sha){
  let r;
  try{
   r=await fetch(url,{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(8000),cache:'no-store'});
- }catch{return {status:'unreachable'};}
- if([401,403].includes(r.status)||r.status>=300&&r.status<400)return {status:'denied'};
- if(!r.ok)return {status:'unreachable'};
+ }catch(e){const kind=networkKind(e);console.warn('Review port probe',name,'network',kind);return {status:'unreachable',detail:kind};}
+ console.info('Review port probe',name,'HTTP',r.status);
+ if([401,403].includes(r.status)||r.status>=300&&r.status<400)return {status:'denied',detail:'HTTP '+r.status};
+ if(!r.ok)return {status:'unreachable',detail:'HTTP '+r.status};
  try{
   const v=await r.json();
-  if(v.revision!==sha||!BUILD_STAGES.test(v.stage||''))return {status:'invalid'};
+  if(v.revision!==sha||!BUILD_STAGES.test(v.stage||'')){console.warn('Review port probe',name,'invalid readiness contract');return {status:'invalid',detail:'readiness contract mismatch'};}
   if(v.status==='error'&&v.stage.startsWith('error:'))return {status:'error',stage:v.stage.slice(6)};
   if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(DEVELOPMENT_CLIENT))return {status:'ok'};
   if(v.status==='starting'&&!v.stage.startsWith('error:')&&v.stage!=='ready')return {status:'starting',stage:v.stage};
   return {status:'invalid'};
- }catch{return {status:'unreachable'};}
+ }catch{console.warn('Review port probe',name,'invalid JSON');return {status:'unreachable',detail:'invalid JSON'};}
 }
 function networkKind(e){
  const m=String(e?.message||'');
@@ -241,7 +242,7 @@ export class ReviewCoordinator{
     if(probe.status==='denied')throw new ReviewError('GitHub did not authorize private port access. The application has not been exposed.');
     throw new ReviewError('The Codespace did not pass startup health verification.');
    }
-   const phase=probe.status==='starting'?probe.stage:'private port initialization';
+   const phase=probe.status==='starting'?probe.stage:'private port initialization ('+(probe.detail||probe.status)+')';
    return page('Preparing review','Current startup phase: '+phase+'.',202,true);
   }
   const latest=await revision(env,slot);
