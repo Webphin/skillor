@@ -21,10 +21,10 @@ The origin port must remain private. The gateway attempts the documented X-Githu
 Retain the existing Regular Web Application in tenant skillor-us-prod.us.auth0.com, public client ID 3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J, with only the dedicated Skillor-Development-Users database connection enabled and Disable Sign Ups active. Do not change Skillor - Production. Retain applicable localhost entries; configure the following exact permanent values:
 
 - Allowed Callback URLs: https://review.skillor.in/auth/callback
-- Allowed Logout URLs: https://review.skillor.in/auth/logout-complete
+- Allowed Logout URLs: https://review.skillor.in
 - Allowed Web Origins: https://review.skillor.in
 
-No wildcard callback entries or dynamic Auth0 client updates. The SDK uses the fixed origin for its actual authorize request and code exchange. The gateway records a hash of the SDK-generated OAuth state, bound to the originating review and exact commit, and relays the fixed callback to the appropriate host. Host-only transaction cookies remain with their originating host; the SDK still validates OAuth state/PKCE and exchanges the code. State is single-use and expires. Logout is returned to the originating host using a separate one-time state transaction. Code and state are not written to gateway logs; query-string redaction is required. No custom user authentication implementation is introduced.
+No wildcard callback entries or dynamic Auth0 client updates. The SDK uses the fixed origin for its actual authorize request and code exchange. The gateway records a hash of the SDK-generated OAuth state, bound to the originating review and exact commit, and relays the fixed callback to the appropriate host. Host-only transaction cookies remain with their originating host; the SDK still validates OAuth state/PKCE and exchanges the code. State is single-use and expires. Logout uses the SDK's default /auth/logout route and unchanged Auth0 logout URL, returning to the configured application base URL (Combined). No custom logout endpoint or logout transaction exists. Code and state are not written to gateway logs; query-string redaction is required. No custom user authentication implementation is introduced.
 
 ## Required credentials
 
