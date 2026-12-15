@@ -56,7 +56,7 @@ async function gh(env,path,method='GET',body){
  if(!env.GITHUB_REVIEW_TOKEN)throw new ReviewError('GitHub authorization has not been configured.');
  const r=await fetch('https://api.github.com'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});
  if(r.status===404)return null;
- if(!r.ok)throw new ReviewError('GitHub rejected the review operation (HTTP '+r.status+').',r.status===401||r.status===403?503:502);
+ if(!r.ok){console.warn('GitHub review API',method,path.split('?')[0],r.status);throw new ReviewError('GitHub rejected the review operation (HTTP '+r.status+').',r.status===401||r.status===403?503:502);}
  return r.status===204?{}:r.json();
 }
 async function revision(env,slot){
@@ -128,7 +128,7 @@ export class ReviewCoordinator{
    const slot=slotFromPath(path);
    if(!slot)return page('Not found','Use the Combined or a specific PR review URL.',404);
    return await this.open(slot);
-  }catch(e){const s=e instanceof ReviewError?e.status:503;return page(s===202?'Preparing review':'Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed. No stale site will be opened.',s,s===202);}
+  }catch(e){const s=e instanceof ReviewError?e.status:503;if(s!==202)console.warn('Review operation',s,e instanceof ReviewError?e.message:'Unexpected internal failure');return page(s===202?'Preparing review':'Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed. No stale site will be opened.',s,s===202);}
  }
  async open(slot){
   const env=this.env;authConfigured(env);const r=await revision(env,slot),tag=slotTag(slot,r.sha);
@@ -200,21 +200,26 @@ const decoder=new TextDecoder();
 function b64url(s){return Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),x=>x.charCodeAt(0));}
 let jwks=null,jwksUntil=0;
 async function authorized(req,env){
+ const deny=reason=>{console.warn('Access validation',reason);return false;};
  const token=req.headers.get('cf-access-jwt-assertion');
- if(!token||!env.ACCESS_AUD||!env.ACCESS_ISSUER||!env.OWNER_EMAIL)return false;
+ if(!token||!env.ACCESS_AUD||!env.ACCESS_ISSUER||!env.OWNER_EMAIL)return deny('missing assertion or configuration');
  try{
-  const parts=token.split('.');if(parts.length!==3)return false;
+  const parts=token.split('.');if(parts.length!==3)return deny('invalid JWT structure');
   const head=JSON.parse(decoder.decode(b64url(parts[0]))),claims=JSON.parse(decoder.decode(b64url(parts[1])));
   const now=Math.floor(Date.now()/1000);
-  if(head.alg!=='RS256'||claims.iss!==env.ACCESS_ISSUER||!Array.isArray(claims.aud)||!claims.aud.includes(env.ACCESS_AUD)||!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!=null&&(!Number.isFinite(claims.nbf)||claims.nbf>now))||String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return false;
+  if(head.alg!=='RS256')return deny('algorithm');
+  if(claims.iss!==env.ACCESS_ISSUER)return deny('issuer');
+  if(!Array.isArray(claims.aud)||!claims.aud.includes(env.ACCESS_AUD))return deny('audience');
+  if(!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!=null&&(!Number.isFinite(claims.nbf)||claims.nbf>now)))return deny('expired or not active');
+  if(String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return deny('owner identity');
   if(!jwks||Date.now()>jwksUntil||!jwks.some(k=>k.kid===head.kid)){
    const r=await fetch(env.ACCESS_ISSUER+'/cdn-cgi/access/certs',{redirect:'error',signal:AbortSignal.timeout(8000)});
-   if(!r.ok)return false;jwks=(await r.json()).keys;jwksUntil=Date.now()+300000;
+   if(!r.ok)return deny('issuer certificate fetch');jwks=(await r.json()).keys;jwksUntil=Date.now()+300000;
   }
-  const jwk=jwks.find(k=>k.kid===head.kid);if(!jwk)return false;
+  const jwk=jwks.find(k=>k.kid===head.kid);if(!jwk)return deny('unknown signing key');
   const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
-  return crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1]));
- }catch{return false;}
+  return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1]))||deny('signature');
+ }catch{return deny('verification exception');}
 }
 export default {
  async fetch(req,env){
