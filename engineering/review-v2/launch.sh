@@ -3,6 +3,10 @@ set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 state="$HOME/.skillor-review-v2"
 mkdir -p "$state"
+# This is a public identifier, not a credential. Use the existing trusted
+# development application pin rather than a stale or mis-scoped secret.
+# The real client secret is still mandatory; arbitrary client IDs never run.
+export NUXT_AUTH0_CLIENT_ID=3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J
 # Both creation and restart hooks call the same locked supervisor.
 case "${1:-}" in
   supervise)
