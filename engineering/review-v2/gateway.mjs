@@ -52,22 +52,63 @@ function privateUrl(name,path='/'){
  if(url.hostname!==host||url.protocol!=='https:'||url.port||url.username||url.password)throw new ReviewError('Invalid private origin URL.',400);
  return url;
 }
+const IDLE_MS=5*60*1000;
+const BOOT_LIMIT_MS=20*60*1000;
+const BUILD_STAGES=/^(?:configuration|dependencies|build|application|database|authentication|ready|error:(?:configuration|dependencies|build|application|database|authentication|ready))$/;
 async function probePrivatePort(env,name,sha){
  const url=privateUrl(name,'/__skillor_review_ready');
  let r;
  try{
-  r=await fetch(url,{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000),cache:'no-store'});
- }catch{return false;}
- if([401,403].includes(r.status)||r.status>=300&&r.status<400)throw new ReviewError('GitHub private-port authorization rejected the gateway credential. The application remains private.');
- if(!r.ok)return false;
- try{const v=await r.json();return v.status==='ok'&&v.revision===sha;}catch{return false;}
+  r=await fetch(url,{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(8000),cache:'no-store'});
+ }catch{return {status:'unreachable'};}
+ if([401,403].includes(r.status)||r.status>=300&&r.status<400)return {status:'denied'};
+ if(!r.ok)return {status:'unreachable'};
+ try{
+  const v=await r.json();
+  if(v.revision!==sha||!BUILD_STAGES.test(v.stage||''))return {status:'invalid'};
+  if(v.status==='error'&&v.stage.startsWith('error:'))return {status:'error',stage:v.stage.slice(6)};
+  if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(DEVELOPMENT_CLIENT))return {status:'ok'};
+  if(v.status==='starting'&&!v.stage.startsWith('error:')&&v.stage!=='ready')return {status:'starting',stage:v.stage};
+  return {status:'invalid'};
+ }catch{return {status:'unreachable'};}
+}
+function networkKind(e){
+ const m=String(e?.message||'');
+ if(e?.name==='TimeoutError'||e?.name==='AbortError'||/timed? ?out|timeout/i.test(m))return 'timeout';
+ if(/different request|different I\/O context|I\/O on behalf/i.test(m))return 'request context mismatch';
+ if(/DNS|resolve host|ENOTFOUND/i.test(m))return 'DNS failure';
+ if(/TLS|SSL|certificate/i.test(m))return 'TLS failure';
+ if(/redirect/i.test(m))return 'unexpected redirect';
+ if(/not allowed|blocked|denied|prohibited/i.test(m))return 'network access rejected';
+ if(/connection lost|connection reset|ECONNRESET|ECONNREFUSED/i.test(m))return 'connection failure';
+ return 'network failure ('+(e?.name||'Error')+')';
 }
 async function gh(env,path,method='GET',body){
  if(!env.GITHUB_REVIEW_TOKEN)throw new ReviewError('GitHub authorization has not been configured.');
- const r=await fetch('https://api.github.com'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});
+ const url='https://api.github.com'+path;
+ const options={method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'manual'};
+ let r;
+ try{r=await fetch(url,{...options,signal:AbortSignal.timeout(12000)});}catch(e){
+  const kind=networkKind(e);
+  console.warn('GitHub review API',method,path.split('?')[0],kind);
+  throw new ReviewError('GitHub API '+kind+'. The gateway did not receive a response.',503);
+ }
  if(r.status===404)return null;
  if(!r.ok){console.warn('GitHub review API',method,path.split('?')[0],r.status);throw new ReviewError('GitHub rejected the review operation (HTTP '+r.status+').',r.status===401||r.status===403?503:502);}
  return r.status===204?{}:r.json();
+}
+// Read-only diagnostic compares the Worker entrypoint with the coordinator's
+// API path. Never returns a token, response body, user data or raw exception.
+async function githubConnectivity(env){
+ const checks=[['public','https://api.github.com/repos/codewptech/skillor',false],['authorized','https://api.github.com/repos/codewptech/skillor/git/ref/heads/development',true]];
+ return Promise.all(checks.map(async([label,url,auth])=>{
+  try{
+   const r=await fetch(url,{headers:{'user-agent':'Skillor-Review-v2',accept:'application/vnd.github+json',...(auth?{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN}:{})},redirect:'manual',signal:AbortSignal.timeout(8000)});
+   console.info('Review connectivity',label,'HTTP',r.status);
+   await r.body?.cancel();
+   return {label,status:r.status};
+  }catch(e){const failure=networkKind(e);console.warn('Review connectivity',label,failure);return {label,failure};}
+ }));
 }
 async function revision(env,slot){
  const base=(await gh(env,ROOT+'/git/ref/heads/development'))?.object?.sha;
@@ -102,17 +143,11 @@ async function inventory(env){
 const csPath=c=>'/user/codespaces/'+encodeURIComponent(c.name);
 const stopped=c=>['Shutdown','Archived'].includes(c.state);
 async function remove(env,c){await gh(env,csPath(c),'DELETE');}
-function readyReceipt(status,c,after){
- const url='https://'+c.name+'-3000.app.github.dev';
- const s=status?.statuses?.find(x=>x.context==='skillor-review-v2/'+c.name);
- if(!s||s.target_url!==url||Date.parse(s.updated_at)<after)return null;
- return s;
-}
 export class ReviewCoordinator{
  constructor(state,env){this.state=state;this.env=env;this.tail=Promise.resolve();}
  async removeOwned(c){
   const slot=TAG.exec(c.display_name)?.[1];
-  if(slot)await this.state.storage.delete('route:'+slot);
+  if(slot){await this.state.storage.delete('route:'+slot);await this.state.storage.delete('activity:'+slot);}
   await remove(this.env,c);
  }
  async oauth(req,op){
@@ -146,10 +181,17 @@ export class ReviewCoordinator{
    const slot=match[1];
    if(u.searchParams.get('fresh')!=='1'){
     const cached=await this.state.storage.get('route:'+slot);
-    if(cached&&Date.now()-cached.verifiedAt<ROUTE_TTL)return json(cached);
+    if(cached&&Date.now()-cached.verifiedAt<ROUTE_TTL){
+     await this.touch(slot,cached.name);
+     return json(cached);
+    }
    }
    return await this.open(slot);
   }catch(e){const s=e instanceof ReviewError?e.status:503;if(s!==202)console.warn('Review operation',s,e instanceof ReviewError?e.message:'Unexpected internal failure');return page(s===202?'Preparing review':'Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed. No stale site will be opened.',s,s===202);}
+ }
+ async touch(slot,name){
+  const key='activity:'+slot,old=await this.state.storage.get(key),now=Date.now();
+  if(!old||old.name!==name||now-old.at>=15000)await this.state.storage.put(key,{name,at:now});
  }
  async open(slot){
   const env=this.env,r=await revision(env,slot),tag=slotTag(slot,r.sha);
@@ -174,11 +216,13 @@ export class ReviewCoordinator{
    const machine=m?.machines?.find(x=>x.cpus===2);
    if(!machine)throw new ReviewError('No 2-core Codespaces machine is available.');
    const at=Date.now();
-   c=await gh(env,ROOT+'/codespaces','POST',{ref:r.sha,devcontainer_path:CONFIG,machine:machine.name,display_name:tag,idle_timeout_minutes:5,multi_repo_permissions_opt_out:true});
+   c=await gh(env,ROOT+'/codespaces','POST',{ref:r.sha,devcontainer_path:CONFIG,machine:machine.name,display_name:tag,idle_timeout_minutes:30,multi_repo_permissions_opt_out:true});
    if(!c?.name||!NAME.test(c.name))throw new ReviewError('Codespace creation returned no usable name.');
    await this.state.storage.put('wake:'+slot,{name:c.name,sha:r.sha,at});
+   await this.touch(slot,c.name);
    return page('Creating review','GitHub is preparing the exact requested revision.',202,true);
   }
+  await this.touch(slot,c.name);
   if(stopped(c)){
    if(wake?.name===c.name&&wake.sha===r.sha&&wake.startRequested&&Date.now()-wake.at<45000)return page('Starting review','GitHub is processing the restart.',202,true);
    const at=Date.now();
@@ -190,22 +234,21 @@ export class ReviewCoordinator{
   if(c.state!=='Available')return page('Preparing review','GitHub reports: '+c.state+'.',202,true);
   if(c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes)throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
   if(!wake||wake.name!==c.name||wake.sha!==r.sha){wake={name:c.name,sha:r.sha,at:Date.parse(c.created_at)};await this.state.storage.put('wake:'+slot,wake);}
-  const receipt=readyReceipt(await gh(env,ROOT+'/commits/'+r.sha+'/status'),c,wake.at-5000);
-  if(receipt?.state==='failure'||receipt?.state==='error')throw new ReviewError('The application failed its startup or health verification.');
-  if(receipt?.state!=='success'){
-   if(Date.now()-wake.at>12*60000)throw new ReviewError('The application did not provide a fresh readiness receipt. Inspect startup logs.');
-   return page('Building review','Waiting for the exact revision and successful local application health check.',202,true);
-  }
-  const fingerprint=await authClientFingerprint(DEVELOPMENT_CLIENT);
-  if(receipt.description!=='Auth ready; client='+fingerprint)throw new ReviewError('The Codespace authentication configuration does not match the isolated Auth0 application.');
-  if(!await probePrivatePort(env,c.name,r.sha)){
-   if(Date.now()-wake.at>12*60000)throw new ReviewError('The private forwarded port failed its live revision health check.');
-   return page('Preparing review','Waiting for the private forwarded port and exact application revision.',202,true);
+  const probe=await probePrivatePort(env,c.name,r.sha);
+  if(probe.status==='error')throw new ReviewError('Codespace startup failed at the '+probe.stage+' phase. See the private runtime log.');
+  if(probe.status!=='ok'){
+   if(Date.now()-wake.at>BOOT_LIMIT_MS){
+    if(probe.status==='denied')throw new ReviewError('GitHub did not authorize private port access. The application has not been exposed.');
+    throw new ReviewError('The Codespace did not pass startup health verification.');
+   }
+   const phase=probe.status==='starting'?probe.stage:'private port initialization';
+   return page('Preparing review','Current startup phase: '+phase+'.',202,true);
   }
   const latest=await revision(env,slot);
   if(latest.sha!==r.sha)return page('Updating review','Development or the PR changed during preparation.',202,true);
   const route={slot,name:c.name,sha:r.sha,verifiedAt:Date.now()};
   await this.state.storage.put('route:'+slot,route);
+  await this.touch(slot,c.name);
   return json(route);
  }
  async cleanup(){
@@ -220,17 +263,43 @@ export class ReviewCoordinator{
     if(e instanceof ReviewError&&e.status===410){for(const c of items)await this.removeOwned(c);await this.state.storage.delete('wake:'+slot);await this.state.storage.delete('route:'+slot);}
     continue;
    }
-   for(const c of items)if(stopped(c)&&c.display_name!==slotTag(slot,target.sha))await this.removeOwned(c);
+   for(const c of items){
+    if(stopped(c)&&c.display_name!==slotTag(slot,target.sha)){await this.removeOwned(c);continue;}
+    if(c.state!=='Available')continue;
+    const activity=await this.state.storage.get('activity:'+slot);
+    const wake=await this.state.storage.get('wake:'+slot);
+    const route=await this.state.storage.get('route:'+slot);
+    const now=Date.now();
+    // An active startup gets a bounded grace period; ready applications use
+    // the actual gateway request timestamp. Native GitHub idle is a fallback.
+    const preparing=wake?.name===c.name&&route?.name!==c.name&&now-wake.at<BOOT_LIMIT_MS;
+    const last=activity?.name===c.name?activity.at:Date.parse(c.last_used_at||c.created_at);
+    if(!preparing&&Number.isFinite(last)&&now-last>=IDLE_MS){
+     await gh(env,csPath(c)+'/stop','POST');
+     await this.state.storage.delete('route:'+slot);
+    }
+   }
   }
  }
 }
 const decoder=new TextDecoder();
 function b64url(s){return Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4)),x=>x.charCodeAt(0));}
 let jwks=null,jwksUntil=0;
-async function authorized(req,env){
+async function authorized(req,env,ctx){
  const deny=reason=>{console.warn('Access validation',reason);return false;};
+ // Cloudflare's runtime-verified Access context is not a caller-controlled header.
+ // Prefer its native verification on direct HTTP invocations. Retain the
+ // cryptographic JWT verifier for runtimes where this capability is absent.
+ if(ctx?.access&&typeof ctx.access.getIdentity==='function'){
+  try{
+   const identity=await ctx.access.getIdentity();
+   if(!identity||!env.OWNER_EMAIL||typeof identity.email!=='string'||identity.email.toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return deny('native owner identity');
+   return true;
+  }catch(e){return deny('native identity unavailable '+(e?.name||'Error'));}
+ }
  const token=req.headers.get('cf-access-jwt-assertion');
  if(!token||!env.ACCESS_AUD||!env.ACCESS_ISSUER||!env.OWNER_EMAIL)return deny('missing assertion or configuration');
+ let stage='JWT decoding';
  try{
   const parts=token.split('.');if(parts.length!==3)return deny('invalid JWT structure');
   const head=JSON.parse(decoder.decode(b64url(parts[0]))),claims=JSON.parse(decoder.decode(b64url(parts[1])));
@@ -242,13 +311,17 @@ async function authorized(req,env){
   if(!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!=null&&(!Number.isFinite(claims.nbf)||claims.nbf>now)))return deny('expired or not active');
   if(String(claims.email).toLowerCase()!==env.OWNER_EMAIL.toLowerCase())return deny('owner identity');
   if(!jwks||Date.now()>jwksUntil||!jwks.some(k=>k.kid===head.kid)){
-   const r=await fetch(env.ACCESS_ISSUER+'/cdn-cgi/access/certs',{redirect:'error',signal:AbortSignal.timeout(8000)});
-   if(!r.ok)return deny('issuer certificate fetch');jwks=(await r.json()).keys;jwksUntil=Date.now()+300000;
+   stage='signing key fetch';
+   const r=await fetch(env.ACCESS_ISSUER+'/cdn-cgi/access/certs',{redirect:'manual',signal:AbortSignal.timeout(8000)});
+   if(r.status>=300&&r.status<400)return deny('issuer certificate redirected');
+   if(!r.ok)return deny('issuer certificate HTTP '+r.status);stage='signing key response';const keys=(await r.json()).keys;if(!Array.isArray(keys))return deny('invalid issuer key set');jwks=keys;jwksUntil=Date.now()+300000;
   }
   const jwk=jwks.find(k=>k.kid===head.kid);if(!jwk)return deny('unknown signing key');
-  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  stage='RSA key import';
+  const key=await crypto.subtle.importKey('jwk',{kty:jwk.kty,n:jwk.n,e:jwk.e},{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+  stage='RSA signature verification';
   return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64url(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1]))||deny('signature');
- }catch{return deny('verification exception');}
+ }catch(e){return deny(stage+' '+(e?.name||'Error'));}
 }
 function coordinator(env){return env.COORDINATOR.get(env.COORDINATOR.idFromName('skillor'));}
 async function transaction(env,op,value){
@@ -326,6 +399,14 @@ async function handlePublic(req,env,slot){
  const fresh=document||!!callback;
  const resolution=await coordinator(env).fetch('https://review.internal/open/'+slot+'?fresh='+(fresh?'1':'0'));
  if(!resolution.ok||resolution.status!==200){
+  if(document&&resolution.status===503){
+   const body=await resolution.clone().text();
+   if(body.includes('GitHub API ')&&body.includes('gateway did not receive a response')){
+    const report=await githubConnectivity(env);
+    const description=report.map(x=>x.label+': '+(x.status?'HTTP '+x.status:x.failure)).join('; ');
+    return page('Review unavailable','The GitHub lifecycle request failed. Direct gateway connectivity check: '+description+'.',503);
+   }
+  }
   if(document)return resolution;
   return json({error:'Review is not ready. Reopen the permanent review URL.'},503);
  }
@@ -338,11 +419,11 @@ async function handlePublic(req,env,slot){
  return proxy(req,env,route,slot);
 }
 export default {
- async fetch(req,env){
+ async fetch(req,env,ctx){
   const u=new URL(req.url),slot=slotFromHost(u.hostname);
-  if(!slot||u.protocol!=='https:'||!['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'].includes(req.method)||!await authorized(req,env))return page('Private review','Access is restricted to the authorized owner.',403);
+  if(!slot||u.protocol!=='https:'||!['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'].includes(req.method)||!await authorized(req,env,ctx))return page('Private review','Access is restricted to the authorized owner.',403);
   try{return await handlePublic(req,env,slot);}
   catch(e){const status=e instanceof ReviewError?e.status:503;console.warn('Public review operation',status,e instanceof ReviewError?e.message:'Unexpected internal failure');return page('Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed.',status);}
  },
- async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN)ctx.waitUntil(coordinator(env).fetch('https://review.internal/cleanup'));}
+ async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN)await coordinator(env).fetch('https://review.internal/cleanup');}
 };
