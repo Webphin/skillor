@@ -54,7 +54,7 @@ function privateUrl(name,path='/'){
 }
 const IDLE_MS=5*60*1000;
 const BOOT_LIMIT_MS=20*60*1000;
-const BUILD_STAGES=/^(?:configuration|dependencies|build|application|database|authentication|ready|error:(?:configuration|dependencies|build|application|database|authentication|ready))$/;
+const BUILD_STAGES=/^(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready|error:(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready))$/;
 async function probePrivatePort(env,name,sha){
  const url=privateUrl(name,'/__skillor_review_ready');
  let r;
@@ -216,7 +216,7 @@ export class ReviewCoordinator{
     detail=match?match[1]:'creation or restart in progress';
    }
   }catch(e){status=e instanceof ReviewError?e.status:503;detail=e instanceof ReviewError?e.message:'unexpected failure';}
-  const done=status===200||status===409||status===403||status===410||attempts>=10;
+  const done=status===200||status===409||status===403||status===410||detail.startsWith('Codespace startup failed:')||attempts>=10;
   await this.state.storage.put(key,{attempts,done,status,at:Date.now()});
   console.info('Review deployment smoke',expected.slice(0,12),attempts,status,detail);
   return json({done,status,attempts});
@@ -264,7 +264,7 @@ export class ReviewCoordinator{
   if(c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes)throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
   if(!wake||wake.name!==c.name||wake.sha!==r.sha){wake={name:c.name,sha:r.sha,at:Date.parse(c.created_at)};await this.state.storage.put('wake:'+slot,wake);}
   const probe=await probePrivatePort(env,c.name,r.sha);
-  if(probe.status==='error')throw new ReviewError('Codespace startup failed at the '+probe.stage+' phase. See the private runtime log.');
+  if(probe.status==='error')throw new ReviewError('Codespace startup failed: '+probe.stage+'.');
   if(probe.status!=='ok'){
    if(Date.now()-wake.at>BOOT_LIMIT_MS){
     if(probe.status==='denied')throw new ReviewError('GitHub did not authorize private port access. The application has not been exposed.');
