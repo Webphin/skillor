@@ -127,9 +127,10 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   const complete=await browse(specific+'/auth/callback'+query,authSpecific);assert.equal(complete.status,302);assert.equal(complete.headers.get('location'),specific+'/learn');
   assert.equal((await browse(specific+'/auth/callback'+query,authSpecific)).status,400);
   const logout=await browse(specific+'/auth/logout',authSpecific);assert.equal(logout.status,302);
-  const end=new URL(logout.headers.get('location'));assert.equal(end.searchParams.get('post_logout_redirect_uri'),permanent+'/auth/logout-complete');
-  const done=await browse(permanent+'/auth/logout-complete?state='+end.searchParams.get('state'));
-  assert.equal(done.status,303);assert.equal(done.headers.get('location'),specific+'/');
+  assert.equal(logout.headers.get('location'),'https://skillor-us-prod.us.auth0.com/oidc/logout?client_id='+client+'&post_logout_redirect_uri='+encodeURIComponent(permanent));
+  assert.equal(new URL(logout.headers.get('location')).searchParams.get('post_logout_redirect_uri'),permanent);
+  assert.equal(new URL(logout.headers.get('location')).searchParams.has('state'),false);
+  assert.equal([...storage.keys()].some(k=>k.startsWith('oauth:logout:')),false);
   spaces[0].state='Shutdown';assert.equal((await open()).status,202);assert.equal(spaces[0].state,'Starting');
   prOpen=false;assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
   assert.equal(spaces.some(c=>c.name==='specific-space'),false);assert.equal(spaces.some(c=>c.name==='unrelated-space'),true);
