@@ -63,31 +63,43 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 143' TERM INT
 report configuration
-# Verify environment identity only after the health listener exists.
-[[ "${CODESPACES:-}" == true && "${GITHUB_REPOSITORY:-}" == codewptech/skillor ]] || { echo "Unexpected review environment"; exit 1; }
-[[ "${CODESPACE_NAME:-}" =~ ^[a-z0-9-]+$ && "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" == app.github.dev ]] || { echo "Unexpected Codespaces forwarding environment"; exit 1; }
-# Real development authentication; never silently fall back to fixture mode.
-# Only the six existing development credentials are passed to the application.
-# Never pass a GitHub PAT, Auth0 Management API credential, or other repo secrets.
+# Fail closed with a fixed, non-secret diagnostic code; never print values,
+# raw URL parsing exceptions, environment dumps or connection strings.
+fail_config() {
+  report "configuration-$1"
+  exit 1
+}
+[[ "${CODESPACES:-}" == true ]] || fail_config codespaces
+[[ "${GITHUB_REPOSITORY,,}" == codewptech/skillor ]] || fail_config repository
+[[ "${CODESPACE_NAME:-}" =~ ^[a-z0-9-]+$ && "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" == app.github.dev ]] || fail_config forwarding
 for key in DATABASE_URL DIRECT_URL NUXT_AUTH0_DOMAIN NUXT_AUTH0_CLIENT_ID NUXT_AUTH0_CLIENT_SECRET NUXT_AUTH0_SESSION_SECRET; do
-  [[ -n "${!key:-}" ]] || { echo "Missing development credential: $key"; exit 1; }
+  [[ -n "${!key:-}" ]] || fail_config "missing-$key"
 done
-# Verify the actual Neon development endpoint, not merely matching URLs.
+# Strip accidental outer whitespace from non-secret identifiers only.
+NUXT_AUTH0_DOMAIN="$(printf '%s' "$NUXT_AUTH0_DOMAIN" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+NUXT_AUTH0_DOMAIN="${NUXT_AUTH0_DOMAIN#https://}"
+NUXT_AUTH0_DOMAIN="${NUXT_AUTH0_DOMAIN%/}"
+NUXT_AUTH0_CLIENT_ID="$(printf '%s' "$NUXT_AUTH0_CLIENT_ID" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+export NUXT_AUTH0_DOMAIN NUXT_AUTH0_CLIENT_ID
+[[ "$NUXT_AUTH0_DOMAIN" == skillor-us-prod.us.auth0.com ]] || fail_config auth0-domain
+[[ "$NUXT_AUTH0_CLIENT_ID" == 3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J ]] || fail_config auth0-client
+[[ "$NUXT_AUTH0_SESSION_SECRET" =~ ^[a-fA-F0-9]{64,}$ ]] || fail_config session-secret
 receipt="$(node --input-type=module <<'NODE'
 const e=process.env;
-const direct=new URL(e.DIRECT_URL),pooled=new URL(e.DATABASE_URL);
+const reject=code=>{process.stdout.write('REJECT:'+code);process.exit(0)};
+let direct,pooled;
+try{direct=new URL(e.DIRECT_URL);pooled=new URL(e.DATABASE_URL)}catch{reject('database-url')}
 const host='ep-weathered-night-bifo1gns.c-5.ap-southeast-1.aws.neon.tech';
-if(direct.hostname!==host||pooled.hostname.replace(/-pooler\./,'.')!==host||
-   direct.pathname!=='/neondb'||pooled.pathname!==direct.pathname||
-   direct.username!==pooled.username||!direct.username||!direct.password||!pooled.password||
-   ![direct,pooled].every(u=>['postgres:','postgresql:'].includes(u.protocol)&&
-     (!u.port||u.port==='5432')&&['require','verify-ca','verify-full'].includes(u.searchParams.get('sslmode'))))
-  throw Error('Development database identity mismatch');
-if(e.NUXT_AUTH0_DOMAIN!=='skillor-us-prod.us.auth0.com'||e.NUXT_AUTH0_CLIENT_ID!=='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J'||
-   !(/^[a-f0-9]{64,}$/i).test(e.NUXT_AUTH0_SESSION_SECRET))throw Error('Development Auth0 configuration mismatch');
+if(direct.hostname!==host||pooled.hostname.replace(/-pooler\./,'.')!==host)reject('database-host');
+if(direct.pathname!=='/neondb'||pooled.pathname!==direct.pathname)reject('database-name');
+if(direct.username!==pooled.username||!direct.username||!direct.password||!pooled.password)reject('database-role');
+if(![direct,pooled].every(u=>['postgres:','postgresql:'].includes(u.protocol)&&(!u.port||u.port==='5432')&&['require','verify-ca','verify-full'].includes(u.searchParams.get('sslmode'))))reject('database-tls');
+if(e.NUXT_AUTH0_DOMAIN!=='skillor-us-prod.us.auth0.com'||e.NUXT_AUTH0_CLIENT_ID!=='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J'||!(/^[a-f0-9]{64,}$/i).test(e.NUXT_AUTH0_SESSION_SECRET))reject('auth0-client');
 process.stdout.write(JSON.stringify({origin:'https://review.skillor.in',domain:e.NUXT_AUTH0_DOMAIN,clientId:e.NUXT_AUTH0_CLIENT_ID,databaseHost:host,database:'neondb',role:direct.username}));
 NODE
 )"
+if [[ "$receipt" == REJECT:* ]]; then fail_config "${receipt#REJECT:}"; fi
+
 client_hash="$(printf '%s' "$NUXT_AUTH0_CLIENT_ID" | sha256sum | cut -c1-16)"
 # Build/runtime input values are inherited only through this explicit allowlist.
 clean=(env -i "PATH=$PATH" "HOME=$HOME" "USER=${USER:-node}" "CI=1" "SKILLOR_REVIEW_AUTH=1"

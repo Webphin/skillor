@@ -27,7 +27,7 @@ test('real creation hook exposes an exact-revision health response even if crede
   }
   assert.equal(result.revision,revision);
   assert.equal(result.status,'error');
-  assert.equal(result.stage,'error:configuration');
+  assert.equal(result.stage,'error:configuration-missing-DATABASE_URL');
   const denied=await fetch('http://127.0.0.1:3000/');
   assert.equal(denied.status,503);
   execFileSync('bash',['engineering/review-v2/launch.sh'],{env,encoding:'utf8',timeout:10000});
