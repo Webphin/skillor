@@ -123,6 +123,12 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   phase='error:configuration';assert.equal((await open()).status,503);
   phase='build';portAuthorized=false;assert.equal((await open()).status,202);
   portAuthorized=true;phase='ready';const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
+  env.REVIEW_SMOKE_REVISION=base;env.REVIEW_SMOKE_EXPIRES=String(Date.now()+600000);
+  const smoke=()=>d.fetch(new Request('https://review.internal/smoke',{method:'POST'}));
+  const sm=await (await smoke()).json();assert.equal(sm.status,200);assert.equal(sm.done,true);
+  const before=calls.length;assert.equal((await (await smoke()).json()).done,true);assert.equal(calls.length,before);
+  env.REVIEW_SMOKE_REVISION=head;assert.equal((await (await smoke()).json()).status,409);
+  env.REVIEW_SMOKE_EXPIRES=String(Date.now()-1000);assert.equal((await (await smoke()).json()).enabled,false);
   const combined=await browse(permanent+'/');assert.equal(combined.status,200);assert.equal(await combined.text(),'application review-space');assert.equal(combined.headers.get('x-skillor-review-revision'),base);
   const alias=await browse(permanent+'/pr/12');assert.equal(alias.status,303);assert.equal(alias.headers.get('location'),'https://pr-12-review.skillor.in/');
   spaces.push(cs('pr-12',merge,'specific-space'),{...cs('pr-12',merge,'unrelated-space','Shutdown'),display_name:'my-personal-workspace'});
