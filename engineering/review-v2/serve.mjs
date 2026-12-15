@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 const [revision,state]=process.argv.slice(2);
 if(!/^[a-f0-9]{40}$/.test(revision||'')||!state)throw Error('Invalid supervisor arguments');
-const client=createHash('sha256').update(process.env.NUXT_AUTH0_CLIENT_ID||'').digest('hex').slice(0,16);
+const client=createHash('sha256').update((process.env.NUXT_AUTH0_CLIENT_ID||'').trim()).digest('hex').slice(0,16);
 const stageFile=join(state,'stage');
 const pidFile=join(state,'supervisor.pid');
 writeFileSync(stageFile,'configuration\n',{mode:0o600});
