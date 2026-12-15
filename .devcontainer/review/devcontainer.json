@@ -19,5 +19,7 @@
     "codespaces": {
       "openFiles": []
     }
-  }
+  },
+  "postCreateCommand": "bash engineering/review-v2/launch.sh",
+  "waitFor": "postCreateCommand"
 }
