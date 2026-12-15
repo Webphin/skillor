@@ -15,7 +15,10 @@ const server=createServer(async(req,res)=>{
   }
   // Request activity is logged without URL, cookies or request headers.
   console.log('Review request',new Date().toISOString(),req.method);
-  const upstream=request({hostname:'127.0.0.1',port:3100,path:req.url,method:req.method,headers:req.headers},r=>{
+  // The GitHub forwarding credential belongs to the transport, never the application.
+  const headers={...req.headers};
+  for(const key of Object.keys(headers))if(key==='x-github-token'||key.startsWith('cf-access-')||key==='cf-authorization')delete headers[key];
+  const upstream=request({hostname:'127.0.0.1',port:3100,path:req.url,method:req.method,headers},r=>{
     res.writeHead(r.statusCode||502,r.headers);r.pipe(res);
   });
   upstream.on('error',()=>{if(!res.headersSent)res.writeHead(503,{'cache-control':'no-store'});res.end('Skillor review is starting');});
