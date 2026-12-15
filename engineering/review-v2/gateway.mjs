@@ -85,6 +85,12 @@ export class ReviewCoordinator{
   let c=candidates.shift();
   for(const duplicate of candidates)await remove(env,duplicate);
   let wake=await this.state.storage.get('wake:'+slot);
+  if(!c&&wake?.sha===r.sha&&NAME.test(wake.name||'')&&Date.now()-wake.at<120000){
+   const pending=await gh(env,'/user/codespaces/'+encodeURIComponent(wake.name));
+   if(pending?.repository?.full_name===REPO&&pending.display_name===tag&&pending.devcontainer_path===CONFIG)c=pending;
+   else return page('Preparing review','Waiting for GitHub to finish registering the Codespace.',202,true);
+  }
+  if(c?.state==='Archived'){await remove(env,c);c=null;}
   if(!c){
    const m=await gh(env,ROOT+'/codespaces/machines?ref='+r.sha+'&devcontainer_path='+encodeURIComponent(CONFIG));
    const machine=m?.machines?.find(x=>x.cpus===2);
@@ -96,9 +102,10 @@ export class ReviewCoordinator{
    return page('Creating review','GitHub is preparing the exact requested revision.',202,true);
   }
   if(stopped(c)){
+   if(wake?.name===c.name&&wake.sha===r.sha&&wake.startRequested&&Date.now()-wake.at<45000)return page('Starting review','GitHub is processing the restart.',202,true);
    const at=Date.now();
    await gh(env,csPath(c)+'/start','POST');
-   await this.state.storage.put('wake:'+slot,{name:c.name,sha:r.sha,at});
+   await this.state.storage.put('wake:'+slot,{name:c.name,sha:r.sha,at,startRequested:true});
    return page('Starting review','The private Codespace is being restarted.',202,true);
   }
   if(['Failed','Deleted','Unavailable'].includes(c.state))throw new ReviewError('GitHub reports a failed review Codespace. Inspect GitHub Codespaces.');
