@@ -62,17 +62,42 @@ async function probePrivatePort(env,name,sha){
  if(!r.ok)return false;
  try{const v=await r.json();return v.status==='ok'&&v.revision===sha;}catch{return false;}
 }
+function networkKind(e){
+ const m=String(e?.message||'');
+ if(e?.name==='TimeoutError'||e?.name==='AbortError'||/timed? ?out|timeout/i.test(m))return 'timeout';
+ if(/different request|different I\/O context|I\/O on behalf/i.test(m))return 'request context mismatch';
+ if(/DNS|resolve host|ENOTFOUND/i.test(m))return 'DNS failure';
+ if(/TLS|SSL|certificate/i.test(m))return 'TLS failure';
+ if(/redirect/i.test(m))return 'unexpected redirect';
+ if(/not allowed|blocked|denied|prohibited/i.test(m))return 'network access rejected';
+ if(/connection lost|connection reset|ECONNRESET|ECONNREFUSED/i.test(m))return 'connection failure';
+ return 'network failure ('+(e?.name||'Error')+')';
+}
 async function gh(env,path,method='GET',body){
  if(!env.GITHUB_REVIEW_TOKEN)throw new ReviewError('GitHub authorization has not been configured.');
+ const url='https://api.github.com'+path;
+ const options={method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'manual'};
  let r;
- try{r=await fetch('https://api.github.com'+path,{method,headers:{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28','user-agent':'Skillor-Review-v2',...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(20000)});}catch(e){
-  const kind=e?.name==='TimeoutError'||e?.name==='AbortError'?'timeout':'network failure';
+ try{r=await fetch(url,{...options,signal:AbortSignal.timeout(12000)});}catch(e){
+  const kind=networkKind(e);
   console.warn('GitHub review API',method,path.split('?')[0],kind);
-  throw new ReviewError('GitHub Codespaces API '+kind+'. The gateway did not receive a response.',503);
+  throw new ReviewError('GitHub API '+kind+'. The gateway did not receive a response.',503);
  }
  if(r.status===404)return null;
  if(!r.ok){console.warn('GitHub review API',method,path.split('?')[0],r.status);throw new ReviewError('GitHub rejected the review operation (HTTP '+r.status+').',r.status===401||r.status===403?503:502);}
  return r.status===204?{}:r.json();
+}
+// Read-only diagnostic compares the Worker entrypoint with the coordinator's
+// API path. Never returns a token, response body, user data or raw exception.
+async function githubConnectivity(env){
+ const checks=[['public','https://api.github.com/repos/codewptech/skillor',false],['authorized','https://api.github.com/repos/codewptech/skillor/git/ref/heads/development',true]];
+ for(const [label,url,auth] of checks){
+  try{
+   const r=await fetch(url,{headers:{'user-agent':'Skillor-Review-v2',accept:'application/vnd.github+json',...(auth?{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN}:{})},redirect:'manual',signal:AbortSignal.timeout(8000)});
+   console.info('Review connectivity',label,'HTTP',r.status);
+   await r.body?.cancel();
+  }catch(e){console.warn('Review connectivity',label,networkKind(e));}
+ }
 }
 async function revision(env,slot){
  const base=(await gh(env,ROOT+'/git/ref/heads/development'))?.object?.sha;
@@ -364,5 +389,5 @@ export default {
   try{return await handlePublic(req,env,slot);}
   catch(e){const status=e instanceof ReviewError?e.status:503;console.warn('Public review operation',status,e instanceof ReviewError?e.message:'Unexpected internal failure');return page('Review unavailable',e instanceof ReviewError?e.message:'A review service operation failed.',status);}
  },
- async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN)ctx.waitUntil(coordinator(env).fetch('https://review.internal/cleanup'));}
+ async scheduled(event,env,ctx){if(env.GITHUB_REVIEW_TOKEN){await githubConnectivity(env);await coordinator(env).fetch('https://review.internal/cleanup');}}
 };
