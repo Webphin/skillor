@@ -2,8 +2,9 @@
   "version": 3,
   "auth0Origin": "https://review.skillor.in",
   "callback": "/auth/callback",
-  "logoutCompletion": "/auth/logout-complete",
   "specificHostname": "pr-{number}-review.skillor.in",
   "transport": "private-github-forwarded-port",
-  "authMode": "real-development-only"
+  "authMode": "real-development-only",
+  "logout": "/auth/logout",
+  "postLogoutRedirect": "https://review.skillor.in"
 }
