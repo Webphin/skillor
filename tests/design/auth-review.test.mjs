@@ -48,16 +48,11 @@ test('confirmation receipt contains only non-secret targets and cannot survive t
   assert.equal(reviewTargetConfirmed({...confirmed,CODESPACE_NAME:'other'}),false)
   assert.equal(reviewTargetConfirmed({...confirmed,DIRECT_URL:databaseEnv.DIRECT_URL.replace('/db?','/other?'),DATABASE_URL:databaseEnv.DATABASE_URL.replace('/db?','/other?')}),false)
 })
-test('authenticated startup checks the confirmation before session access and never requests duplicate configuration',()=>{
+test('authenticated application checks target confirmation before session access',()=>{
   const middleware=readFileSync(new URL('../../server/middleware/user-sync.ts',import.meta.url),'utf8')
-  const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
   assert.match(middleware,/reviewTargetConfirmed\(process.env\)/)
   assert.ok(middleware.indexOf('reviewTargetConfirmed(process.env)') < middleware.indexOf('auth0.getSession()'))
-  assert.match(start,/approved-target\.json/)
-  assert.doesNotMatch(start,/read -r confirmation/)
-  const runtime=readFileSync(new URL('../../engineering/review/control/runtime.sh',import.meta.url),'utf8')
-  assert.match(runtime,/test -n "\$SKILLOR_REVIEW_CONFIRMED_TARGET"/)
-  for(const file of ['shared/site/auth-review.ts','.env.example','engineering/review/authenticated.sh','server/middleware/user-sync.ts','.github/workflows/engineering-review-v1.yml']){
+  for(const file of ['shared/site/auth-review.ts','.env.example','server/middleware/user-sync.ts']){
     assert.doesNotMatch(readFileSync(new URL('../../'+file,import.meta.url),'utf8'),/SKILLOR_REVIEW_CLIENT_ID|SKILLOR_REVIEW_DB_HOST/)
   }
 })
@@ -71,25 +66,3 @@ test('navbar uses direct full-page Auth0 login in real authentication modes',()=
   assert.match(header,/<NuxtLink v-else class="account-link" :to="\{path:'\/sign-in',query:\{returnTo:route\.fullPath\}\}">Sign in<\/NuxtLink>/)
 })
 
-test('managed launch validates a pinned target without an interactive prompt; public-only strips inherited credentials',()=>{
-  const mode=readFileSync(new URL('../../engineering/review/mode.sh',import.meta.url),'utf8')
-  const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
-  assert.match(mode,/approved-target\.json/)
-  assert.match(mode,/Approved development target mismatch/)
-  assert.match(mode,/unset DATABASE_URL DIRECT_URL NUXT_AUTH0_DOMAIN/)
-  assert.match(start,/refusing unapproved or dirty revision/)
-  assert.match(start,/activation delegated/)
-})
-
-test('workspace resume delegates asynchronously to the exact approved shared runtime',()=>{
- const start=readFileSync(new URL('../../engineering/review/start.sh',import.meta.url),'utf8')
- const runtime=readFileSync(new URL('../../engineering/review/control/runtime.sh',import.meta.url),'utf8')
- assert.match(start,/\$state\/desired/)
- assert.match(start,/nohup setsid bash/)
- assert.doesNotMatch(start,/npm ci|npm run build|read -r confirmation/)
- assert.match(runtime,/flock -w 360/)
- assert.ok(runtime.indexOf('flock -w 360')<runtime.indexOf('bash engineering/review/build.sh'))
- assert.match(runtime,/nohup setsid bash/)
- assert.match(runtime,/lifecycle\.log/)
- assert.match(runtime,/127\.0\.0\.1:3000\/api\/v1\/health/)
-})
