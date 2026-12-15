@@ -2,8 +2,7 @@ const REPO='codewptech/skillor';
 const ROOT='/repos/'+REPO;
 const CONFIG='.devcontainer/review/devcontainer.json';
 const PREFIX='skrev2-';
-const BOOTSTRAP=[CONFIG,'engineering/review-v2/launch.sh','engineering/review-v2/serve.mjs'];
-const HOST='review.skillor.in';
+const BOOTSTRAP=[CONFIG,'engineering/review-v2/launch.sh','engineering/review-v2/serve.mjs','engineering/review-v2/permanent-contract.json'];
 const SHA=/^[0-9a-f]{40}$/;
 const NAME=/^[a-z0-9-]{1,128}$/;
 const TAG=/^skrev2-(combined|pr-[1-9][0-9]{0,8})-([a-f0-9]{12})$/;
@@ -48,7 +47,10 @@ function redirectTo(location,status=303){
 function json(value,status=200){return Response.json(value,{status,headers:{'cache-control':'no-store'}});}
 function privateUrl(name,path='/'){
  if(!NAME.test(name))throw new ReviewError('Invalid Codespace name.');
- return new URL(path,'https://'+name+'-3000.app.github.dev');
+ if(typeof path!=='string'||!path.startsWith('/'))throw new ReviewError('Invalid private origin path.',400);
+ const host=name+'-3000.app.github.dev',url=new URL('https://'+host+path);
+ if(url.hostname!==host||url.protocol!=='https:'||url.port||url.username||url.password)throw new ReviewError('Invalid private origin URL.',400);
+ return url;
 }
 async function probePrivatePort(env,name,sha){
  const url=privateUrl(name,'/__skillor_review_ready');
