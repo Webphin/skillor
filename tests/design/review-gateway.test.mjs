@@ -29,6 +29,16 @@ test('gateway denies unauthenticated and unrelated hosts',async()=>{
  assert.equal((await gateway.fetch(new Request(permanent+'/'),{})).status,403);
  assert.equal((await gateway.fetch(new Request('https://www.skillor.in/'),{})).status,403);
 });
+test('native verified Access identity never trusts a caller-provided identity header',async()=>{
+ const env={OWNER_EMAIL:'owner@example.test'};
+ const req=new Request(permanent+'/',{headers:{'cf-access-authenticated-user-email':'owner@example.test'}});
+ assert.equal((await gateway.fetch(req,env)).status,403);
+ assert.equal((await gateway.fetch(req,env,{access:{getIdentity:async()=>({email:'different@example.test'})}})).status,403);
+ assert.equal((await gateway.fetch(req,env,{access:{getIdentity:async()=>null}})).status,403);
+ const accepted=await gateway.fetch(new Request(permanent+'/pr/12'),env,{access:{getIdentity:async()=>({email:'owner@example.test'})}});
+ assert.equal(accepted.status,303);
+ assert.equal(accepted.headers.get('location'),'https://pr-12-review.skillor.in/');
+});
 test('launch and proxy syntax and host-only cookie isolation',()=>{
  execFileSync('bash',['-n','engineering/review-v2/launch.sh']);
  execFileSync(process.execPath,['--check','engineering/review-v2/serve.mjs']);
