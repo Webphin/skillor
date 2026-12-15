@@ -58,9 +58,11 @@ report() {
 }
 child=""
 monitor=""
+auth_monitor=""
 cleanup() {
   local rc=$?
   [[ -z "$monitor" ]] || kill "$monitor" 2>/dev/null || true
+  [[ -z "$auth_monitor" ]] || kill "$auth_monitor" 2>/dev/null || true
   [[ -z "$child" ]] || kill "$child" 2>/dev/null || true
   printf 'error:%s\n' "$phase" >"$state/stage.tmp"
   mv -f "$state/stage.tmp" "$state/stage"
@@ -164,31 +166,64 @@ monitor_database() {
     sleep 15
   done
 }
+# Authentication is a separately observed dependency, not an application
+# liveness requirement. Do not expose OAuth state, cookies, or raw errors.
+authentication_status() {
+  printf '%s\n' "$1" >"$state/authentication.tmp"
+  mv -f "$state/authentication.tmp" "$state/authentication"
+}
+probe_authentication() {
+  local result
+  result="$("${clean[@]}" node --input-type=module <<'AUTH_PROBE'
+try {
+  const response=await fetch('http://127.0.0.1:3100/auth/login?returnTo=%2F',{
+    headers:{'x-forwarded-host':'review.skillor.in','x-forwarded-proto':'https'},
+    redirect:'manual',signal:AbortSignal.timeout(10000)
+  });
+  const location=response.headers.get('location');
+  if(![302,303,307].includes(response.status)||!location) {
+    process.stdout.write('unavailable-http-'+response.status);
+  } else {
+    const u=new URL(location),q=u.searchParams;
+    const target=u.origin==='https://skillor-us-prod.us.auth0.com'&&u.pathname==='/authorize'&&
+      q.get('client_id')===process.env.NUXT_AUTH0_CLIENT_ID&&
+      q.get('redirect_uri')===process.env.NUXT_AUTH0_APP_BASE_URL+'/auth/callback'&&
+      q.get('connection')==='Skillor-Development-Users'&&!!q.get('state');
+    process.stdout.write(!target?'unavailable-target':!response.headers.get('set-cookie')?'unavailable-cookie':'ok');
+  }
+} catch { process.stdout.write('unavailable-network'); }
+AUTH_PROBE
+)" || result=unavailable-probe
+  if [[ ! "$result" =~ ^(ok|unavailable-(http-[1-5][0-9][0-9]|target|cookie|network|probe))$ ]]; then result=unavailable-probe; fi
+  authentication_status "$result"
+}
+monitor_authentication() {
+  local previous="" current
+  while kill -0 "$child" 2>/dev/null; do
+    probe_authentication
+    current="$(cat "$state/authentication")"
+    if [[ "$current" != "$previous" ]]; then
+      printf 'Review authentication dependency: %s\n' "$current"
+      previous="$current"
+    fi
+    sleep 30
+  done
+}
 database_status checking
+authentication_status checking
 report application
 "${clean[@]}" HOST=127.0.0.1 PORT=3100 NITRO_HOST=127.0.0.1 NITRO_PORT=3100 node .output/server/index.mjs &
 child=$!
 for ((i=0;i<90;i++)); do
   kill -0 "$child" 2>/dev/null || exit 1
   if curl --silent --fail --max-time 3 http://127.0.0.1:3100/api/v1/health | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; then
-    report authentication
-    # Exercise the real SDK login route without submitting credentials.
-    "${clean[@]}" node --input-type=module <<'NODE'
-const response=await fetch('http://127.0.0.1:3100/auth/login?returnTo=%2F',{redirect:'manual',signal:AbortSignal.timeout(10000)});
-const location=response.headers.get('location');
-if(![302,303,307].includes(response.status)||!location)throw Error('Auth0 login redirect unavailable');
-const u=new URL(location),q=u.searchParams;
-if(u.origin!=='https://skillor-us-prod.us.auth0.com'||u.pathname!=='/authorize'||
-   q.get('client_id')!==process.env.NUXT_AUTH0_CLIENT_ID||
-   q.get('redirect_uri')!==process.env.NUXT_AUTH0_APP_BASE_URL+'/auth/callback'||
-   q.get('connection')!=='Skillor-Development-Users'||!q.get('state'))
-  throw Error('Auth0 login target did not match development configuration');
-NODE
     report ready
     # The verified website is available now; database-backed requests retain
     # their normal real errors and recover on subsequent requests.
     monitor_database &
     monitor=$!
+    monitor_authentication &
+    auth_monitor=$!
     wait "$child"
     exit $?
   fi

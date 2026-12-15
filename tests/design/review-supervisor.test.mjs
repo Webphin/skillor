@@ -63,3 +63,21 @@ test('database dependency can recover without changing application readiness',()
   assert.ok(!source.includes('Development database/application health check failed"; exit 1'));
  }finally{rmSync(home,{recursive:true,force:true});}
 });
+
+test('authentication probe checks the actual target and cookie without blocking website readiness',()=>{
+ const source=readFileSync('engineering/review-v2/launch.sh','utf8');
+ const block=source.match(/<<'AUTH_PROBE'\n([\s\S]*?)\nAUTH_PROBE/)?.[1];
+ assert.ok(block);
+ const client='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J';
+ const origin='https://review.skillor.in';
+ const url='https://skillor-us-prod.us.auth0.com/authorize?'+new URLSearchParams({client_id:client,redirect_uri:origin+'/auth/callback',connection:'Skillor-Development-Users',state:'test-state'});
+ const run=(status,location,cookie)=>{
+  const program='globalThis.fetch=async (_url, options)=>{if(options.headers["x-forwarded-proto"]!=="https"||options.headers["x-forwarded-host"]!=="review.skillor.in")throw Error("missing proxy headers");return new Response(null,'+JSON.stringify({status,headers:{...(location?{location}:{}),...(cookie?{'set-cookie':cookie}:{})}})+');};\n'+block;
+  return execFileSync(process.execPath,['--input-type=module','-e',program],{encoding:'utf8',env:{...process.env,NUXT_AUTH0_CLIENT_ID:client,NUXT_AUTH0_APP_BASE_URL:origin}});
+ };
+ assert.equal(run(503,null,null),'unavailable-http-503');
+ assert.equal(run(302,url,null),'unavailable-cookie');
+ assert.equal(run(302,url.replace(client,'other-client'),'txn=opaque'),'unavailable-target');
+ assert.equal(run(302,url,'txn=opaque'),'ok');
+ assert.ok(source.indexOf('    report ready')<source.indexOf('    monitor_authentication &'));
+});
