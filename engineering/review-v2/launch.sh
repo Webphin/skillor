@@ -14,6 +14,7 @@ flock -n 9 || exit 0
 sha="$(git rev-parse HEAD)"
 context="skillor-review-v2/$CODESPACE_NAME"
 target="https://$CODESPACE_NAME-3000.app.github.dev"
+permanent_origin="https://review.skillor.in"
 status() {
   GH_TOKEN="${GITHUB_TOKEN:?Codespaces repository token required}" gh api --method POST "repos/codewptech/skillor/statuses/$sha" -f state="$1" -f context="$context" -f target_url="$target" -f description="$2" >/dev/null
 }
@@ -42,9 +43,9 @@ if(direct.hostname!==host||pooled.hostname.replace(/-pooler\./,'.')!==host||
    ![direct,pooled].every(u=>['postgres:','postgresql:'].includes(u.protocol)&&
      (!u.port||u.port==='5432')&&['require','verify-ca','verify-full'].includes(u.searchParams.get('sslmode'))))
   throw Error('Development database identity mismatch');
-if(e.NUXT_AUTH0_DOMAIN!=='skillor-us-prod.us.auth0.com'||!(/^[a-zA-Z0-9_-]+$/).test(e.NUXT_AUTH0_CLIENT_ID)||
+if(e.NUXT_AUTH0_DOMAIN!=='skillor-us-prod.us.auth0.com'||e.NUXT_AUTH0_CLIENT_ID!=='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J'||
    !(/^[a-f0-9]{64,}$/i).test(e.NUXT_AUTH0_SESSION_SECRET))throw Error('Development Auth0 configuration mismatch');
-process.stdout.write(JSON.stringify({origin:'https://'+e.CODESPACE_NAME+'-3000.app.github.dev',domain:e.NUXT_AUTH0_DOMAIN,clientId:e.NUXT_AUTH0_CLIENT_ID,databaseHost:host,database:'neondb',role:direct.username}));
+process.stdout.write(JSON.stringify({origin:'https://review.skillor.in',domain:e.NUXT_AUTH0_DOMAIN,clientId:e.NUXT_AUTH0_CLIENT_ID,databaseHost:host,database:'neondb',role:direct.username}));
 NODE
 )"
 client_hash="$(printf '%s' "$NUXT_AUTH0_CLIENT_ID" | sha256sum | cut -c1-16)"
@@ -53,7 +54,8 @@ clean=(env -i "PATH=$PATH" "HOME=$HOME" "USER=${USER:-node}" "CI=1" "SKILLOR_REV
   "CODESPACE_NAME=$CODESPACE_NAME" "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"
   "DATABASE_URL=$DATABASE_URL" "DIRECT_URL=$DIRECT_URL" "NUXT_AUTH0_DOMAIN=$NUXT_AUTH0_DOMAIN"
   "NUXT_AUTH0_CLIENT_ID=$NUXT_AUTH0_CLIENT_ID" "NUXT_AUTH0_CLIENT_SECRET=$NUXT_AUTH0_CLIENT_SECRET"
-  "NUXT_AUTH0_SESSION_SECRET=$NUXT_AUTH0_SESSION_SECRET" "NUXT_AUTH0_APP_BASE_URL=$target"
+  "NUXT_AUTH0_SESSION_SECRET=$NUXT_AUTH0_SESSION_SECRET" "NUXT_AUTH0_APP_BASE_URL=$permanent_origin"
+  "SKILLOR_REVIEW_ORIGIN=$permanent_origin"
   "SKILLOR_REVIEW_CONFIRMED_TARGET=$receipt")
 # Nuxt validates review-mode inputs at build time. Use non-credential placeholders
 # for the build; the real values are supplied only at runtime.
@@ -62,9 +64,10 @@ build_env=(env -i "PATH=$PATH" "HOME=$HOME" "USER=${USER:-node}" "CI=1" "SKILLOR
   "DATABASE_URL=postgresql://build:dummy@ep-d004-build-placeholder-pooler.us-east-2.aws.neon.tech/build?sslmode=require"
   "DIRECT_URL=postgresql://build:dummy@ep-d004-build-placeholder.us-east-2.aws.neon.tech/build?sslmode=require"
   "NUXT_AUTH0_DOMAIN=skillor-us-prod.us.auth0.com" "NUXT_AUTH0_CLIENT_ID=synthetic-build-client"
+  "SKILLOR_REVIEW_ORIGIN=$permanent_origin"
   "NUXT_AUTH0_CLIENT_SECRET=synthetic-build-not-a-secret"
   "NUXT_AUTH0_SESSION_SECRET=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-build_key="$sha-auth-$client_hash"
+build_key="$sha-permanent-auth-$client_hash"
 if [[ ! -f .output/server/index.mjs || ! -f "$state/built-sha" || "$(cat "$state/built-sha")" != "$build_key" ]]; then
   rm -f "$state/built-sha"
   "${build_env[@]}" npm ci
