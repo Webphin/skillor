@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,desiredAuthUrls,authClientFingerprint} from '../../engineering/review-v2/gateway.mjs';
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40);
 const repo='codewptech/skillor',config='.devcontainer/review/devcontainer.json';
@@ -18,6 +19,18 @@ test('unauthenticated gateway fails closed and never calls GitHub',async()=>{
 });
 test('launch and proxy syntax',()=>{
  execFileSync('bash',['-n','engineering/review-v2/launch.sh']);execFileSync(process.execPath,['--check','engineering/review-v2/serve.mjs']);
+});
+test('launcher rejects production database and accepts matching development endpoints',()=>{
+ const source=readFileSync('engineering/review-v2/launch.sh','utf8');
+ const block=source.match(/receipt="\$\(node --input-type=module <<'NODE'\n([\s\S]*?)\nNODE\n\)"/)?.[1];
+ assert.ok(block);
+ const host='ep-weathered-night-bifo1gns.c-5.ap-southeast-1.aws.neon.tech';
+ const pooled=host.replace('.', '-pooler.');
+ const env={...process.env,CODESPACE_NAME:'review-space',NUXT_AUTH0_DOMAIN:'skillor-us-prod.us.auth0.com',NUXT_AUTH0_CLIENT_ID:'mock-dev-app',NUXT_AUTH0_SESSION_SECRET:'a'.repeat(64),DIRECT_URL:'postgresql://test:dummy@'+host+'/neondb?sslmode=require',DATABASE_URL:'postgresql://test:dummy@'+pooled+'/neondb?sslmode=require'};
+ const out=JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',block],{env,encoding:'utf8'}));
+ assert.equal(out.databaseHost,host);
+ assert.equal(out.origin,'https://review-space-3000.app.github.dev');
+ assert.throws(()=>execFileSync(process.execPath,['--input-type=module','-e',block],{env:{...env,DIRECT_URL:'postgresql://test:dummy@ep-delicate-morning-bi3ejo2a.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'},stdio:'pipe'}));
 });
 test('Auth0 URL reconciliation preserves localhost, blocks wildcard, and removes only exact owned origins',()=>{
  const a='https://review-space-3000.app.github.dev',b='https://old-space-3000.app.github.dev';
