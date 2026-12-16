@@ -109,14 +109,31 @@ export function authorizationTargetChecks(location,status,hasCookie){
  }catch{checks.push('location-invalid');}
  return checks.join(',')||'ok';
 }
+// Inspect only fixed boolean markers, never log private HTML or query strings.
+// Compare both Accept variants to distinguish a forwarding-service HTML page
+// from the app's own HTML without treating HTTP 200 alone as success.
+export function homeDocumentChecks(status,type,html){
+ const checks={
+  html:type.toLowerCase().includes('text/html'),
+  document:/<!doctype html|<html(?:\s|>)/i.test(html),
+  nuxt:/id=["']__nuxt["']|data-nuxt-data|__NUXT__|__NUXT_DATA__|\/_nuxt\//i.test(html),
+  brand:/Skillor/i.test(html),
+  gateway:/SKILLOR \/ PRIVATE REVIEW|Preparing review|Creating review/i.test(html),
+  forwarding:/GitHub Codespaces|Sign in to GitHub|Open this port|port forwarding|app\.github\.dev/i.test(html)
+ };
+ return {verified:status===200&&checks.document&&checks.nuxt&&checks.brand&&!checks.gateway,markers:Object.entries(checks).map(([k,v])=>k+'='+Number(v)).join(',')};
+}
 async function inspectHomeDocument(env,name,sha){
- try{
-  const r=await fetch(privateUrl(name,'/'),{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,'X-Forwarded-Host':new URL(FIXED_ORIGIN).host,'X-Forwarded-Proto':'https',accept:'text/html'},redirect:'manual',signal:AbortSignal.timeout(15000),cache:'no-store'});
-  const html=await r.text(),type=r.headers.get('content-type')||'';
-  const rendered=r.status===200&&type.includes('text/html')&&/id=["']__nuxt["']/.test(html)&&/Skillor/i.test(html);
-  console.info('Review home document',sha.slice(0,12),r.status,rendered?'nuxt-skillor-html':'unverified-document');
-  return rendered;
- }catch(e){console.warn('Review home document',sha.slice(0,12),networkKind(e));return false;}
+ for(const accept of ['text/html','application/json']){
+  try{
+   const r=await fetch(privateUrl(name,'/'),{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,'X-Forwarded-Host':new URL(FIXED_ORIGIN).host,'X-Forwarded-Proto':'https',accept},redirect:'manual',signal:AbortSignal.timeout(15000),cache:'no-store'});
+   const html=await r.text(),type=r.headers.get('content-type')||'';
+   const result=homeDocumentChecks(r.status,type,html);
+   console.info('Review home document',sha.slice(0,12),accept,r.status,result.verified?'nuxt-skillor-html':'unverified-document',result.markers);
+   if(result.verified)return true;
+  }catch(e){console.warn('Review home document',sha.slice(0,12),accept,networkKind(e));}
+ }
+ return false;
 }
 async function inspectAuthorizationTarget(env,name,sha){
  try{
