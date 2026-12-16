@@ -283,7 +283,7 @@ export class ReviewCoordinator{
   try{
    const result=await this.open('combined',expected);
    status=result.status;
-   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);detail='exact revision and private application health verified';await inspectHomeDocument(this.env,route.name,expected);await inspectAuthorizationTarget(this.env,route.name,expected);}
+   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);const verified=await inspectHomeDocument(this.env,route.name,expected);if(!verified){status=503;detail='private application HTML is not verified';}else{detail='exact revision and private application HTML verified';await inspectAuthorizationTarget(this.env,route.name,expected);}}
    else if(status===202){
     const body=await result.text();
     const match=body.match(/Current startup phase: ([A-Za-z0-9 :()_-]{1,120})\./);
