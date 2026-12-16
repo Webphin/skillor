@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,slotFromHost,originForSlot,sanitizeCookie,authClientFingerprint,authorizationTargetChecks} from '../../engineering/review-v2/gateway.mjs';
+import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,slotFromHost,originForSlot,sanitizeCookie,authClientFingerprint,authorizationTargetChecks,homeDocumentChecks} from '../../engineering/review-v2/gateway.mjs';
 
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40);
 const repo='codewptech/skillor',config='.devcontainer/review/devcontainer.json';
@@ -200,3 +200,11 @@ test('SDK diagnostic identifies mismatches without returning redirect values',()
  assert.equal(authorizationTargetChecks(null,503,false),'http-503,location-missing')
 })
 
+
+test('home document verifies real app markers and rejects loading and forwarding pages',()=>{
+ assert.equal(homeDocumentChecks(200,'text/html','<!doctype html><html><body><div id="__nuxt">Skillor</div></body></html>').verified,true)
+ assert.equal(homeDocumentChecks(200,'text/html','<html><p>SKILLOR / PRIVATE REVIEW</p>Preparing review</html>').verified,false)
+ assert.equal(homeDocumentChecks(200,'text/html','<html><p>GitHub Codespaces</p>Sign in to GitHub</html>').verified,false)
+ assert.equal(homeDocumentChecks(200,'application/json','<html><div id="__nuxt">Skillor</div></html>').verified,true)
+ assert.equal(homeDocumentChecks(503,'text/html','<html><div id="__nuxt">Skillor</div></html>').verified,false)
+})
