@@ -9,6 +9,11 @@ const client=createHash('sha256').update((process.env.NUXT_AUTH0_CLIENT_ID||'').
 const stageFile=join(state,'stage');
 const pidFile=join(state,'supervisor.pid');
 writeFileSync(stageFile,'configuration\n',{mode:0o600});
+const authFile=join(state,'authentication');
+writeFileSync(authFile,'checking\n',{mode:0o600});
+function authenticationStatus(){
+ try{const value=readFileSync(authFile,'utf8').trim();return /^(checking|ok|unavailable-(http-[1-5][0-9][0-9]|target|cookie|network|probe))$/.test(value)?value:'checking';}catch{return 'checking';}
+}
 const databaseFile=join(state,'database');
 writeFileSync(databaseFile,'checking\n',{mode:0o600});
 function databaseStatus(){
@@ -27,7 +32,7 @@ const server=createServer(async(req,res)=>{
    try{const r=await fetch('http://127.0.0.1:3100/api/v1/health',{signal:AbortSignal.timeout(2500)});if(!r.ok||(await r.json()).status!=='ok')stage='error:application';}catch{stage='error:application';}
   }
   res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});
-  return res.end(JSON.stringify({status:stage==='ready'?'ok':stage.startsWith('error:')?'error':'starting',stage,revision,client,database:databaseStatus()}));
+  return res.end(JSON.stringify({status:stage==='ready'?'ok':stage.startsWith('error:')?'error':'starting',stage,revision,client,database:databaseStatus(),authentication:authenticationStatus()}));
  }
  if(phase()!=='ready'){res.writeHead(503,{'cache-control':'no-store'});return res.end('Review application is not ready');}
  const headers={...req.headers};
