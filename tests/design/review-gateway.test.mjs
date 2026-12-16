@@ -207,6 +207,6 @@ test('home document verifies real app markers and rejects loading and forwarding
  assert.equal(homeDocumentChecks(200,'text/html','<html><p>GitHub Codespaces</p>Sign in to GitHub</html>').verified,false)
  assert.equal(homeDocumentChecks(200,'text/html','<!doctype html><html><div id="__nuxt">Skillor</div><p>Sign in to GitHub Codespaces to open this port</p></html>').verified,false)
  assert.equal(homeDocumentChecks(200,'application/json','<!doctype html><html><div id="__nuxt">Skillor</div></html>').verified,false)
- assert.equal(homeDocumentChecks(200,'application/json','<html><div id="__nuxt">Skillor</div></html>').verified,true)
+ assert.equal(homeDocumentChecks(200,'application/json','<html><div id="__nuxt">Skillor</div></html>').verified,false)
  assert.equal(homeDocumentChecks(503,'text/html','<html><div id="__nuxt">Skillor</div></html>').verified,false)
 })
