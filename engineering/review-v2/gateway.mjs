@@ -19,7 +19,11 @@ export function validMerge(p,base,commit){return p.state==='open'&&p.base?.ref==
 // One exact Auth0 callback origin for all independently addressed review environments.
 const AUTH0_ORIGIN='https://skillor-us-prod.us.auth0.com';
 const FIXED_ORIGIN='https://review.skillor.in';
-const DEVELOPMENT_CLIENT='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J';
+// Application credentials live only in Codespaces. The gateway accepts the public
+// client fingerprint from the exact-revision trusted private supervisor, never
+// from a request, application HTML, or an independently duplicated Worker value.
+const CLIENT_ID=/^[A-Za-z0-9_-]{8,128}$/;
+const CLIENT_FINGERPRINT=/^[a-f0-9]{16}$/;
 const SLOT=/^(?:combined|pr-[1-9][0-9]{0,8})$/;
 const OAUTH_TTL=15*60*1000;
 const OAUTH_COOKIE='__Host-skillor-review-oauth';
@@ -43,6 +47,10 @@ export function originForSlot(slot){
 export async function authClientFingerprint(id){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id));
  return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16);
+}
+async function matchesClient(q,fingerprint){
+ const ids=q.getAll('client_id');
+ return CLIENT_FINGERPRINT.test(fingerprint||'')&&ids.length===1&&CLIENT_ID.test(ids[0])&&await authClientFingerprint(ids[0])===fingerprint;
 }
 async function oauthKey(kind,state){
  if(kind!=='login'||typeof state!=='string'||state.length<16||state.length>2048||!/^[-A-Za-z0-9_.~+/=]+$/.test(state))throw new ReviewError('Invalid or missing authentication state.',400);
@@ -77,11 +85,12 @@ async function probePrivatePort(env,name,sha){
   const v=await r.json();
   if(v.revision!==sha||!BUILD_STAGES.test(v.stage||'')){console.warn('Review port probe',name,'invalid readiness contract');return {status:'invalid',detail:'readiness contract mismatch'};}
   if(v.status==='error'&&v.stage.startsWith('error:'))return {status:'error',stage:v.stage.slice(6)};
-  if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(DEVELOPMENT_CLIENT)){
+  if(v.status==='ok'&&v.stage==='ready'){
+    if(!CLIENT_FINGERPRINT.test(v.client||''))return {status:'configuration',detail:'missing trusted client fingerprint'};
     const database=['checking','ok','unavailable'].includes(v.database)?v.database:'unknown';
     const authentication=/^(checking|ok|unavailable-(http-[1-5][0-9][0-9]|target|cookie|network|probe))$/.test(v.authentication||'')?v.authentication:'unknown';
     console.info('Review dependency health',sha.slice(0,12),database,authentication);
-    return {status:'ok'};
+    return {status:'ok',client:v.client,database,authentication};
    }
   if(v.status==='starting'&&!v.stage.startsWith('error:')&&v.stage!=='ready')return {status:'starting',stage:v.stage};
   return {status:'invalid'};
@@ -89,7 +98,7 @@ async function probePrivatePort(env,name,sha){
 }
 // The owner-only, bounded smoke operation can characterize the real SDK
 // redirect without following it, exchanging credentials, or retaining tokens.
-export function authorizationTargetChecks(location,status,hasCookie){
+export async function authorizationTargetChecks(location,status,hasCookie,clientFingerprint){
  const checks=[];
  if(![302,303,307].includes(status))checks.push('http-'+status);
  if(!location)return [...checks,'location-missing'].join(',')||'ok';
@@ -97,14 +106,14 @@ export function authorizationTargetChecks(location,status,hasCookie){
   const u=new URL(location),q=u.searchParams;
   if(u.origin!==AUTH0_ORIGIN)checks.push('issuer');
   if(u.pathname!=='/authorize')checks.push('path');
-  if(q.get('client_id')!==DEVELOPMENT_CLIENT)checks.push(q.has('client_id')?'client-mismatch':'client-missing');
-  if(q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'){
+  if(!await matchesClient(q,clientFingerprint))checks.push(q.has('client_id')?'client-mismatch':'client-missing');
+  if(q.getAll('redirect_uri').length!==1||q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'){
    const callback=q.get('redirect_uri');
    if(!callback)checks.push('callback-missing');
    else try{const v=new URL(callback),expected=new URL(FIXED_ORIGIN+'/auth/callback'),n=checks.length;if(v.origin!==expected.origin)checks.push('callback-origin');if(v.pathname!==expected.pathname)checks.push('callback-path');if(v.search||v.hash||v.username||v.password)checks.push('callback-extra');if(checks.length===n)checks.push('callback-format');}catch{checks.push('callback-invalid');}
   }
-  if(q.get('connection')!=='Skillor-Development-Users')checks.push(q.has('connection')?'connection-mismatch':'connection-missing');
-  if(!pkceValid(q))checks.push('pkce-missing');
+  if(q.getAll('connection').length!==1||q.get('connection')!=='Skillor-Development-Users')checks.push(q.has('connection')?'connection-mismatch':'connection-missing');
+  if(!pkceValid(q)||q.getAll('code_challenge').length!==1||q.getAll('code_challenge_method').length!==1)checks.push('pkce-missing');
   if(!hasCookie)checks.push('cookie-missing');
  }catch{checks.push('location-invalid');}
  return checks.join(',')||'ok';
@@ -135,7 +144,7 @@ async function inspectHomeDocument(env,name,sha){
  }
  return false;
 }
-async function inspectAuthorizationTarget(env,name,sha){
+async function inspectAuthorizationTarget(env,name,sha,client){
  try{
   const raw=await fetch(privateUrl(name,'/auth/login?returnTo=%2F'),{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,'X-Forwarded-Host':new URL(FIXED_ORIGIN).host,'X-Forwarded-Proto':'https','X-Skillor-Review-Auth-Envelope':'1',accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(10000),cache:'no-store'});
   const r=await unwrapAuthResponse(raw);
@@ -143,8 +152,23 @@ async function inspectAuthorizationTarget(env,name,sha){
    const body=await r.text();
    console.info('Review SDK transport',sha.slice(0,12),r.headers.get('content-type')?.includes('text/html')?'html':'other',/github|codespaces/i.test(body)?'github-marker':'no-github-marker',/skillor/i.test(body)?'skillor-marker':'no-skillor-marker');
   }
-  console.info('Review SDK redirect checks',sha.slice(0,12),authorizationTargetChecks(r.headers.get('location'),r.status,responseCookies(r.headers).length>0));
- }catch(e){console.warn('Review SDK redirect checks',sha.slice(0,12),networkKind(e));}
+  const location=r.headers.get('location');
+  const checks=await authorizationTargetChecks(location,r.status,responseCookies(r.headers).length>0,client);
+  console.info('Review SDK redirect checks',sha.slice(0,12),checks);
+  if(checks!=='ok')return 'sdk-unavailable';
+  // No cookies, GitHub token or user credentials are forwarded. This is an
+  // isolated provider preflight, not a user sign-in or an authorization exchange.
+  const provider=await fetch(location,{redirect:'manual',signal:AbortSignal.timeout(8000),cache:'no-store',headers:{accept:'text/html'}});
+  const next=provider.headers.get('location');
+  let outcome='provider-unverified';
+  if([302,303,307].includes(provider.status)&&next){
+   const dest=new URL(next,AUTH0_ORIGIN);
+   if(dest.origin===AUTH0_ORIGIN&&/^\/(?:u\/login(?:\/|$)|login(?:\/|$))/.test(dest.pathname))outcome='provider-login';
+   else if(dest.searchParams.has('error'))outcome='provider-rejected';
+  }else if(provider.status===400||provider.status===401||provider.status===403)outcome='provider-rejected';
+  console.info('Review Auth0 provider preflight',sha.slice(0,12),provider.status,outcome);
+  return outcome;
+ }catch(e){console.warn('Review SDK redirect checks',sha.slice(0,12),networkKind(e));return 'provider-unavailable';}
 }
 function networkKind(e){
  const m=String(e?.message||'');
@@ -227,19 +251,19 @@ export class ReviewCoordinator{
  async oauth(req,op){
   const value=await req.json(),key=await oauthKey(value.kind,value.state),now=Date.now();
   if(op==='register'){
-   if(!SLOT.test(value.slot||'')||!SHA.test(value.sha||'')||!OAUTH_NONCE.test(value.browserDigest||'')||typeof value.gatewayState!=='boolean')throw new ReviewError('Invalid review transaction.',400);
+   if(!SLOT.test(value.slot||'')||!SHA.test(value.sha||'')||!CLIENT_FINGERPRINT.test(value.client||'')||!NAME.test(value.name||'')||!OAUTH_NONCE.test(value.browserDigest||'')||typeof value.gatewayState!=='boolean')throw new ReviewError('Invalid review transaction.',400);
    if(await this.state.storage.get(key))throw new ReviewError('Duplicate review transaction.',409);
-   await this.state.storage.put(key,{slot:value.slot,sha:value.sha,browserDigest:value.browserDigest,gatewayState:value.gatewayState,expires:now+OAUTH_TTL});
+   await this.state.storage.put(key,{slot:value.slot,sha:value.sha,client:value.client,name:value.name,browserDigest:value.browserDigest,gatewayState:value.gatewayState,expires:now+OAUTH_TTL});
    return json({ok:true});
   }
   const stored=await this.state.storage.get(key);
   if(!stored||stored.expires<now){if(stored)await this.state.storage.delete(key);throw new ReviewError('Authentication transaction expired or unknown. Start sign-in again.',400);}
   if(op==='consume'){
-   if(stored.slot!==value.slot||stored.sha!==value.sha)throw new ReviewError('The review changed during authentication. Start sign-in again.',409);
+   if(stored.slot!==value.slot||stored.sha!==value.sha||stored.client!==value.client||stored.name!==value.name)throw new ReviewError('The review changed during authentication. Start sign-in again.',409);
    if(!OAUTH_NONCE.test(value.browserDigest||'')||value.browserDigest!==stored.browserDigest)throw new ReviewError('Authentication belongs to a different browser. Start sign-in again.',400);
    await this.state.storage.delete(key);
   }
-  return json({slot:stored.slot,sha:stored.sha,gatewayState:stored.gatewayState===true});
+  return json({slot:stored.slot,sha:stored.sha,client:stored.client,name:stored.name,gatewayState:stored.gatewayState===true});
  }
  fetch(req){const run=this.tail.then(()=>this.handle(req));this.tail=run.catch(()=>{});return run;}
  async handle(req){
@@ -257,7 +281,7 @@ export class ReviewCoordinator{
    const slot=match[1];
    if(u.searchParams.get('fresh')!=='1'){
     const cached=await this.state.storage.get('route:'+slot);
-    if(cached&&Date.now()-cached.verifiedAt<ROUTE_TTL){
+    if(cached&&CLIENT_FINGERPRINT.test(cached.client||'')&&Date.now()-cached.verifiedAt<ROUTE_TTL){
      await this.touch(slot,cached.name);
      return json(cached);
     }
@@ -283,7 +307,7 @@ export class ReviewCoordinator{
   try{
    const result=await this.open('combined',expected);
    status=result.status;
-   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);const verified=await inspectHomeDocument(this.env,route.name,expected);if(!verified){status=503;detail='private application HTML is not verified';}else{detail='exact revision and private application HTML verified';await inspectAuthorizationTarget(this.env,route.name,expected);}}
+   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);const verified=await inspectHomeDocument(this.env,route.name,expected);if(!verified){status=503;detail='private application HTML is not verified';}else{const auth=await inspectAuthorizationTarget(this.env,route.name,expected,route.client);detail='exact revision and private application HTML verified; Auth0 '+auth+'; database '+route.database;if(auth!=='provider-login'||route.database!=='ok')status=503;}}
    else if(status===202){
     const body=await result.text();
     const match=body.match(/Current startup phase: ([A-Za-z0-9 :()_-]{1,120})\./);
@@ -350,6 +374,7 @@ export class ReviewCoordinator{
   if(c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes)throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
   if(!wake||wake.name!==c.name||wake.sha!==r.sha){wake={name:c.name,sha:r.sha,at:Date.parse(c.created_at)};await this.state.storage.put('wake:'+slot,wake);}
   const probe=await probePrivatePort(env,c.name,r.sha);
+  if(probe.status==='configuration')throw new ReviewError('The private supervisor did not confirm the configured development Auth0 client.');
   if(probe.status==='error')throw new ReviewError('Codespace startup failed: '+probe.stage+'.');
   if(probe.status!=='ok'){
    if(Date.now()-wake.at>BOOT_LIMIT_MS){
@@ -361,7 +386,7 @@ export class ReviewCoordinator{
   }
   const latest=await revision(env,slot);
   if(latest.sha!==r.sha)return page('Updating review','Development or the PR changed during preparation.',202,true);
-  const route={slot,name:c.name,sha:r.sha,verifiedAt:Date.now()};
+  const route={slot,name:c.name,sha:r.sha,client:probe.client,database:probe.database,authentication:probe.authentication,verifiedAt:Date.now()};
   await this.state.storage.put('route:'+slot,route);
   await this.state.storage.delete('resume:'+slot);
   await this.touch(slot,c.name);
@@ -512,7 +537,7 @@ async function proxy(req,env,route,slot,callback=null){
   if(dest.origin===AUTH0_ORIGIN){
    if(u.pathname==='/auth/login'&&dest.pathname==='/authorize'){
     const q=dest.searchParams;
-    if(q.get('client_id')!==DEVELOPMENT_CLIENT||q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'||q.get('connection')!=='Skillor-Development-Users'||!pkceValid(q)||!responseCookies(upstream.headers).some(c=>sanitizeCookie(c)))throw new ReviewError('The application returned an invalid development authorization redirect.');
+    if(await authorizationTargetChecks(dest.href,upstream.status,responseCookies(upstream.headers).some(c=>sanitizeCookie(c)),route.client)!=='ok')throw new ReviewError('The application returned an invalid development authorization redirect.');
     // SDK 1.17 uses PKCE without generating OAuth state. The gateway needs
     // its own one-time state to route a fixed callback back to the exact
     // initiating review and browser; it must not change the SDK transaction.
@@ -520,12 +545,12 @@ async function proxy(req,env,route,slot,callback=null){
     const state=gatewayState?randomNonce():q.get('state');
     if(gatewayState){q.set('state',state);location=dest.href;}
     const nonce=randomNonce();
-    await transaction(env,'register',{kind:'login',state,slot,sha:route.sha,browserDigest:await nonceDigest(nonce),gatewayState});
+    await transaction(env,'register',{kind:'login',state,slot,sha:route.sha,client:route.client,name:route.name,browserDigest:await nonceDigest(nonce),gatewayState});
     h.append('set-cookie',oauthCookie(nonce));
    }else if(u.pathname==='/auth/logout'&&['/oidc/logout','/v2/logout'].includes(dest.pathname)){
     // Preserve the Auth0 SDK's original logout URL, including its return destination.
     const returned=dest.searchParams.get(dest.pathname==='/oidc/logout'?'post_logout_redirect_uri':'returnTo');
-    if(returned!==FIXED_ORIGIN&&returned!==FIXED_ORIGIN+'/')throw new ReviewError('Unexpected SDK logout destination.');
+    if((returned!==FIXED_ORIGIN&&returned!==FIXED_ORIGIN+'/')||(dest.searchParams.has('client_id')&&!await matchesClient(dest.searchParams,route.client)))throw new ReviewError('Unexpected SDK logout destination.');
    }else throw new ReviewError('Unexpected identity-provider redirect.',502);
    h.set('location',location);
   }else if(dest.origin===FIXED_ORIGIN||dest.origin===origin.origin||dest.origin===publicOrigin){
@@ -563,10 +588,10 @@ async function handlePublic(req,env,slot){
   return json({error:'Review is not ready. Reopen the permanent review URL.'},503);
  }
  const route=await resolution.json();
- if(route.slot!==slot||!SHA.test(route.sha||'')||!NAME.test(route.name||''))throw new ReviewError('Invalid review route.');
+ if(route.slot!==slot||!SHA.test(route.sha||'')||!NAME.test(route.name||'')||!CLIENT_FINGERPRINT.test(route.client||''))throw new ReviewError('Invalid review route.');
  if(callback){
-  if(callback.sha!==route.sha)throw new ReviewError('The review changed during sign-in. Start sign-in again.',409);
-  await transaction(env,'consume',{kind:'login',state:u.searchParams.get('state'),slot,sha:route.sha,browserDigest:await nonceDigest(browserNonce(req))});
+  if(callback.sha!==route.sha||callback.client!==route.client||callback.name!==route.name)throw new ReviewError('The review changed during sign-in. Start sign-in again.',409);
+  await transaction(env,'consume',{kind:'login',state:u.searchParams.get('state'),slot,sha:route.sha,client:route.client,name:route.name,browserDigest:await nonceDigest(browserNonce(req))});
  }
  return proxy(req,env,route,slot,callback);
 }

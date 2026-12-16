@@ -27,7 +27,7 @@ test('real creation hook exposes an exact-revision health response even if crede
    await sleep(100);
   }
   assert.equal(result.revision,revision);
-  assert.equal(result.client,createHash('sha256').update('3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J').digest('hex').slice(0,16));
+  assert.equal(result.client,createHash('sha256').update('stale-or-other-client').digest('hex').slice(0,16));
   assert.equal(result.status,'error');
   assert.equal(result.stage,'error:configuration-missing-DATABASE_URL');
   const denied=await fetch('http://127.0.0.1:3000/');
@@ -68,7 +68,7 @@ test('authentication probe checks the actual target and cookie without blocking 
  const source=readFileSync('engineering/review-v2/launch.sh','utf8');
  const block=source.match(/<<'AUTH_PROBE'\n([\s\S]*?)\nAUTH_PROBE/)?.[1];
  assert.ok(block);
- const client='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J';
+ const client='synthetic-development-client';
  const origin='https://review.skillor.in';
  const url='https://skillor-us-prod.us.auth0.com/authorize?'+new URLSearchParams({client_id:client,redirect_uri:origin+'/auth/callback',connection:'Skillor-Development-Users',code_challenge:'A'.repeat(43),code_challenge_method:'S256'});
  const run=(status,location,cookie)=>{
