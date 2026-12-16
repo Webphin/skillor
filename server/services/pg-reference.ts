@@ -8,16 +8,17 @@ export const pgReferenceRepository={
  async search(request:SearchRequest){
   guard()
   // Query only safe metadata. Match with bound SQL parameters; include published
-  // course ancestors for nested canonical paths. Shared policy rechecks scope.
+  // course ancestors and their curriculum metadata for nested lesson paths.
+  // This metadata stays internal; the shared policy projects safe public results.
   const q=request.q.toLowerCase(),type=request.type,category=request.category||''
-  const rows=await prisma.$queryRaw<{payload:PublicRecord}[]>`SELECT payload - 'body' - 'sections' - 'download' - 'modules' AS payload
+  const rows=await prisma.$queryRaw<{payload:PublicRecord}[]>`SELECT payload - 'body' - 'sections' - 'download' AS payload
    FROM skillor_d004_review.content WHERE payload->>'publication'='published' AND payload->>'visibility'='development'
    AND (kind='course' OR ((${type}='' OR kind=${type}) AND
      (${q}='' OR strpos(lower(payload->>'title'),${q})>0 OR strpos(lower(payload->>'summary'),${q})>0 OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(payload->'classification') c WHERE strpos(lower(c),${q})>0))
      AND (${category}='' OR (payload->'classification') ? ${category})))
    ORDER BY public_id LIMIT 1001`
   if(rows.length>1000)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
-  const choices=await prisma.$queryRaw<{payload:PublicRecord}[]>`SELECT payload - 'body' - 'sections' - 'download' - 'modules' AS payload FROM skillor_d004_review.content WHERE payload->>'publication'='published' AND payload->>'visibility'='development' ORDER BY public_id LIMIT 1001`
+  const choices=await prisma.$queryRaw<{payload:PublicRecord}[]>`SELECT payload - 'body' - 'sections' - 'download' AS payload FROM skillor_d004_review.content WHERE payload->>'publication'='published' AND payload->>'visibility'='development' ORDER BY public_id LIMIT 1001`
   if(choices.length>1000)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
   const results=searchRecords(rows.map(r=>r.payload),request,true)
   return {...results,categories:searchRecords(choices.map(r=>r.payload),normalizeSearch({type:request.type},request.scope),true).categories}
