@@ -21,7 +21,6 @@ const account=useState<boolean>('review-account',()=>false)
 const {data}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
 watch(data,v=>{account.value=!!v?.signedIn;if(!account.value)profileOpen.value=false},{immediate:true})
 const loginLink=computed(()=>'/auth/login?'+new URLSearchParams({returnTo:safeReturnTo(route.fullPath)}))
-const signupLink=computed(()=>loginLink.value+'&screen_hint=signup')
 async function signOut(){
   if(signingOut.value)return
   signingOut.value=true;signOutError.value=false
@@ -122,7 +121,6 @@ watch(() => route.fullPath, () => closePanels())
         <NuxtLink to="/guidance">Guidance</NuxtLink>
         <NuxtLink to="/about">About Skillor</NuxtLink>
         <NuxtLink to="/contact">Contact</NuxtLink>
-        <a v-if="config.public.reviewAuth&&!account" :href="signupLink">Create account</a>
       </nav>
     </SkContainer>
   </header>
@@ -155,3 +153,4 @@ watch(() => route.fullPath, () => closePanels())
 @media(min-width:80rem) { .desktop-nav { gap:var(--sk-space-3); } .search-toggle span { display:inline; } }
 @media(max-width:23rem) { .header-row { gap:0; } .header-actions { gap:0; } .account-link { font-size:var(--sk-type-secondary); } }
 </style>
+
