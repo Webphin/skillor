@@ -10,7 +10,8 @@ export default defineEventHandler(async event=>{
  const asset=await referenceFor(event)!.downloadable(id.toLowerCase())
  if(!asset)throw createError({statusCode:404,statusMessage:'Resource not found'})
  setResponseHeader(event,'Content-Type',asset.mime+'; charset=utf-8')
- setResponseHeader(event,'Content-Disposition','attachment; filename="'+asset.filename+'"')
+ const safeFilename=asset.filename.replace(/[\r\n"\\;\x00-\x1f\x7f]/g,'_').replace(/^\.+$/,'download.txt').slice(0,180) || 'download.txt'
+ setResponseHeader(event,'Content-Disposition','attachment; filename="'+safeFilename+'"')
  setResponseHeader(event,'X-Content-Type-Options','nosniff')
  return asset.text
 })
