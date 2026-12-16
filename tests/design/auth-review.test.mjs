@@ -51,7 +51,9 @@ test('confirmation receipt contains only non-secret targets and cannot survive t
 test('authenticated application checks target confirmation before session access',()=>{
   const middleware=readFileSync(new URL('../../server/middleware/user-sync.ts',import.meta.url),'utf8')
   assert.match(middleware,/reviewTargetConfirmed\(process.env\)/)
-  assert.ok(middleware.indexOf('reviewTargetConfirmed(process.env)') < middleware.indexOf('auth0.getSession()'))
+  const guard=middleware.indexOf('reviewTargetConfirmed(process.env)')
+  const session=middleware.indexOf('useAuth0(event).getSession()')
+  assert.ok(guard>=0 && session>guard)
   for(const file of ['shared/site/auth-review.ts','.env.example','server/middleware/user-sync.ts']){
     assert.doesNotMatch(readFileSync(new URL('../../'+file,import.meta.url),'utf8'),/SKILLOR_REVIEW_CLIENT_ID|SKILLOR_REVIEW_DB_HOST/)
   }

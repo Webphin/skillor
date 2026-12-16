@@ -43,12 +43,11 @@ export default defineEventHandler(async (event) => {
     return;
   }
 
-  const auth0 = useAuth0(event);
-
   let session;
 
   try {
-    session = await auth0.getSession();
+    // A failed SDK initialization or session read is not an authenticated user.
+    session = await useAuth0(event).getSession();
   } catch {
     return;
   }
