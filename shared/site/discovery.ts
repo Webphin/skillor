@@ -2,7 +2,6 @@
 // authoritative record retrieval. This module never exposes protected bodies.
 import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes, type SearchType, type SectionKey } from './navigation.ts'
 
-export type CurriculumModule = { title:string; lessons:readonly string[]; publication?:'draft'|'published'|'archived'; visibility?:'reviewed'|'development' }
 export type PublicRecord = {
   type: SearchType; publicId: string; slug: string; title: string; summary: string
   classification: readonly string[]
@@ -10,8 +9,6 @@ export type PublicRecord = {
   visibility: 'reviewed' | 'development'
   access: 'open' | 'authenticated'
   coursePublicId?: string
-  // Transitional reference metadata. The authoritative D005/D012 repository must supply module membership.
-  modules?: readonly CurriculumModule[]
   eventStatus?: 'upcoming' | 'previous'
 }
 export type SearchRequest = { q: string; type: SearchType | ''; scope: SectionKey | ''; page: number; category?:string; eventStatus?:'upcoming'|'previous' }
@@ -35,13 +32,10 @@ export function discoverable(r: PublicRecord, allowDevelopment=false): boolean {
     isPublicId(r.publicId) && isSlug(r.slug) && typeof r.title==='string' && r.title.trim().length>0
 }
 export type PublicResult = { type: SearchType; title: string; summary: string; url: string }
-const moduleVisible=(m:CurriculumModule,allowDevelopment:boolean)=>
-  (m.publication===undefined||m.publication==='published')&&(m.visibility===undefined||m.visibility==='reviewed'||allowDevelopment&&m.visibility==='development')
 function parentOf(r: PublicRecord, records: readonly PublicRecord[], allowDevelopment=false) {
   const id=r.coursePublicId
   if (!isPublicId(id)) return undefined
-  return records.find(p=>p.type==='course' && p.publicId.toLowerCase()===id.toLowerCase() && discoverable(p,allowDevelopment) &&
-    (p.modules===undefined||p.modules.some(m=>moduleVisible(m,allowDevelopment)&&m.lessons.some(lessonId=>lessonId.toLowerCase()===r.publicId.toLowerCase()))))
+  return records.find(p=>p.type==='course' && p.publicId.toLowerCase()===id.toLowerCase() && discoverable(p,allowDevelopment))
 }
 export function publicResult(r: PublicRecord, records: readonly PublicRecord[], allowDevelopment=false): PublicResult | null {
   if (!discoverable(r,allowDevelopment)) return null
@@ -53,23 +47,6 @@ export function publicResult(r: PublicRecord, records: readonly PublicRecord[], 
   } else url=contentPath(sectionByType[r.type],r.publicId,r.slug)
   return {type:r.type,title:r.title.slice(0,240),summary:r.summary.slice(0,320),url}
 }
-// Module and lesson arrays are authored order, not database row order. Only
-// public metadata is returned, including for lessons requiring sign-in.
-export function orderedReferenceCurriculum(course:PublicRecord,records:readonly PublicRecord[],allowDevelopment=false){
-  if(course.type!=='course'||!discoverable(course,allowDevelopment))return []
-  const lessons=new Map(records.filter(r=>r.type==='lesson'&&r.coursePublicId?.toLowerCase()===course.publicId.toLowerCase()).map(r=>[r.publicId.toLowerCase(),r]))
-  const seen=new Set<string>()
-  return (course.modules??[]).filter(m=>moduleVisible(m,allowDevelopment)).map(m=>({
-    title:m.title,
-    lessons:m.lessons.flatMap(id=>{
-      const key=id.toLowerCase(),record=lessons.get(key)
-      if(!record||seen.has(key))return []
-      const result=publicResult(record,records,allowDevelopment)
-      if(!result)return []
-      seen.add(key);return [result]
-    })
-  })).filter(m=>m.lessons.length)
-}
 export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment=false) {
   const q=req.q.toLowerCase()
   const matching=records.filter(r=>discoverable(r,allowDevelopment) && (!req.scope||sectionByType[r.type]===req.scope) &&
@@ -77,7 +54,7 @@ export function searchRecords(records: readonly PublicRecord[], req: SearchReque
   const results=matching.map(r=>publicResult(r,records,allowDevelopment)).filter((r):r is PublicResult=>r!==null)
   results.sort((a,b)=>Number(b.title.toLowerCase().includes(q))-Number(a.title.toLowerCase().includes(q))||a.title.localeCompare(b.title)||a.url.localeCompare(b.url))
   const start=(req.page-1)*PAGE_SIZE
-  const categories=[...new Set(records.filter(r=>publicResult(r,records,allowDevelopment)!==null&&(!req.scope||sectionByType[r.type]===req.scope)&&(!req.type||r.type===req.type)).flatMap(r=>r.classification))].sort()
+  const categories=[...new Set(records.filter(r=>discoverable(r,allowDevelopment)&&(!req.scope||sectionByType[r.type]===req.scope)&&(!req.type||r.type===req.type)).flatMap(r=>r.classification))].sort()
   return {items:results.slice(start,start+PAGE_SIZE),total:results.length,page:req.page,pageSize:PAGE_SIZE,categories}
 }
 export type DetailRequest = { section: SectionKey; publicId: string; slug: string; coursePublicId?: string; courseSlug?: string }
