@@ -37,7 +37,16 @@ const server=createServer(async(req,res)=>{
  if(phase()!=='ready'){res.writeHead(503,{'cache-control':'no-store'});return res.end('Review application is not ready');}
  const headers={...req.headers};
  for(const key of Object.keys(headers))if(key==='x-github-token'||key.startsWith('cf-access-')||key==='cf-authorization')delete headers[key];
- const upstream=request({hostname:'127.0.0.1',port:3100,path:req.url,method:req.method,headers},r=>{res.writeHead(r.statusCode||502,r.headers);r.pipe(res);});
+ const envelope=headers['x-skillor-review-auth-envelope']==='1'&&req.method==='GET'&&['/auth/login','/auth/callback','/auth/logout'].includes(new URL(req.url,'http://localhost').pathname);
+ delete headers['x-skillor-review-auth-envelope'];
+ const upstream=request({hostname:'127.0.0.1',port:3100,path:req.url,method:req.method,headers},r=>{
+  if(envelope&&[302,303,307,308].includes(r.statusCode)&&typeof r.headers.location==='string'){
+   r.resume();
+   res.writeHead(200,{'content-type':'application/vnd.skillor.review-auth+json','cache-control':'private, no-store'});
+   return res.end(JSON.stringify({status:r.statusCode,location:r.headers.location,cookies:r.headers['set-cookie']||[]}));
+  }
+  res.writeHead(r.statusCode||502,r.headers);r.pipe(res);
+ });
  upstream.on('error',()=>{if(!res.headersSent)res.writeHead(503,{'cache-control':'no-store'});res.end('Review application unavailable');});
  req.on('aborted',()=>upstream.destroy());req.pipe(upstream);
 });
@@ -51,3 +60,4 @@ server.listen(3000,'0.0.0.0',()=>{
 });
 const stop=()=>{if(stopping)return;stopping=true;child?.kill('SIGTERM');server.close();setTimeout(()=>process.exit(0),1500).unref();};
 process.on('SIGTERM',stop);process.on('SIGINT',stop);
+
