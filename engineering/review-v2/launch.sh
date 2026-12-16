@@ -3,10 +3,8 @@ set -Eeuo pipefail
 cd "$(git rev-parse --show-toplevel)"
 state="$HOME/.skillor-review-v2"
 mkdir -p "$state"
-# This is a public identifier, not a credential. Use the existing trusted
-# development application pin rather than a stale or mis-scoped secret.
-# The real client secret is still mandatory; arbitrary client IDs never run.
-export NUXT_AUTH0_CLIENT_ID=3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J
+# Auth0 identifiers come from Codespaces environment configuration.
+# Never overwrite the supplied application identifier.
 # Both creation and restart hooks call the same locked supervisor.
 case "${1:-}" in
   supervise)
@@ -90,7 +88,7 @@ NUXT_AUTH0_DOMAIN="${NUXT_AUTH0_DOMAIN%/}"
 NUXT_AUTH0_CLIENT_ID="$(printf '%s' "$NUXT_AUTH0_CLIENT_ID" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 export NUXT_AUTH0_DOMAIN NUXT_AUTH0_CLIENT_ID
 [[ "$NUXT_AUTH0_DOMAIN" == skillor-us-prod.us.auth0.com ]] || fail_config auth0-domain
-[[ "$NUXT_AUTH0_CLIENT_ID" == 3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J ]] || fail_config auth0-client
+[[ "$NUXT_AUTH0_CLIENT_ID" =~ ^[A-Za-z0-9_-]{8,128}$ ]] || fail_config auth0-client
 [[ "$NUXT_AUTH0_SESSION_SECRET" =~ ^[a-fA-F0-9]{64,}$ ]] || fail_config session-secret
 receipt="$(node --input-type=module <<'NODE'
 const e=process.env;
@@ -102,7 +100,7 @@ if(direct.hostname!==host||pooled.hostname.replace(/-pooler\./,'.')!==host)rejec
 if(direct.pathname!=='/neondb'||pooled.pathname!==direct.pathname)reject('database-name');
 if(direct.username!==pooled.username||!direct.username||!direct.password||!pooled.password)reject('database-role');
 if(![direct,pooled].every(u=>['postgres:','postgresql:'].includes(u.protocol)&&(!u.port||u.port==='5432')&&['require','verify-ca','verify-full'].includes(u.searchParams.get('sslmode'))))reject('database-tls');
-if(e.NUXT_AUTH0_DOMAIN!=='skillor-us-prod.us.auth0.com'||e.NUXT_AUTH0_CLIENT_ID!=='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J'||!(/^[a-f0-9]{64,}$/i).test(e.NUXT_AUTH0_SESSION_SECRET))reject('auth0-client');
+if(e.NUXT_AUTH0_DOMAIN!=='skillor-us-prod.us.auth0.com'||!(/^[A-Za-z0-9_-]{8,128}$/).test(e.NUXT_AUTH0_CLIENT_ID)||!(/^[a-f0-9]{64,}$/i).test(e.NUXT_AUTH0_SESSION_SECRET))reject('auth0-client');
 process.stdout.write(JSON.stringify({origin:'https://review.skillor.in',domain:e.NUXT_AUTH0_DOMAIN,clientId:e.NUXT_AUTH0_CLIENT_ID,databaseHost:host,database:'neondb',role:direct.username}));
 NODE
 )"
