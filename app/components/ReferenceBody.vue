@@ -9,8 +9,12 @@ const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'" :id="b.id">{{b.text}}</h2>
-      <p v-else-if="b.kind==='paragraph'">{{b.text}}</p>
-      <ul v-else-if="b.kind==='list'"><li v-for="(item,j) in b.items" :key="j">{{item}}</li></ul>
+      <p v-else-if="b.kind==='paragraph'"><ReferenceInline :text="b.text"/></p>
+      <pre v-else-if="b.kind==='code'"><code>{{b.text}}</code></pre>
+      <blockquote v-else-if="b.kind==='callout'"><ReferenceInline :text="b.text"/></blockquote>
+      <p v-else-if="b.kind==='equation'" class="equation"><code>{{b.text}}</code></p>
+      <ol v-else-if="b.kind==='list'&&b.ordered"><li v-for="(item,j) in b.items" :key="j"><ReferenceInline :text="item"/></li></ol>
+      <ul v-else-if="b.kind==='list'"><li v-for="(item,j) in b.items" :key="j"><ReferenceInline :text="item"/></li></ul>
       <div v-else-if="b.kind==='table'" class="sk-table-scroll" tabindex="0" role="region" aria-label="Reference data table"><table class="sk-tabular"><thead><tr><th v-for="(cell,j) in b.headers" :key="j" scope="col">{{cell}}</th></tr></thead><tbody><tr v-for="(row,j) in b.rows" :key="j"><td v-for="(cell,k) in row" :key="k">{{cell}}</td></tr></tbody></table></div>
     </template>
   </div>
@@ -21,4 +25,4 @@ const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
 .reference-body h2{scroll-margin-block-start:calc(var(--sk-header-height) + 2rem)}
 .reference-body table{width:100%}
 .reference-body .sk-table-scroll{border:1px solid var(--sk-border);border-radius:var(--sk-radius-control)}
-</style>
+pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-radius:var(--sk-radius-control)}blockquote{border-inline-start:3px solid var(--sk-border);padding-inline-start:1rem;margin-inline:0}</style>

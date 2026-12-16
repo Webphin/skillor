@@ -1,0 +1,59 @@
+// Isolated D005 development adapter. No production or D004 table access.
+import { prisma } from '../utils/db'
+import { reviewTargetConfirmed } from '../../shared/site/auth-review'
+import {resolveDetail,type DetailRequest,type SearchRequest} from '../../shared/site/discovery'
+import {scopedSearch,type ContentRecord,type Practice} from '../../shared/site/d005-content'
+import type {Prisma} from '@prisma/client'
+type DB=Prisma.TransactionClient
+function guard(){if(!reviewTargetConfirmed(process.env))throw createError({statusCode:503,statusMessage:'Development target not verified'})}
+const tables=['article','course','career','project','webinar','resource','lesson'] as const
+async function list(db:DB):Promise<ContentRecord[]> {
+ const records=await db.$queryRaw<ContentRecord[]>`SELECT type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus" FROM skillor_d005_review.discovery ORDER BY public_id LIMIT 1001`
+ if(records.length>1000)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
+ return records
+}
+type DetailRow={markdown:string;assetId:string|null;practice?:Practice[];language?:string;level?:string;startsAt?:string;endsAt?:string;timeZone?:string;format?:string}
+async function body(db:DB,type:ContentRecord['type'],id:string){
+ if(!tables.includes(type))return null
+ // Table and column identifiers selected exclusively from fixed code; the identity is bound.
+ const extra=type==='course'?',language,level':type==='lesson'||type==='project'?',practice':type==='webinar'?',starts_at::text AS "startsAt",ends_at::text AS "endsAt",time_zone AS "timeZone"':type==='resource'?',format':''
+ const rows=await db.$queryRawUnsafe<DetailRow[]>('SELECT markdown,asset_id::text AS "assetId"'+extra+' FROM skillor_d005_review.'+type+' WHERE public_id=$1::uuid AND publication=\'published\'',id)
+ return rows[0]||null
+}
+export const d005Postgres={
+ async search(request:SearchRequest){guard();return scopedSearch(await list(prisma),request)},
+ async detail(){guard();return list(prisma)},
+ async select(request:DetailRequest,authenticated:boolean){
+  guard()
+  return prisma.$transaction(async tx=>{
+   const rows=await list(tx),result=resolveDetail(rows,request,authenticated,true)
+   if(result.status!=='found')return {result,list:rows,record:null}
+   const meta=rows.find(r=>r.publicId===request.publicId.toLowerCase())
+   const content=meta?await body(tx,meta.type,meta.publicId):null
+   return {result,list:rows,record:meta&&content?{...meta,...content,assetId:content.assetId||undefined}:null}
+  },{isolationLevel:'RepeatableRead'})
+ },
+ async downloadable(id:string){
+  guard();return prisma.$transaction(async tx=>{
+   const rows=await list(tx),record=rows.find(r=>r.publicId===id)
+   if(!record)return null
+   const content=await body(tx,record.type,id);if(!content?.assetId)return null
+   const assets=await tx.$queryRaw<{filename:string;mime:string;text:string}[]>`SELECT filename,mime,reference_text AS text FROM skillor_d005_review.media_asset WHERE id=${content.assetId}::uuid`
+   return assets[0]||null
+  },{isolationLevel:'RepeatableRead'})
+ },
+ async questions(id:string){
+  guard();return prisma.$transaction(async tx=>{
+   const record=(await list(tx)).find(r=>r.publicId===id&&(r.type==='lesson'||r.type==='project'))
+   if(!record)return []
+   return (await body(tx,record.type,id))?.practice||[]
+  },{isolationLevel:'RepeatableRead'})
+ },
+ async register(publicId:string,subject:string){
+  guard();return prisma.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND ends_at>now() ON CONFLICT DO NOTHING`
+ },
+ async registered(publicId:string,subject:string){
+  guard();const rows=await prisma.$queryRaw<{registered:boolean}[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar w ON w.id=r.webinar_id WHERE w.public_id=${publicId}::uuid AND w.publication='published' AND r.auth_subject=${subject}) AS registered`
+  return rows[0]?.registered===true
+ }
+}

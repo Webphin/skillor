@@ -12,5 +12,5 @@ test('reference Markdown renders bounded headings, tables and lists without exec
 })
 test('genuine webinar registration is session and origin protected',()=>{
  const api=readFileSync(new URL('../../server/api/v1/review-webinar-registration.post.ts',import.meta.url),'utf8')
- assert.match(api,/!hasAccount\(event\)/);assert.match(api,/getHeader\(event,'origin'\)/);assert.match(api,/event.context.skillorSubject/);assert.match(api,/pgReferenceRepository.registered/)
+ assert.match(api,/!hasAccount\(event\)/);assert.match(api,/getHeader\(event,'origin'\)/);assert.match(api,/event.context.skillorSubject/);assert.match(api,/d005Postgres.registered/)
 })

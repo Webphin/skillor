@@ -1,0 +1,16 @@
+// Synthetic account and reference content only for the existing credential-free CI mode.
+import raw from '../../content/development/d005-content.json' with {type:'json'}
+import {flatten,metadata,scopedSearch, type ContentPackage} from '../../shared/site/d005-content'
+import {resolveDetail, type DetailRequest, type SearchRequest} from '../../shared/site/discovery'
+const pkg=raw as ContentPackage
+const rows=()=>flatten(pkg)
+export const d005Fixture={
+ async search(request:SearchRequest){return scopedSearch(metadata(rows()),request)},
+ async detail(){return metadata(rows())},
+ async select(request:DetailRequest,authenticated:boolean){
+  const all=rows(),list=metadata(all),result=resolveDetail(list,request,authenticated,true)
+  return {result,list,record:result.status==='found'?all.find(r=>r.publicId===request.publicId.toLowerCase())||null:null}
+ },
+ async downloadable(id:string){const r=rows().find(r=>r.publicId===id&&r.publication==='published'&&r.assetId);return r?pkg.assets.find(a=>a.id===r.assetId)||null:null},
+ async questions(id:string){return rows().find(r=>r.publicId===id&&r.publication==='published')?.practice||[]}
+}
