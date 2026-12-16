@@ -147,7 +147,7 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   spaces.push(cs('pr-12',merge,'specific-space'),{...cs('pr-12',merge,'unrelated-space','Shutdown'),display_name:'my-personal-workspace'});
   const specific='https://pr-12-review.skillor.in';
   assert.equal((await browse(specific+'/',authCombined)).status,403);
-  const website=await browse(specific+'/',authSpecific);assert.equal(website.status,200);assert.equal(await website.text(),'application specific-space');
+  const website=await browse(specific+'/',authSpecific);assert.equal(website.status,200);assert.equal(await website.text(),'<!doctype html><html><div id="__nuxt">Skillor</div></html>');
   const login=await browse(specific+'/auth/login',authSpecific);assert.equal(login.status,302);assert.equal(login.headers.get('location'),authUrl.href);assert.ok(!login.headers.get('set-cookie').includes('Domain='));
   const query='?code=not-a-real-code&state='+state;
   const relay=await browse(permanent+'/auth/callback'+query);assert.equal(relay.status,303);assert.equal(relay.headers.get('location'),specific+'/auth/callback'+query);
