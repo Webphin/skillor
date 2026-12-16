@@ -68,7 +68,7 @@ test('authentication probe checks the actual target and cookie without blocking 
  const source=readFileSync('engineering/review-v2/launch.sh','utf8');
  const block=source.match(/<<'AUTH_PROBE'\n([\s\S]*?)\nAUTH_PROBE/)?.[1];
  assert.ok(block);
- const client='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J';
+ const client='synthetic-development-client';
  const origin='https://review.skillor.in';
  const url='https://skillor-us-prod.us.auth0.com/authorize?'+new URLSearchParams({client_id:client,redirect_uri:origin+'/auth/callback',connection:'Skillor-Development-Users',code_challenge:'A'.repeat(43),code_challenge_method:'S256'});
  const run=(status,location,cookie)=>{
