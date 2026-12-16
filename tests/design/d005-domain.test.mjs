@@ -6,7 +6,7 @@ const pub=n=>'0193d001-0000-4000-8000-'+String(n).padStart(12,'0')
 const identity=(n,title)=>({id:id(n),publicId:pub(n),slug:title.toLowerCase().replaceAll(' ','-'),title})
 const live={publication:'published',visibility:'development',publishedAt:'2026-12-01T00:00:00Z'}
 const lesson=(n,title,order,access='authenticated')=>({...identity(n,title),...live,moduleId:id(2),order,access,markdown:'Protected lesson text'})
-const course={...identity(1,'Sample course'),...live,kind:'course',summary:'Introduction',categoryIds:[id(20)],tags:['skills'],modules:[{id:id(2),courseId:id(1),title:'Module',order:1,lessons:[lesson(4,'Second lesson',2),lesson(3,'First lesson',1,'open'),{...lesson(5,'Draft lesson',3),publication:'draft',publishedAt:null}]}]}
+const course={...identity(1,'Sample course'),...live,kind:'course',summary:'Introduction',categoryIds:[id(20)],tags:['skills'],modules:[{...live,id:id(2),courseId:id(1),title:'Module',order:1,lessons:[lesson(4,'Second lesson',2),lesson(3,'First lesson',1,'open'),{...lesson(5,'Draft lesson',3),publication:'draft',publishedAt:null}]}]}
 test('ordered curriculum has no draft or protected body; development content stays isolated',()=>{
  validateCourse(course)
  assert.deepEqual(curriculum(course),[])
@@ -33,4 +33,26 @@ test('classifications are independent and suggestions never cross content system
  assert.deepEqual(suggestions(course,[article,other],true).map(x=>x.title),['Other course'])
  assert.deepEqual(suggestions(course,[article,other]),[])
  assert.equal(visible({...live,publication:'draft'},true),false)
+})
+
+test('draft or archived module hides every child; a published course requires useful material',()=>{
+ const hidden={...course.modules[0],publication:'draft',publishedAt:null}
+ const draft={...course,publication:'draft',publishedAt:null,modules:[]}
+ assert.doesNotThrow(()=>validateCourse(draft))
+ assert.throws(()=>validateCourse({...course,modules:[hidden]}),/visible lesson/)
+ assert.deepEqual(curriculum({...course,modules:[hidden]},true),[])
+ assert.equal(classroom({...course,modules:[hidden]},pub(3),true,true).status,'not-found')
+ const archived={...hidden,publication:'archived'}
+ assert.deepEqual(curriculum({...course,modules:[archived]},true),[])
+ const reviewed={...course,visibility:'reviewed',modules:[{...course.modules[0],visibility:'development'}]}
+ assert.throws(()=>validateCourse(reviewed),/visible lesson/)
+})
+test('navigation skips hidden modules and respects published order across groups',()=>{
+ const next={...course.modules[0],id:id(10),order:3,title:'Next',lessons:[{...lesson(11,'Third lesson',1),moduleId:id(10)}]}
+ const hidden={...course.modules[0],id:id(12),order:2,title:'Hidden',publication:'draft',publishedAt:null,lessons:[{...lesson(13,'Hidden lesson',1),moduleId:id(12)}]}
+ const expanded={...course,modules:[next,hidden,course.modules[0]]}
+ validateCourse(expanded)
+ assert.deepEqual(curriculum(expanded,true).map(x=>x.title),['Module','Next'])
+ assert.equal(classroom(expanded,pub(4),true,true).next.publicId,pub(11))
+ assert.equal(classroom(expanded,pub(13),true,true).status,'not-found')
 })
