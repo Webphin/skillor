@@ -1,4 +1,4 @@
-const REPO='codewptech/skillor';
+const REPO='Webphin/skillor';
 const ROOT='/repos/'+REPO;
 const CONFIG='.devcontainer/review/devcontainer.json';
 const PREFIX='skrev2-';
@@ -198,7 +198,7 @@ async function gh(env,path,method='GET',body){
 // Read-only diagnostic compares the Worker entrypoint with the coordinator's
 // API path. Never returns a token, response body, user data or raw exception.
 async function githubConnectivity(env){
- const checks=[['public','https://api.github.com/repos/codewptech/skillor',false],['authorized','https://api.github.com/repos/codewptech/skillor/git/ref/heads/development',true]];
+ const checks=[['public','https://api.github.com/repos/Webphin/skillor',false],['authorized','https://api.github.com/repos/Webphin/skillor/git/ref/heads/development',true]];
  return Promise.all(checks.map(async([label,url,auth])=>{
   try{
    const r=await fetch(url,{headers:{'user-agent':'Skillor-Review-v2',accept:'application/vnd.github+json',...(auth?{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN}:{})},redirect:'manual',signal:AbortSignal.timeout(8000)});

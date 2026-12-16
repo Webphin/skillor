@@ -5,7 +5,12 @@ import {readFileSync} from 'node:fs';
 import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,slotFromHost,originForSlot,sanitizeCookie,authClientFingerprint,authorizationTargetChecks,homeDocumentChecks} from '../../engineering/review-v2/gateway.mjs';
 
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40);
-const repo='codewptech/skillor',config='.devcontainer/review/devcontainer.json';
+const repo='Webphin/skillor',config='.devcontainer/review/devcontainer.json';
+test('gateway repository identity is current and legacy owner is absent',()=>{
+ const source=readFileSync('engineering/review-v2/gateway.mjs','utf8');
+ assert.match(source,/const REPO='Webphin\/skillor'/);
+ assert.doesNotMatch(source,/codewptech\/skillor/i);
+});
 const client='synthetic-development-client';
 const permanent='https://review.skillor.in';
 const issuer='https://test.cloudflareaccess.com';
