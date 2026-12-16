@@ -53,7 +53,7 @@ export const d005Postgres={
   guard();return prisma.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND ends_at>now() AND NOT cancelled ON CONFLICT DO NOTHING`
  },
  async registered(publicId:string,subject:string){
-  guard();const rows=await prisma.$queryRaw<{registered:boolean}[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar w ON w.id=r.webinar_id WHERE w.public_id=${publicId}::uuid AND w.publication='published' AND r.auth_subject=${subject}) AS registered`
+  guard();const rows=await prisma.$queryRaw<{registered:boolean}[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar w ON w.id=r.webinar_id WHERE w.public_id=${publicId}::uuid AND w.publication='published' AND w.ends_at>now() AND NOT w.cancelled AND r.auth_subject=${subject}) AS registered`
   return rows[0]?.registered===true
  }
 }

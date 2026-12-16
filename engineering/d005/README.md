@@ -3,7 +3,7 @@
 This candidate replaces the D004 generic reference-content adapter **only in private review modes**. The existing development database now has the separately approved `skillor_d005_review` schema. D004 and production data remain unchanged. There are six independently modeled systems, four ordered modules, five ordered lessons and five reusable test assets. The public discovery view contains metadata only. Bodies are acquired after canonical identity and authorization checks in a repeatable-read transaction. There is no activity/answer tracking.
 
 ## Local publishing
-Use Node 24 in the project's existing development environment. Edit a copy of `content/development/d005-content.json`; internal UUIDv7 and public UUIDv4 must remain stable. Module IDs are internal. Classifications are stored per content system and edited as data. Mark removed material archived (do not delete from a package to unpublish).
+Use Node 24 in the project's existing development environment. Edit a copy of `content/development/d005-content.json`; internal UUIDv7 and public UUIDv4 must remain stable. Module IDs are internal. Classifications are stored independently per content system and edited as data. Rename categories by updating the relevant system's classification lists; no code change is required. Existing records and modules must remain in the package (archive instead of removing). Reordering the full hierarchy is transactional. Mark removed material archived (do not delete from a package to unpublish).
 
 ```sh
 node engineering/d005/publish.mjs validate content/development/d005-content.json
@@ -18,6 +18,6 @@ Update records by editing the package and validating it. Apply the validated pac
 
 ## Review
 - Visit Learn and open both courses. Explore ordered modules, public and protected lessons, responsive classroom and the three question types. Guests see neither protected lesson bodies nor answer keys. Sign in to check answers; no attempts or scores are persisted.
-- Visit all five other catalogues. Search/filter independently and globally, open details, follow stable URLs, verify CSV access with and without sign-in.
+- Visit all five other catalogues. Project guidance is separately authorized; course notes appear only when supplied. Search/filter independently and globally, open details, follow stable URLs, verify CSV access with and without sign-in.
 - Webinar dates are simulated reference dates, not live events; registration is idempotent and only on the real authenticated development environment. No Zoom integration or real event link.
 - Markdown is rendered as inert Vue text/structured elements. The reference media adapter supports small CSVs; full production storage, signed media, final data model, operational CMS, rich math/video, and later content creation workflows are not delivered by this development-only candidate (D012–D015 and other later decisions).
