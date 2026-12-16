@@ -56,7 +56,7 @@ test('launcher accepts only the isolated development database and Auth0 applicat
  assert.equal(out.databaseHost,host);assert.equal(out.origin,permanent);assert.equal(out.clientId,client);
  const run=overrides=>execFileSync(process.execPath,['--input-type=module','-e',block],{env:{...env,...overrides},stdio:'pipe'});
  assert.equal(run({DIRECT_URL:'postgresql://test:dummy@ep-delicate-morning-bi3ejo2a.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'}).toString(),'REJECT:database-host');
- assert.equal(run({NUXT_AUTH0_CLIENT_ID:'production-client'}).toString(),'REJECT:auth0-client');
+ assert.equal(run({NUXT_AUTH0_CLIENT_ID:'invalid client id'}).toString(),'REJECT:auth0-client');
  assert.ok(source.includes('SKILLOR_REVIEW_ORIGIN=$permanent_origin'));
  assert.ok(source.includes('synthetic-build-not-a-secret'));
 });
@@ -122,7 +122,7 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   throw Error('Unexpected '+m+' '+u.hostname+p);
  };
  try{
-  const env={GITHUB_REVIEW_TOKEN:'mock-only',ACCESS_AUD:'combined-aud',ACCESS_SPECIFIC_AUD:'specific-aud',ACCESS_ISSUER:issuer,OWNER_EMAIL:'owner@example.test'};
+  const env={NUXT_AUTH0_CLIENT_ID:client,GITHUB_REVIEW_TOKEN:'mock-only',ACCESS_AUD:'combined-aud',ACCESS_SPECIFIC_AUD:'specific-aud',ACCESS_ISSUER:issuer,OWNER_EMAIL:'owner@example.test'};
   const d=new ReviewCoordinator({storage:{get:async k=>storage.get(k),put:async(k,v)=>storage.set(k,v),delete:async k=>storage.delete(k),list:async({prefix})=>new Map([...storage].filter(([k])=>k.startsWith(prefix)))}},env);
   env.COORDINATOR={idFromName:x=>x,get:()=>({fetch:(url,init)=>d.fetch(new Request(url,init))})};
   const open=()=>d.fetch(new Request('https://review.internal/open/combined?fresh=1'));
@@ -192,13 +192,13 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
 test('SDK diagnostic identifies mismatches without returning redirect values',()=>{
  const checked=new URL('https://skillor-us-prod.us.auth0.com/authorize');
  for(const [k,v] of Object.entries({client_id:client,redirect_uri:permanent+'/auth/callback',connection:'Skillor-Development-Users',state:'private-state',code_challenge:'A'.repeat(43),code_challenge_method:'S256'}))checked.searchParams.set(k,v)
- assert.equal(authorizationTargetChecks(checked.href,302,true),'ok')
- checked.searchParams.delete('state');assert.equal(authorizationTargetChecks(checked.href,302,true),'ok')
- checked.searchParams.delete('code_challenge');assert.equal(authorizationTargetChecks(checked.href,302,true),'pkce-missing');checked.searchParams.set('code_challenge','A'.repeat(43))
+ assert.equal(authorizationTargetChecks(checked.href,302,true,client),'ok')
+ checked.searchParams.delete('state');assert.equal(authorizationTargetChecks(checked.href,302,true,client),'ok')
+ checked.searchParams.delete('code_challenge');assert.equal(authorizationTargetChecks(checked.href,302,true,client),'pkce-missing');checked.searchParams.set('code_challenge','A'.repeat(43))
  checked.searchParams.set('redirect_uri','https://elsewhere.example/private-path');checked.searchParams.delete('connection');
- assert.equal(authorizationTargetChecks(checked.href,302,true),'callback-origin,callback-path,connection-missing')
- assert.doesNotMatch(authorizationTargetChecks(checked.href,302,true),/private-state|elsewhere|private-path/)
- assert.equal(authorizationTargetChecks(null,503,false),'http-503,location-missing')
+ assert.equal(authorizationTargetChecks(checked.href,302,true,client),'callback-origin,callback-path,connection-missing')
+ assert.doesNotMatch(authorizationTargetChecks(checked.href,302,true,client),/private-state|elsewhere|private-path/)
+ assert.equal(authorizationTargetChecks(null,503,false,client),'http-503,location-missing')
 })
 
 
