@@ -130,17 +130,6 @@ try{
  await eventually(async()=>{const current=await evaluate("location.pathname");if(current==='/sign-in')await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(resourcePath)+" && !!document.querySelector('main a[href*=\"review-download\"]')");},'Sign-in return or download action failed');
  const downloaded=await evaluate("(async()=>{const r=await fetch("+JSON.stringify(downloadPath)+");return {status:r.status,text:await r.text(),disposition:r.headers.get('content-disposition')}})()");
  assert.equal(downloaded.status,200);assert.match(downloaded.text,/Opening cash/);assert.match(downloaded.disposition,/attachment/);
- // D005 practice uses the authenticated browser; answers and feedback are never in the initial payload.
- const lessonId='00000003-9d04-4a17-8b01-54d001d00401';
- const lessonUrl='/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/'+lessonId+'/working-capital-practice';
- await send('Page.navigate',{url:origin+lessonUrl});
- await eventually(()=>evaluate("!!document.querySelector('.classroom-sidebar') && document.querySelectorAll('.practice-question').length===3"),'D005 classroom or three practice types unavailable');
- assert.equal(await evaluate("document.querySelectorAll('.classroom-sidebar a[aria-current=page]').length"),1);
- const practiceResult=await evaluate("(async()=>{const r=await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json','x-skillor-review-action':'1'},body:JSON.stringify({publicId:"+JSON.stringify(lessonId)+",questionId:'cash-three',response:['8000']})});return {status:r.status,body:await r.json()}})()");
- assert.equal(practiceResult.status,200);assert.equal(practiceResult.body.correct,true);
- assert.equal(await evaluate("(async()=> (await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status)()"),403);
- await viewport(320);await eventually(()=>evaluate('innerWidth===320'),'D005 narrow viewport not applied');const classroomFacts=await evaluate("({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,20).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right}))})");assert.ok(classroomFacts.scroll<=321,'Classroom overflow: '+JSON.stringify(classroomFacts));await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'D005 desktop not restored');
- console.log('D005_CLASSROOM_ACCEPTANCE',{practice:practiceResult.status,feedback:true,csrf:403,mobile:true});
  await eventually(()=>evaluate("!!document.querySelector('.profile-toggle svg') && !document.querySelector('.account-link')"),'Signed-in profile icon missing');
  await evaluate("document.querySelector('.profile-toggle').click()");
  await eventually(()=>evaluate("document.querySelector('.profile-toggle').getAttribute('aria-expanded')==='true' && document.activeElement.classList.contains('account-action')"),'Profile disclosure/focus failed');
@@ -155,6 +144,30 @@ try{
  const protectedLesson='/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/00000003-9d04-4a17-8b01-54d001d00401/working-capital-practice';
  const guest=await fetch(origin+protectedLesson,{redirect:'manual'});assert.ok([301,302,303,307,308].includes(guest.status));assert.match(guest.headers.get('location'),/sign-in/);
  const detailGuest=await fetch(origin+'/api/v1/discovery-detail?section=learn&publicId=00000003-9d04-4a17-8b01-54d001d00401&slug=working-capital-practice&coursePublicId=00000001-9d04-4a17-8b01-54d001d00401&courseSlug=business-finance').then(r=>r.json());assert.equal(detailGuest.status,'sign-in');assert.ok(!('body' in detailGuest));
+ // D005 authenticated classroom: sign in through the existing flow independently of the D004 profile regression.
+ const lessonId='00000003-9d04-4a17-8b01-54d001d00401';
+ const lessonUrl=protectedLesson;
+ await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'D005 desktop not applied');
+ await send('Page.navigate',{url:origin+lessonUrl});
+ await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Protected classroom sign-in prompt missing');
+ await eventually(async()=>{if(await evaluate("location.pathname==='/sign-in'"))await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(lessonUrl)+" && !!document.querySelector('.classroom-sidebar') && document.querySelectorAll('.practice-question').length===3");},'D005 classroom or three practice types unavailable');
+ assert.equal(await evaluate("document.querySelectorAll('.classroom-sidebar a[aria-current=page]').length"),1);
+ const practiceResult=await evaluate("(async()=>{const r=await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json','x-skillor-review-action':'1'},body:JSON.stringify({publicId:"+JSON.stringify(lessonId)+",questionId:'cash-three',response:['8000']})});return {status:r.status,body:await r.json()}})()");
+ assert.equal(practiceResult.status,200);assert.equal(practiceResult.body.correct,true);
+ assert.equal(await evaluate("(async()=> (await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status)()"),403);
+ // Interact with the actual Vue-rendered input and check button, proving hydration.
+ await eventually(async()=>{await evaluate("(()=>{const el=document.querySelector('#answer-cash-three');if(el){el.value='8000';el.dispatchEvent(new Event('input',{bubbles:true}));}})()");return evaluate("(()=>{const el=document.querySelector('#answer-cash-three');return el&& !el.closest('form').querySelector('button').disabled})()");},'Practice numeric input not interactive');
+ await evaluate("document.querySelector('#answer-cash-three').closest('form').querySelector('button').click()");
+ await eventually(()=>evaluate("document.querySelector('#answer-cash-three').closest('form').textContent.includes('Correct.')"),'Practice feedback not rendered');
+ await viewport(320);await eventually(()=>evaluate('innerWidth===320'),'D005 narrow viewport not applied');
+ const classroomFacts=await evaluate("({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,20).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right}))})");assert.ok(classroomFacts.scroll<=321,'Classroom overflow: '+JSON.stringify(classroomFacts));
+ await viewport(1280);await eventually(()=>evaluate("innerWidth===1280 && matchMedia('(min-width: 64rem)').matches && !!document.querySelector('.profile-toggle svg')"),'D005 desktop not restored');
+ await delay(200);
+ await evaluate("document.querySelector('.profile-toggle').click()");
+ await eventually(()=>evaluate("document.querySelector('.profile-toggle').getAttribute('aria-expanded')==='true' && document.activeElement.classList.contains('account-action')"),'D005 classroom profile disclosure/focus failed');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("!document.querySelector('#profile-panel')"),'D005 classroom profile did not close');
+ console.log('D005_CLASSROOM_ACCEPTANCE',{practice:practiceResult.status,feedback:true,csrf:403,mobile:true,profile:true});
  console.log('D004_FUNCTIONAL_ACCEPTANCE',{resourceDownload:200,guestDownload:401,signInReturn:true,signOut:true,protectedLesson:true});
  console.log('D004_STATIC_ROUTE_REFLOW',48);
  console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
