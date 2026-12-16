@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,slotFromHost,originForSlot,sanitizeCookie,authClientFingerprint} from '../../engineering/review-v2/gateway.mjs';
+import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,slotFromHost,originForSlot,sanitizeCookie,authClientFingerprint,authorizationTargetChecks} from '../../engineering/review-v2/gateway.mjs';
 
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40);
 const repo='codewptech/skillor',config='.devcontainer/review/devcontainer.json';
@@ -166,3 +166,13 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   assert.equal(spaces.some(c=>c.name==='specific-space'),false);assert.equal(spaces.some(c=>c.name==='unrelated-space'),true);
  }finally{globalThis.fetch=original;}
 });
+
+test('SDK diagnostic identifies mismatches without returning redirect values',()=>{
+ const checked=new URL('https://skillor-us-prod.us.auth0.com/authorize');
+ for(const [k,v] of Object.entries({client_id:client,redirect_uri:permanent+'/auth/callback',connection:'Skillor-Development-Users',state:'private-state'}))checked.searchParams.set(k,v)
+ assert.equal(authorizationTargetChecks(checked.href,302,true),'ok')
+ checked.searchParams.set('redirect_uri','https://elsewhere.example/private-path');checked.searchParams.delete('connection');
+ assert.equal(authorizationTargetChecks(checked.href,302,true),'callback-origin,callback-path,connection-missing')
+ assert.doesNotMatch(authorizationTargetChecks(checked.href,302,true),/private-state|elsewhere|private-path/)
+ assert.equal(authorizationTargetChecks(null,503,false),'http-503,location-missing')
+})
