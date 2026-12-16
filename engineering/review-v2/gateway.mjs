@@ -1,4 +1,4 @@
-const REPO='codewptech/skillor';
+const REPO='Webphin/skillor';
 const ROOT='/repos/'+REPO;
 const CONFIG='.devcontainer/review/devcontainer.json';
 const PREFIX='skrev2-';
@@ -191,14 +191,30 @@ async function gh(env,path,method='GET',body){
   console.warn('GitHub review API',method,path.split('?')[0],kind);
   throw new ReviewError('GitHub API '+kind+'. The gateway did not receive a response.',503);
  }
- if(r.status===404)return null;
- if(!r.ok){console.warn('GitHub review API',method,path.split('?')[0],r.status);throw new ReviewError('GitHub rejected the review operation (HTTP '+r.status+').',r.status===401||r.status===403?503:502);}
+ if(r.status===404&&method==='GET')return null;
+ if(!r.ok){
+  // Only fixed diagnostics may reach logs and review pages. GitHub error
+  // bodies and SSO headers can contain account data or authorization URLs.
+  let reason='GitHub rejected the review operation';
+  if(r.status===401)reason='GitHub did not accept the review token';
+  if(r.status===403||r.status===429){
+   const message=await r.json().then(body=>String(body?.message||''),()=>'');
+   if(r.status===429||r.headers.get('x-ratelimit-remaining')==='0'||/rate limit/i.test(message))reason='GitHub rate limit reached';
+   else if(r.headers.has('x-github-sso')||/SAML|single sign-on/i.test(message))reason='GitHub requires organization sign-in authorization';
+   else if(/resource not accessible by personal access token/i.test(message))reason='GitHub denied personal access token access to '+REPO+'. Check the resource owner, approval and repository permissions';
+   else if(/IP allow list/i.test(message))reason='GitHub organization IP policy denied this request';
+   else if(/codespaces/i.test(path))reason='GitHub denied Codespaces access for '+REPO;
+  }
+  console.warn('GitHub review API',method,path.split('?')[0],r.status,reason);
+  throw new ReviewError(reason+' (HTTP '+r.status+').',[401,403,429].includes(r.status)?503:502);
+ }
  return r.status===204?{}:r.json();
 }
 // Read-only diagnostic compares the Worker entrypoint with the coordinator's
 // API path. Never returns a token, response body, user data or raw exception.
 async function githubConnectivity(env){
- const checks=[['public','https://api.github.com/repos/codewptech/skillor',false],['authorized','https://api.github.com/repos/codewptech/skillor/git/ref/heads/development',true]];
+ const repositoryUrl='https://api.github.com'+ROOT;
+ const checks=[['public',repositoryUrl,false],['authorized',repositoryUrl+'/git/ref/heads/development',true]];
  return Promise.all(checks.map(async([label,url,auth])=>{
   try{
    const r=await fetch(url,{headers:{'user-agent':'Skillor-Review-v2',accept:'application/vnd.github+json',...(auth?{authorization:'Bearer '+env.GITHUB_REVIEW_TOKEN}:{})},redirect:'manual',signal:AbortSignal.timeout(8000)});
@@ -213,7 +229,10 @@ async function revision(env,slot){
  if(!SHA.test(base||''))throw new ReviewError('Development revision unavailable.');
  if(slot==='combined')return {sha:base,base};
  const p=await gh(env,ROOT+'/pulls/'+slot.slice(3));
- if(!p||p.state!=='open'||p.base?.ref!=='development')throw new ReviewError('This specific review is closed or unavailable.',410);
+ // A 404 can mean the token has lost visibility. Only confirmed closure
+ // or a confirmed change of base permits removal during scheduled cleanup.
+ if(p?.state==='closed'||(p?.state==='open'&&p.base?.ref&&p.base.ref!=='development'))throw new ReviewError('This specific review is closed or unavailable.',410);
+ if(p?.state!=='open'||!p.base?.ref)throw new ReviewError('GitHub could not confirm the pull request. The preview has been preserved.');
  if(p.head?.repo?.full_name!==REPO)throw new ReviewError('External-fork code cannot run in the private review environment.',403);
  if(p.mergeable===false)throw new ReviewError('The pull request conflicts with development.',409);
  if(p.mergeable!==true||!SHA.test(p.merge_commit_sha||''))throw new ReviewError('GitHub is calculating the proposed merge.',202);
@@ -240,10 +259,12 @@ async function inventory(env){
 }
 const csPath=c=>'/user/codespaces/'+encodeURIComponent(c.name);
 const stopped=c=>['Shutdown','Archived'].includes(c.state);
+const modified=c=>c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes;
 async function remove(env,c){await gh(env,csPath(c),'DELETE');}
 export class ReviewCoordinator{
  constructor(state,env){this.state=state;this.env=env;this.tail=Promise.resolve();}
  async removeOwned(c){
+  if(modified(c))throw new ReviewError('The review checkout has local changes. Automatic removal was skipped.',409);
   const slot=TAG.exec(c.display_name)?.[1];
   if(slot){await this.state.storage.delete('route:'+slot);await this.state.storage.delete('activity:'+slot);}
   await remove(this.env,c);
@@ -371,7 +392,7 @@ export class ReviewCoordinator{
   }
   if(['Failed','Deleted','Unavailable'].includes(c.state))throw new ReviewError('GitHub reports a failed review Codespace. Inspect GitHub Codespaces.');
   if(c.state!=='Available')return page('Preparing review','GitHub is preparing the private review environment ('+c.state+').',202,true);
-  if(c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes)throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
+  if(modified(c))throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
   if(!wake||wake.name!==c.name||wake.sha!==r.sha){wake={name:c.name,sha:r.sha,at:Date.parse(c.created_at)};await this.state.storage.put('wake:'+slot,wake);}
   const probe=await probePrivatePort(env,c.name,r.sha);
   if(probe.status==='configuration')throw new ReviewError('The private supervisor did not confirm the configured development Auth0 client.');
@@ -401,7 +422,10 @@ export class ReviewCoordinator{
   for(const [slot,items] of bySlot){
    let target;
    try{target=await revision(env,slot);}catch(e){
-    if(e instanceof ReviewError&&e.status===410){for(const c of items)await this.removeOwned(c);await this.state.storage.delete('wake:'+slot);await this.state.storage.delete('route:'+slot);await this.state.storage.delete('resume:'+slot);}
+    if(e instanceof ReviewError&&e.status===410){
+     for(const c of items)if(!modified(c))await this.removeOwned(c);
+     for(const key of ['wake:','route:','resume:','activity:'])await this.state.storage.delete(key+slot);
+    }
     continue;
    }
    const pending=await this.state.storage.get('resume:'+slot);
@@ -413,7 +437,7 @@ export class ReviewCoordinator{
      try{await this.open(slot,target.sha);}catch(e){console.warn('Review queued restart',slot,e instanceof ReviewError?e.message:'unavailable');}
      continue;
     }
-    if(stopped(c)&&c.display_name!==slotTag(slot,target.sha)){await this.removeOwned(c);continue;}
+    if(stopped(c)&&c.display_name!==slotTag(slot,target.sha)){if(!modified(c))await this.removeOwned(c);continue;}
     if(c.state!=='Available')continue;
     const activity=await this.state.storage.get('activity:'+slot);
     const wake=await this.state.storage.get('wake:'+slot);

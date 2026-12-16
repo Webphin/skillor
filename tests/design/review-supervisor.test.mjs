@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,7 +13,7 @@ test('real creation hook exposes an exact-revision health response even if crede
  const home=mkdtempSync(join(tmpdir(),'skillor-supervisor-'));
  const dir=join(home,'.skillor-review-v2');
  const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
- const env={PATH:process.env.PATH,HOME:home,USER:'node',CODESPACES:'true',GITHUB_REPOSITORY:'codewptech/skillor',CODESPACE_NAME:'test-space',GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'app.github.dev',NUXT_AUTH0_CLIENT_ID:'stale-or-other-client'};
+ const env={PATH:process.env.PATH,HOME:home,USER:'node',CODESPACES:'true',GITHUB_REPOSITORY:'Webphin/skillor',CODESPACE_NAME:'test-space',GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'app.github.dev',NUXT_AUTH0_CLIENT_ID:'stale-or-other-client'};
  let pid;
  try{
   execFileSync('bash',['engineering/review-v2/launch.sh'],{env,encoding:'utf8',timeout:45000});
@@ -39,6 +39,24 @@ test('real creation hook exposes an exact-revision health response even if crede
   if(Number.isSafeInteger(pid)&&pid>1)try{process.kill(pid,'SIGTERM');}catch{}
   await sleep(1800);rmSync(home,{recursive:true,force:true});
  }
+});
+
+test('the launcher accepts only the gateway repository before checking credentials', {skip:process.platform!=='linux'},()=>{
+ const home=mkdtempSync(join(tmpdir(),'skillor-repository-'));
+ const env={PATH:process.env.PATH,HOME:home,CODESPACES:'true',CODESPACE_NAME:'test-space',GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'app.github.dev'};
+ try{
+  const stage=repository=>{
+   const result=spawnSync('bash',['engineering/review-v2/launch.sh','run'],{
+    env:repository===undefined?env:{...env,GITHUB_REPOSITORY:repository},encoding:'utf8',timeout:5000
+   });
+   assert.equal(result.status,1,result.stderr);
+   return readFileSync(join(home,'.skillor-review-v2','stage'),'utf8').trim();
+  };
+  for(const name of ['Webphin/skillor','webphin/SKILLOR'])
+   assert.equal(stage(name),'error:configuration-missing-DATABASE_URL',name);
+  for(const name of [undefined,'','codewptech/skillor','another/skillor','Webphin/other'])
+   assert.equal(stage(name),'error:configuration-repository',String(name));
+ }finally{rmSync(home,{recursive:true,force:true});}
 });
 
 test('database dependency can recover without changing application readiness',()=>{

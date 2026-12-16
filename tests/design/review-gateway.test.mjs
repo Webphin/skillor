@@ -5,7 +5,12 @@ import {readFileSync} from 'node:fs';
 import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,slotFromHost,originForSlot,sanitizeCookie,authClientFingerprint,authorizationTargetChecks,homeDocumentChecks} from '../../engineering/review-v2/gateway.mjs';
 
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40);
-const repo='codewptech/skillor',config='.devcontainer/review/devcontainer.json';
+const repo='Webphin/skillor',config='.devcontainer/review/devcontainer.json';
+test('gateway repository identity is current and legacy owner is absent',()=>{
+ const source=readFileSync('engineering/review-v2/gateway.mjs','utf8');
+ assert.match(source,/const REPO='Webphin\/skillor'/);
+ assert.doesNotMatch(source,/codewptech\/skillor/i);
+});
 const client='synthetic-development-client';
 const permanent='https://review.skillor.in';
 const issuer='https://test.cloudflareaccess.com';
@@ -67,6 +72,7 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
  const original=globalThis.fetch,storage=new Map(),calls=[];
  let spaces=[],baseSha=base,prOpen=true,portAuthorized=true,phase='dependencies',gatewayStateMode=false,envelopeMode=false,providerAccepted=true,databaseHealth='ok';
  let clientHash=await authClientFingerprint(client),loginClient=client;
+ let inventoryFailure=null,prHidden=false;
  const cs=(slot,sha,name,state='Available')=>({name,display_name:slotTag(slot,sha),state,repository:{full_name:repo},devcontainer_path:config,created_at:new Date().toISOString(),git_status:{has_uncommitted_changes:false,has_unpushed_changes:false}});
  const json=x=>Response.json(x);
  const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
@@ -112,9 +118,10 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   if(p.endsWith('/git/ref/heads/development'))return json({object:{sha:baseSha}});
   if(p.includes('/contents/'))return json({sha:'same'});
   if(p.endsWith('/codespaces/machines'))return json({machines:[{name:'basicLinux32gb',cpus:2},{name:'standardLinux',cpus:4}]});
+  if(p.endsWith('/pulls/12')&&prHidden)return new Response(null,{status:404});
   if(p.endsWith('/pulls/12'))return json({state:prOpen?'open':'closed',base:{ref:'development',repo:{full_name:repo}},head:{sha:head,repo:{full_name:repo}},mergeable:true,merge_commit_sha:merge});
   if(p.endsWith('/commits/'+merge))return json({sha:merge,parents:[{sha:baseSha},{sha:head}]});
-  if(p==='/repos/'+repo+'/codespaces'&&m==='GET')return json({codespaces:spaces});
+  if(p==='/repos/'+repo+'/codespaces'&&m==='GET')return inventoryFailure??json({codespaces:spaces});
   if(p==='/repos/'+repo+'/codespaces'&&m==='POST'){
    const b=JSON.parse(opt.body);assert.equal(b.ref,base);assert.equal(b.idle_timeout_minutes,30);assert.equal(b.machine,'basicLinux32gb');
    const c=cs('combined',base,'review-space','Queued');spaces.push(c);return json(c);
@@ -130,6 +137,18 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   env.COORDINATOR={idFromName:x=>x,get:()=>({fetch:(url,init)=>d.fetch(new Request(url,init))})};
   const open=()=>d.fetch(new Request('https://review.internal/open/combined?fresh=1'));
   const browse=(url,token=authCombined,more={})=>gateway.fetch(new Request(url,{headers:{'cf-access-jwt-assertion':token,accept:'text/html',cookie:'CF_Authorization=private; tx=opaque',...more}}),env);
+  for(const [message,expected] of [
+   ['Resource not accessible by personal access token',/personal access token.*Webphin\/skillor/],
+   ['API rate limit exceeded',/rate limit reached/],
+   ['SAML enforcement',/organization sign-in/],
+   ['Forbidden',/denied Codespaces access/]
+  ]){
+   inventoryFailure=Response.json({message:message+' private-detail'},{status:403});
+   const denied=await open(),html=await denied.text();
+   assert.equal(denied.status,503);assert.match(html,expected);assert.doesNotMatch(html,/private-detail/);
+   assert.ok(calls.every(([method])=>method==='GET'));
+  }
+  inventoryFailure=null;
   assert.equal((await open()).status,202);assert.equal((await open()).status,202);
   assert.equal(calls.filter(([m,h,p])=>m==='POST'&&p.endsWith('/codespaces')).length,1);
   spaces[0].state='Available';assert.equal((await open()).status,202);
@@ -193,7 +212,16 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   spaces[0].state='Shutdown';storage.set('resume:combined',{name:'review-space',sha:base,at:Date.now()-360000});
   await d.fetch(new Request('https://review.internal/cleanup'));assert.equal(spaces[0].state,'Shutdown');
   assert.equal(storage.has('resume:combined'),false);
-  prOpen=false;assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
+  prHidden=true;
+  assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
+  const specificSpace=spaces.find(c=>c.name==='specific-space');
+  assert.ok(specificSpace);
+  prHidden=false;prOpen=false;
+  specificSpace.git_status.has_unpushed_changes=true;
+  assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
+  assert.ok(spaces.includes(specificSpace));
+  specificSpace.git_status.has_unpushed_changes=false;
+  assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
   assert.equal(spaces.some(c=>c.name==='specific-space'),false);assert.equal(spaces.some(c=>c.name==='unrelated-space'),true);
  }finally{globalThis.fetch=original;}
 });
