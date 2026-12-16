@@ -13,7 +13,7 @@ export type Common<D extends Domain> = Identity & PublicationFields & {
 export type MediaReference = { assetId:string; label:string }
 export type Article = Common<'article'> & { markdown:string; author?:string; cover?:MediaReference }
 export type Course = Common<'course'> & { introduction?:string; language?:string; difficulty?:string; modules:readonly Module[] }
-export type Module = { id:string; courseId:string; title:string; order:number; lessons:readonly Lesson[] }
+export type Module = PublicationFields & { id:string; courseId:string; title:string; order:number; lessons:readonly Lesson[] }
 export type Lesson = Identity & PublicationFields & { moduleId:string; order:number; access:ContentAccess; markdown?:string; video?:MediaReference; attachments?:readonly MediaReference[] }
 export type Career = Common<'career'> & { markdown:string }
 export type Project = Common<'project'> & { markdown:string; files?:readonly MediaReference[]; approach?:string }
@@ -39,6 +39,7 @@ export function visible(record:PublicationFields,development=false) {
  return record.publication==='published' && (record.visibility==='reviewed'||development&&record.visibility==='development')
 }
 export function validatePublication(record:PublicationFields) {
+ if(!['draft','published','archived'].includes(record.publication)||!['development','reviewed'].includes(record.visibility))throw Error('Invalid publication state')
  if(record.publication==='published'&&(!record.publishedAt||!Number.isFinite(Date.parse(record.publishedAt))))throw Error('Publication requires valid date')
 }
 export function assertSameIdentity(before:Identity,after:Identity) {
@@ -52,22 +53,22 @@ export function validateCourse(course:Course) {
  validateIdentity(course);validatePublication(course)
  const internal=new Set([key(course.id)]),publicIds=new Set([key(course.publicId)])
  const add=(set:Set<string>,id:string)=>{const k=key(id);if(set.has(k))throw Error('Duplicate identity');set.add(k)}
- if(!course.modules.length)throw Error('Course requires a module')
  checkOrder(course.modules)
  for(const m of course.modules){
   if(!uuid7.test(m.id)||key(m.courseId)!==key(course.id)||!m.title.trim())throw Error('Invalid module')
-  add(internal,m.id);checkOrder(m.lessons)
+  validatePublication(m);add(internal,m.id);checkOrder(m.lessons)
   for(const l of m.lessons){
    validateIdentity(l);validatePublication(l)
    if(key(l.moduleId)!==key(m.id)||!['open','authenticated'].includes(l.access))throw Error('Invalid lesson membership or access')
    add(internal,l.id);add(publicIds,l.publicId)
   }
  }
+ if(course.publication==='published'&&!curriculum(course,course.visibility==='development').some(m=>m.lessons.length))throw Error('Published course requires at least one visible lesson')
 }
 // Open curriculum discovery returns metadata, never body, practice or media.
 export function curriculum(course:Course,development=false) {
  if(!visible(course,development))return []
- return ordered(course.modules).map(m=>({title:m.title,lessons:ordered(m.lessons).filter(l=>visible(l,development)).map(l=>({
+ return ordered(course.modules).filter(m=>visible(m,development)).map(m=>({title:m.title,lessons:ordered(m.lessons).filter(l=>visible(l,development)).map(l=>({
   publicId:l.publicId,title:l.title,url:lessonPath(course.publicId,course.slug,l.publicId,l.slug),access:l.access
  }))})).filter(m=>m.lessons.length)
 }
