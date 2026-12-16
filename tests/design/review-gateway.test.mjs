@@ -65,8 +65,8 @@ test('launcher accepts only the isolated development database and Auth0 applicat
 
 test('private lifecycle, revision-bound OAuth relay, cookie isolation, and cleanup',async()=>{
  const original=globalThis.fetch,storage=new Map(),calls=[];
- let spaces=[],baseSha=base,prOpen=true,portAuthorized=true,phase='dependencies',gatewayStateMode=false,envelopeMode=false;
- const clientHash=await authClientFingerprint(client);
+ let spaces=[],baseSha=base,prOpen=true,portAuthorized=true,phase='dependencies',gatewayStateMode=false,envelopeMode=false,providerAccepted=true,databaseHealth='ok';
+ let clientHash=await authClientFingerprint(client),loginClient=client;
  const cs=(slot,sha,name,state='Available')=>({name,display_name:slotTag(slot,sha),state,repository:{full_name:repo},devcontainer_path:config,created_at:new Date().toISOString(),git_status:{has_uncommitted_changes:false,has_unpushed_changes:false}});
  const json=x=>Response.json(x);
  const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
@@ -83,17 +83,18 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
  for(const [k,v] of Object.entries({client_id:client,redirect_uri:permanent+'/auth/callback',connection:'Skillor-Development-Users',state,code_challenge:'A'.repeat(43),code_challenge_method:'S256'}))authUrl.searchParams.set(k,v);
  globalThis.fetch=async(url,opt={})=>{
   const u=new URL(url),p=u.pathname,m=opt.method||'GET';calls.push([m,u.hostname,p]);
+  if(u.origin==='https://skillor-us-prod.us.auth0.com'&&p==='/authorize'){assert.equal(new Headers(opt.headers).has('X-Github-Token'),false);assert.equal(new Headers(opt.headers).has('cookie'),false);return providerAccepted?new Response(null,{status:302,headers:{location:'https://skillor-us-prod.us.auth0.com/u/login?state=provider-test'}}):new Response('provider error',{status:400});}
   if(u.origin===issuer&&p==='/cdn-cgi/access/certs')return json({keys:[jwk]});
   if(u.hostname.endsWith('.app.github.dev')){
    assert.equal(new Headers(opt.headers).get('X-Github-Token'),'mock-only');
    assert.equal(opt.redirect,'manual');
    if(!portAuthorized)return new Response('Private port forbidden',{status:403});
    const c=spaces.find(x=>u.hostname===x.name+'-3000.app.github.dev');assert.ok(c);
-   if(p==='/__skillor_review_ready')return json({status:phase==='ready'?'ok':phase.startsWith('error:')?'error':'starting',stage:phase,client:clientHash,revision:c.display_name.includes('combined')?baseSha:merge});
+   if(p==='/__skillor_review_ready')return json({status:phase==='ready'?'ok':phase.startsWith('error:')?'error':'starting',stage:phase,client:clientHash,database:databaseHealth,authentication:'ok',revision:c.display_name.includes('combined')?baseSha:merge});
    assert.equal(new Headers(opt.headers).has('cf-access-jwt-assertion'),false);
    assert.ok(!new Headers(opt.headers).get('cookie')?.includes('CF_Authorization'));
    if(p==='/auth/login'){
-    const dst=new URL(authUrl);if(gatewayStateMode)dst.searchParams.delete('state');
+    const dst=new URL(authUrl);dst.searchParams.set('client_id',loginClient);if(gatewayStateMode)dst.searchParams.delete('state');
     const cookie='tx=opaque; Path=/; HttpOnly; SameSite=Lax; Domain=.skillor.in';
     if(envelopeMode){assert.equal(new Headers(opt.headers).get('X-Skillor-Review-Auth-Envelope'),'1');return Response.json({status:302,location:dst.href,cookies:[cookie]},{headers:{'content-type':'application/vnd.skillor.review-auth+json'}});}
     return new Response(null,{status:302,headers:{location:dst.href,'set-cookie':cookie}});
@@ -124,13 +125,10 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   throw Error('Unexpected '+m+' '+u.hostname+p);
  };
  try{
-  const env={NUXT_AUTH0_CLIENT_ID:client,GITHUB_REVIEW_TOKEN:'mock-only',ACCESS_AUD:'combined-aud',ACCESS_SPECIFIC_AUD:'specific-aud',ACCESS_ISSUER:issuer,OWNER_EMAIL:'owner@example.test'};
+  const env={GITHUB_REVIEW_TOKEN:'mock-only',ACCESS_AUD:'combined-aud',ACCESS_SPECIFIC_AUD:'specific-aud',ACCESS_ISSUER:issuer,OWNER_EMAIL:'owner@example.test'};
   const d=new ReviewCoordinator({storage:{get:async k=>storage.get(k),put:async(k,v)=>storage.set(k,v),delete:async k=>storage.delete(k),list:async({prefix})=>new Map([...storage].filter(([k])=>k.startsWith(prefix)))}},env);
   env.COORDINATOR={idFromName:x=>x,get:()=>({fetch:(url,init)=>d.fetch(new Request(url,init))})};
   const open=()=>d.fetch(new Request('https://review.internal/open/combined?fresh=1'));
- const badConfig=env.NUXT_AUTH0_CLIENT_ID;delete env.NUXT_AUTH0_CLIENT_ID;
- const missing=await open();assert.equal(missing.status,503);assert.match(await missing.text(),/Client ID is not configured/);assert.equal(calls.length,0);
- env.NUXT_AUTH0_CLIENT_ID=badConfig;
   const browse=(url,token=authCombined,more={})=>gateway.fetch(new Request(url,{headers:{'cf-access-jwt-assertion':token,accept:'text/html',cookie:'CF_Authorization=private; tx=opaque',...more}}),env);
   assert.equal((await open()).status,202);assert.equal((await open()).status,202);
   assert.equal(calls.filter(([m,h,p])=>m==='POST'&&p.endsWith('/codespaces')).length,1);
@@ -138,9 +136,8 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   phase='error:configuration';assert.equal((await open()).status,503);
   phase='build';portAuthorized=false;assert.equal((await open()).status,202);
   portAuthorized=true;phase='ready';
- env.NUXT_AUTH0_CLIENT_ID='rotated-development-client';const mismatched=await open();assert.equal(mismatched.status,503);assert.match(await mismatched.text(),/Development Auth0 client mismatch/);assert.equal(storage.has('route:combined'),false);
- env.NUXT_AUTH0_CLIENT_ID=client;const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
- env.NUXT_AUTH0_CLIENT_ID='rotated-development-client';const invalidCache=await d.fetch(new Request('https://review.internal/open/combined?fresh=0'));assert.equal(invalidCache.status,503);assert.equal(storage.has('route:combined'),false);env.NUXT_AUTH0_CLIENT_ID=client;
+  const savedFingerprint=clientHash;clientHash='';const missing=await open();assert.equal(missing.status,503);assert.match(await missing.text(),/private supervisor did not confirm/);assert.equal(storage.has('route:combined'),false);
+  clientHash=savedFingerprint;const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
   env.REVIEW_SMOKE_REVISION=base;env.REVIEW_SMOKE_EXPIRES=String(Date.now()+600000);
   const smoke=()=>d.fetch(new Request('https://review.internal/smoke',{method:'POST'}));
   const sm=await (await smoke()).json();assert.equal(sm.status,200);assert.equal(sm.done,true);
@@ -148,6 +145,8 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   env.REVIEW_SMOKE_EXPIRES=String(Date.now()+601000);
   assert.equal((await (await smoke()).json()).status,200);
   assert.ok(calls.length>before);
+  providerAccepted=false;env.REVIEW_SMOKE_EXPIRES=String(Date.now()+602000);const authFailure=await (await smoke()).json();assert.equal(authFailure.status,503);assert.equal(authFailure.done,false);providerAccepted=true;
+  databaseHealth='unavailable';env.REVIEW_SMOKE_EXPIRES=String(Date.now()+603000);const dbFailure=await (await smoke()).json();assert.equal(dbFailure.status,503);assert.equal(dbFailure.done,false);databaseHealth='ok';
   env.REVIEW_SMOKE_REVISION=head;assert.equal((await (await smoke()).json()).status,409);
   env.REVIEW_SMOKE_EXPIRES=String(Date.now()-1000);assert.equal((await (await smoke()).json()).enabled,false);
   const combined=await browse(permanent+'/');assert.equal(combined.status,200);assert.equal(await combined.text(),'<!doctype html><html><div id="__nuxt">Skillor</div></html>');assert.equal(combined.headers.get('x-skillor-review-revision'),base);
@@ -156,12 +155,14 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   const specific='https://pr-12-review.skillor.in';
   assert.equal((await browse(specific+'/',authCombined)).status,403);
   const website=await browse(specific+'/',authSpecific);assert.equal(website.status,200);assert.equal(await website.text(),'<!doctype html><html><div id="__nuxt">Skillor</div></html>');
+  loginClient='unapproved-client';assert.equal((await browse(specific+'/auth/login',authSpecific)).status,503);loginClient=client;
   const login=await browse(specific+'/auth/login',authSpecific);assert.equal(login.status,302);assert.equal(login.headers.get('location'),authUrl.href);assert.ok(!login.headers.get('set-cookie').includes('Domain='));
   const query='?code=not-a-real-code&state='+state;
   const relay=await browse(permanent+'/auth/callback'+query);assert.equal(relay.status,303);assert.equal(relay.headers.get('location'),specific+'/auth/callback'+query);
   const binding=login.headers.getSetCookie().find(v=>v.startsWith('__Host-skillor-review-oauth=')).split(';')[0];
   assert.equal((await browse(specific+'/auth/callback'+query,authSpecific)).status,400);
   assert.equal((await browse(specific+'/auth/callback'+query,authSpecific,{cookie:'tx=opaque; __Host-skillor-review-oauth='+'0'.repeat(64)})).status,400);
+  clientHash=await authClientFingerprint('rotated-development-client');assert.equal((await browse(specific+'/auth/callback'+query,authSpecific,{cookie:'tx=opaque; '+binding})).status,409);clientHash=await authClientFingerprint(client);
   const complete=await browse(specific+'/auth/callback'+query,authSpecific,{cookie:'tx=opaque; '+binding});assert.equal(complete.status,302);assert.equal(complete.headers.get('location'),specific+'/learn');
   assert.equal((await browse(specific+'/auth/callback'+query,authSpecific,{cookie:'tx=opaque; '+binding})).status,400);
   gatewayStateMode=true;envelopeMode=true;
@@ -197,16 +198,18 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
  }finally{globalThis.fetch=original;}
 });
 
-test('SDK diagnostic identifies mismatches without returning redirect values',()=>{
+test('SDK diagnostic identifies mismatches without returning redirect values',async()=>{
+ const fingerprint=await authClientFingerprint(client);
  const checked=new URL('https://skillor-us-prod.us.auth0.com/authorize');
  for(const [k,v] of Object.entries({client_id:client,redirect_uri:permanent+'/auth/callback',connection:'Skillor-Development-Users',state:'private-state',code_challenge:'A'.repeat(43),code_challenge_method:'S256'}))checked.searchParams.set(k,v)
- assert.equal(authorizationTargetChecks(checked.href,302,true,client),'ok')
- checked.searchParams.delete('state');assert.equal(authorizationTargetChecks(checked.href,302,true,client),'ok')
- checked.searchParams.delete('code_challenge');assert.equal(authorizationTargetChecks(checked.href,302,true,client),'pkce-missing');checked.searchParams.set('code_challenge','A'.repeat(43))
+ assert.equal(await authorizationTargetChecks(checked.href,302,true,fingerprint),'ok')
+ checked.searchParams.append('client_id','other-client');assert.match(await authorizationTargetChecks(checked.href,302,true,fingerprint),/client-mismatch/);checked.searchParams.delete('client_id');checked.searchParams.set('client_id',client);
+ checked.searchParams.delete('state');assert.equal(await authorizationTargetChecks(checked.href,302,true,fingerprint),'ok')
+ checked.searchParams.delete('code_challenge');assert.equal(await authorizationTargetChecks(checked.href,302,true,fingerprint),'pkce-missing');checked.searchParams.set('code_challenge','A'.repeat(43))
  checked.searchParams.set('redirect_uri','https://elsewhere.example/private-path');checked.searchParams.delete('connection');
- assert.equal(authorizationTargetChecks(checked.href,302,true,client),'callback-origin,callback-path,connection-missing')
- assert.doesNotMatch(authorizationTargetChecks(checked.href,302,true,client),/private-state|elsewhere|private-path/)
- assert.equal(authorizationTargetChecks(null,503,false,client),'http-503,location-missing')
+ assert.equal(await authorizationTargetChecks(checked.href,302,true,fingerprint),'callback-origin,callback-path,connection-missing')
+ assert.doesNotMatch(await authorizationTargetChecks(checked.href,302,true,fingerprint),/private-state|elsewhere|private-path/)
+ assert.equal(await authorizationTargetChecks(null,503,false,fingerprint),'http-503,location-missing')
 })
 
 
