@@ -7,11 +7,13 @@ test('database subject filter rejects other providers, never pretends to identif
   assert.equal(isDatabaseSubject({sub:'auth0|test'}),true)
   for(const user of [null,{}, {sub:'auth0|'}, {sub:'google-oauth2|test'}, {sub:'auth0|a b'}, {sub:'auth0|a|b'}])assert.equal(isDatabaseSubject(user),false)
 })
-test('native login pins connection and requests ordinary OIDC scopes, signup is explicit',()=>{
-  const login=reviewLoginOptions('/learn',undefined)
-  assert.deepEqual(login,{appState:{returnTo:'/learn'},authorizationParams:{connection:'Skillor-Development-Users',prompt:'login',scope:'openid profile email'}})
-  assert.equal(reviewLoginOptions('/learn','signup').authorizationParams.screen_hint,'signup')
-  assert.equal(reviewLoginOptions('/learn',['signup']).authorizationParams.screen_hint,undefined)
+test('native login pins connection and requests ordinary OIDC scopes, development signup is not offered',()=>{
+  const login=reviewLoginOptions('/learn','https://review.skillor.in')
+  assert.deepEqual(login,{appState:{returnTo:'/learn'},authorizationParams:{connection:'Skillor-Development-Users',prompt:'login',scope:'openid profile email',redirect_uri:'https://review.skillor.in/auth/callback'}})
+  assert.equal(login.authorizationParams.screen_hint,undefined)
+  assert.doesNotMatch(readFileSync('app/components/AppHeader.vue','utf8'),/signupLink|Create account/)
+  assert.doesNotMatch(readFileSync('app/pages/sign-in.vue','utf8'),/signupUrl|Create account/)
+  assert.match(readFileSync('server/middleware/user-sync.ts','utf8'),/Development signup is disabled/)
   for(const v of ['/sign-in','/sign-in?returnTo=/learn','/api','/auth/login','//other.example'])assert.equal(safeReturnTo(v),'/')
 })
 test('live review has no custom Action or connection claim dependency',()=>{
@@ -67,4 +69,5 @@ test('navbar uses direct full-page Auth0 login in real authentication modes',()=
   assert.match(header,/<a v-if="!config\.public\.reviewPublicOnly" class="account-action" href="\/auth\/logout">Sign out<\/a>/)
   assert.match(header,/<NuxtLink v-else class="account-link" :to="\{path:'\/sign-in',query:\{returnTo:route\.fullPath\}\}">Sign in<\/NuxtLink>/)
 })
+
 

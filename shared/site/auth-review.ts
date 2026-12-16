@@ -8,14 +8,14 @@ export function isDatabaseSubject(user: unknown): boolean {
   const sub = (user as Record<string, unknown>).sub
   return typeof sub === 'string' && /^auth0\|[^\s|]+$/.test(sub)
 }
-export function reviewLoginOptions(returnTo: string, signup: unknown) {
+export function reviewLoginOptions(returnTo: string, origin: string) {
   return {
     appState: { returnTo },
     authorizationParams: {
       connection: developmentConnection,
       prompt: 'login',
       scope: 'openid profile email',
-      ...(signup === 'signup' ? { screen_hint: 'signup' } : {}),
+      redirect_uri: origin + '/auth/callback',
     },
   }
 }
@@ -73,3 +73,4 @@ export function reviewTargetConfirmed(env: Record<string, string | undefined>): 
     return env.SKILLOR_REVIEW_CONFIRMED_TARGET === JSON.stringify(reviewTarget(env))
   } catch { return false }
 }
+

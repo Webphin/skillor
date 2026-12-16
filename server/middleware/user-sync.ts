@@ -29,7 +29,8 @@ export default defineEventHandler(async (event) => {
     if (path === '/auth/login') {
       if (getMethod(event) !== 'GET') throw createError({statusCode:405});
       const q = getQuery(event);
-      const url = await useAuth0(event).startInteractiveLogin(reviewLoginOptions(safeReturnTo(q.returnTo), q.screen_hint));
+      if (q.screen_hint === 'signup') throw createError({statusCode:403,statusMessage:'Development signup is disabled'});
+      const url = await useAuth0(event).startInteractiveLogin(reviewLoginOptions(safeReturnTo(q.returnTo), origin));
       return sendRedirect(event,url.href);
     }
   }
@@ -87,3 +88,4 @@ export default defineEventHandler(async (event) => {
     else console.error("[USER_SYNC] Synchronization failed", { auth0Id: user.sub, error });
   }
 });
+
