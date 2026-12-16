@@ -102,6 +102,7 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
     return new Response(null,{status:302,headers:{location:permanent+'/learn','set-cookie':'session=opaque; Path=/; Secure; HttpOnly'}});
    }
    if(p==='/auth/logout')return new Response(null,{status:302,headers:{location:'https://skillor-us-prod.us.auth0.com/oidc/logout?client_id='+client+'&post_logout_redirect_uri='+encodeURIComponent(permanent),'set-cookie':'session=; Path=/; Max-Age=0'}});
+   if(p==='/'&&new Headers(opt.headers).get('accept')==='text/html')return new Response('<!doctype html><html><div id="__nuxt">Skillor</div></html>',{status:200,headers:{'content-type':'text/html'}});
    return new Response('application '+c.name,{status:200});
   }
   assert.equal(u.hostname,'api.github.com');
