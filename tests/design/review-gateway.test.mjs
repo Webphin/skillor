@@ -107,7 +107,7 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
    const c=cs('combined',base,'review-space','Queued');spaces.push(c);return json(c);
   }
   if(p.endsWith('/review-space/start')&&m==='POST'){spaces[0].state='Starting';return json(spaces[0]);}
-  if(p.endsWith('/review-space/stop')&&m==='POST'){spaces[0].state='Shutdown';return json(spaces[0]);}
+  if(p.endsWith('/review-space/stop')&&m==='POST'){spaces[0].state='ShuttingDown';return json(spaces[0]);}
   if(p==='/user/codespaces/specific-space'&&m==='DELETE'){spaces=spaces.filter(x=>x.name!=='specific-space');return new Response(null,{status:204});}
   throw Error('Unexpected '+m+' '+u.hostname+p);
  };
@@ -127,6 +127,9 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   const smoke=()=>d.fetch(new Request('https://review.internal/smoke',{method:'POST'}));
   const sm=await (await smoke()).json();assert.equal(sm.status,200);assert.equal(sm.done,true);
   const before=calls.length;assert.equal((await (await smoke()).json()).done,true);assert.equal(calls.length,before);
+  env.REVIEW_SMOKE_EXPIRES=String(Date.now()+601000);
+  assert.equal((await (await smoke()).json()).status,200);
+  assert.ok(calls.length>before);
   env.REVIEW_SMOKE_REVISION=head;assert.equal((await (await smoke()).json()).status,409);
   env.REVIEW_SMOKE_EXPIRES=String(Date.now()-1000);assert.equal((await (await smoke()).json()).enabled,false);
   const combined=await browse(permanent+'/');assert.equal(combined.status,200);assert.equal(await combined.text(),'application review-space');assert.equal(combined.headers.get('x-skillor-review-revision'),base);
@@ -147,8 +150,18 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   assert.equal([...storage.keys()].some(k=>k.startsWith('oauth:logout:')),false);
   storage.set('activity:combined',{name:'review-space',at:Date.now()-360000});
   assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
-  assert.equal(spaces[0].state,'Shutdown');
-  assert.equal((await open()).status,202);assert.equal(spaces[0].state,'Starting');
+  assert.equal(spaces[0].state,'ShuttingDown');
+  const stopping=await open();assert.equal(stopping.status,202);assert.match(await stopping.text(),/restart automatically/);
+  assert.equal(storage.get('resume:combined').sha,base);
+  assert.equal(calls.filter(([m,h,p])=>m==='POST'&&p.endsWith('/start')).length,0);
+  await d.fetch(new Request('https://review.internal/cleanup'));assert.equal(spaces[0].state,'ShuttingDown');
+  spaces[0].state='Shutdown';
+  await d.fetch(new Request('https://review.internal/cleanup'));assert.equal(spaces[0].state,'Starting');
+  assert.equal(storage.has('resume:combined'),false);
+  await d.fetch(new Request('https://review.internal/cleanup'));assert.equal(calls.filter(([m,h,p])=>m==='POST'&&p.endsWith('/start')).length,1);
+  spaces[0].state='Shutdown';storage.set('resume:combined',{name:'review-space',sha:base,at:Date.now()-360000});
+  await d.fetch(new Request('https://review.internal/cleanup'));assert.equal(spaces[0].state,'Shutdown');
+  assert.equal(storage.has('resume:combined'),false);
   prOpen=false;assert.equal((await d.fetch(new Request('https://review.internal/cleanup'))).status,200);
   assert.equal(spaces.some(c=>c.name==='specific-space'),false);assert.equal(spaces.some(c=>c.name==='unrelated-space'),true);
  }finally{globalThis.fetch=original;}
