@@ -79,6 +79,34 @@ async function probePrivatePort(env,name,sha){
   return {status:'invalid'};
  }catch{console.warn('Review port probe',name,'invalid JSON');return {status:'unreachable',detail:'invalid JSON'};}
 }
+// The owner-only, bounded smoke operation can characterize the real SDK
+// redirect without following it, exchanging credentials, or retaining tokens.
+export function authorizationTargetChecks(location,status,hasCookie){
+ const checks=[];
+ if(![302,303,307].includes(status))checks.push('http-'+status);
+ if(!location)return [...checks,'location-missing'].join(',')||'ok';
+ try{
+  const u=new URL(location),q=u.searchParams;
+  if(u.origin!==AUTH0_ORIGIN)checks.push('issuer');
+  if(u.pathname!=='/authorize')checks.push('path');
+  if(q.get('client_id')!==DEVELOPMENT_CLIENT)checks.push(q.has('client_id')?'client-mismatch':'client-missing');
+  if(q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'){
+   const callback=q.get('redirect_uri');
+   if(!callback)checks.push('callback-missing');
+   else try{const v=new URL(callback),expected=new URL(FIXED_ORIGIN+'/auth/callback'),n=checks.length;if(v.origin!==expected.origin)checks.push('callback-origin');if(v.pathname!==expected.pathname)checks.push('callback-path');if(v.search||v.hash||v.username||v.password)checks.push('callback-extra');if(checks.length===n)checks.push('callback-format');}catch{checks.push('callback-invalid');}
+  }
+  if(q.get('connection')!=='Skillor-Development-Users')checks.push(q.has('connection')?'connection-mismatch':'connection-missing');
+  if(!q.get('state'))checks.push('state-missing');
+  if(!hasCookie)checks.push('cookie-missing');
+ }catch{checks.push('location-invalid');}
+ return checks.join(',')||'ok';
+}
+async function inspectAuthorizationTarget(env,name,sha){
+ try{
+  const r=await fetch(privateUrl(name,'/auth/login?returnTo=%2F'),{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,'X-Forwarded-Host':new URL(FIXED_ORIGIN).host,'X-Forwarded-Proto':'https',accept:'text/html'},redirect:'manual',signal:AbortSignal.timeout(10000),cache:'no-store'});
+  console.info('Review SDK redirect checks',sha.slice(0,12),authorizationTargetChecks(r.headers.get('location'),r.status,responseCookies(r.headers).length>0));
+ }catch(e){console.warn('Review SDK redirect checks',sha.slice(0,12),networkKind(e));}
+}
 function networkKind(e){
  const m=String(e?.message||'');
  if(e?.name==='TimeoutError'||e?.name==='AbortError'||/timed? ?out|timeout/i.test(m))return 'timeout';
@@ -215,7 +243,7 @@ export class ReviewCoordinator{
   try{
    const result=await this.open('combined',expected);
    status=result.status;
-   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);detail='exact revision and private application health verified';}
+   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);detail='exact revision and private application health verified';await inspectAuthorizationTarget(this.env,route.name,expected);}
    else if(status===202){
     const body=await result.text();
     const match=body.match(/Current startup phase: ([A-Za-z0-9 :()_-]{1,120})\./);
