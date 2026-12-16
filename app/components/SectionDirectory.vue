@@ -16,7 +16,7 @@ async function search() { await navigateTo({path:data.value.path,query:{...(boun
 async function reset() { query.value=''; category.value=''; eventStatus.value=''; await navigateTo(data.value.path) }
 </script>
 <template>
-  <SkContainer>
+  <SkContainer :class="'d005-section-'+section">
     <SkSection heading-level="h1" heading-id="directory-title" :title="data.title" :description="data.description">
       <form class="directory-search sk-field" role="search" @submit.prevent="search">
         <label for="section-query">Search {{ data.label }}</label>
@@ -33,7 +33,7 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
         <p v-if="route.query.q">Search within {{data.label}}: <strong>{{boundedQuery(route.query.q)}}</strong></p>
         <p v-if="status==='pending'" role="status">Loading published content…</p>
         <template v-else-if="error"><p role="alert">Please try again.</p><SkButton @click="refresh()">Retry</SkButton></template>
-        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><div v-else class="catalogue-grid"><SkCard v-for="item in results.items" :key="item.url"><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':'Explore'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></template>
+        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><div v-else class="catalogue-grid"><SkCard v-for="item in results.items" :key="item.url"><span class="content-kind">{{section==='learn'?'Course':section==='articles'?'Article':section==='careers'?'Career guide':section==='projects'?'Practical project':section==='webinars'?'Webinar':'Resource'}}</span><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':section==='learn'?'View course':section==='articles'?'Read article':section==='careers'?'Explore career':section==='projects'?'View project':'View webinar'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></template>
         <p v-else>Published {{data.label.toLowerCase()}} content will appear here when its content service is connected. No sample records are represented as published content.</p>
         <nav v-if="results?.status==='ready'&&results.total>results.pageSize" aria-label="Catalogue pages"><NuxtLink v-if="results.page>1" :to="{path:data.path,query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:data.path,query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <NuxtLink v-if="section==='learn'" class="sk-button sk-button--secondary" to="/resources">Explore resources</NuxtLink>
@@ -50,4 +50,4 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 .catalogue-status h2 { margin-block-start:0; }
 .catalogue-status a { margin-inline-end:var(--sk-space-3); }
 .catalogue-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:var(--sk-space-4);margin-block:var(--sk-space-4)}.catalogue-grid h3{margin-block-start:0}.catalogue-grid .sk-card{display:flex;flex-direction:column}.catalogue-grid .sk-button{align-self:flex-start;margin-block-start:auto;margin-inline-end:0}
-</style>
+.d005-section-learn{--section-accent:var(--sk-accent-teal);--section-soft:var(--sk-accent-teal-bg)}.d005-section-articles{--section-accent:var(--sk-accent-amber);--section-soft:var(--sk-accent-amber-bg)}.d005-section-careers{--section-accent:var(--sk-accent-violet);--section-soft:var(--sk-accent-violet-bg)}.d005-section-projects{--section-accent:var(--sk-accent-forest);--section-soft:var(--sk-accent-forest-bg)}.d005-section-webinars{--section-accent:var(--sk-accent-rose);--section-soft:var(--sk-accent-rose-bg)}.d005-section-resources{--section-accent:#0054DF;--section-soft:#EAF2FF}.catalogue-grid .sk-card{border-block-start:3px solid var(--section-accent)}.content-kind{align-self:flex-start;background:var(--section-soft);color:var(--sk-text);font-size:var(--sk-type-secondary);padding:.25rem .65rem;border-radius:var(--sk-radius-control);margin-block-end:.75rem}</style>
