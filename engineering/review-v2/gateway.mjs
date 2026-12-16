@@ -121,7 +121,7 @@ export function homeDocumentChecks(status,type,html){
   gateway:/SKILLOR \/ PRIVATE REVIEW|Preparing review|Creating review/i.test(html),
   forwarding:/GitHub Codespaces|Sign in to GitHub|Open this port|port forwarding|app\.github\.dev/i.test(html)
  };
- return {verified:status===200&&checks.document&&checks.nuxt&&checks.brand&&!checks.gateway,markers:Object.entries(checks).map(([k,v])=>k+'='+Number(v)).join(',')};
+ return {verified:status===200&&checks.html&&checks.document&&checks.nuxt&&checks.brand&&!checks.gateway&&!checks.forwarding,markers:Object.entries(checks).map(([k,v])=>k+'='+Number(v)).join(',')};
 }
 async function inspectHomeDocument(env,name,sha){
  for(const accept of ['text/html','application/json']){
