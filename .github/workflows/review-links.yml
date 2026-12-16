@@ -1,14 +1,16 @@
 name: Publish automatic Skillor review links
 on:
-  pull_request_target:
+  pull_request:
     branches: [development]
     types: [opened, reopened, synchronize, ready_for_review]
 permissions:
-  contents: read
   pull-requests: write
+concurrency:
+  group: skillor-review-links-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
 jobs:
   publish-links:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'development'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -17,7 +19,7 @@ jobs:
         with:
           script: |
             const pr = context.payload.pull_request;
-            if (!pr || pr.base.ref !== 'development' || pr.head.repo.full_name !== context.repo.owner + '/' + context.repo.repo) return;
+            if (!pr || pr.base.ref !== 'development' || pr.head.repo?.full_name !== context.repo.owner + '/' + context.repo.repo) return;
             const marker = '<!-- skillor-review-links-v1 -->';
             const body = [
               marker,
