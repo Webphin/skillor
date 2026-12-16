@@ -19,7 +19,7 @@ export function validMerge(p,base,commit){return p.state==='open'&&p.base?.ref==
 // One exact Auth0 callback origin for all independently addressed review environments.
 const AUTH0_ORIGIN='https://skillor-us-prod.us.auth0.com';
 const FIXED_ORIGIN='https://review.skillor.in';
-const DEVELOPMENT_CLIENT='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J';
+function developmentClient(env){const id=env.NUXT_AUTH0_CLIENT_ID;if(typeof id!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(id))throw new ReviewError('Review Auth0 Client ID is not configured.');return id;}
 const SLOT=/^(?:combined|pr-[1-9][0-9]{0,8})$/;
 const OAUTH_TTL=15*60*1000;
 const OAUTH_COOKIE='__Host-skillor-review-oauth';
@@ -77,7 +77,7 @@ async function probePrivatePort(env,name,sha){
   const v=await r.json();
   if(v.revision!==sha||!BUILD_STAGES.test(v.stage||'')){console.warn('Review port probe',name,'invalid readiness contract');return {status:'invalid',detail:'readiness contract mismatch'};}
   if(v.status==='error'&&v.stage.startsWith('error:'))return {status:'error',stage:v.stage.slice(6)};
-  if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(DEVELOPMENT_CLIENT)){
+  if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(developmentClient(env))){
     const database=['checking','ok','unavailable'].includes(v.database)?v.database:'unknown';
     const authentication=/^(checking|ok|unavailable-(http-[1-5][0-9][0-9]|target|cookie|network|probe))$/.test(v.authentication||'')?v.authentication:'unknown';
     console.info('Review dependency health',sha.slice(0,12),database,authentication);
@@ -89,7 +89,7 @@ async function probePrivatePort(env,name,sha){
 }
 // The owner-only, bounded smoke operation can characterize the real SDK
 // redirect without following it, exchanging credentials, or retaining tokens.
-export function authorizationTargetChecks(location,status,hasCookie){
+export function authorizationTargetChecks(location,status,hasCookie,clientId){
  const checks=[];
  if(![302,303,307].includes(status))checks.push('http-'+status);
  if(!location)return [...checks,'location-missing'].join(',')||'ok';
@@ -97,7 +97,7 @@ export function authorizationTargetChecks(location,status,hasCookie){
   const u=new URL(location),q=u.searchParams;
   if(u.origin!==AUTH0_ORIGIN)checks.push('issuer');
   if(u.pathname!=='/authorize')checks.push('path');
-  if(q.get('client_id')!==DEVELOPMENT_CLIENT)checks.push(q.has('client_id')?'client-mismatch':'client-missing');
+  if(q.get('client_id')!==clientId)checks.push(q.has('client_id')?'client-mismatch':'client-missing');
   if(q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'){
    const callback=q.get('redirect_uri');
    if(!callback)checks.push('callback-missing');
@@ -143,7 +143,7 @@ async function inspectAuthorizationTarget(env,name,sha){
    const body=await r.text();
    console.info('Review SDK transport',sha.slice(0,12),r.headers.get('content-type')?.includes('text/html')?'html':'other',/github|codespaces/i.test(body)?'github-marker':'no-github-marker',/skillor/i.test(body)?'skillor-marker':'no-skillor-marker');
   }
-  console.info('Review SDK redirect checks',sha.slice(0,12),authorizationTargetChecks(r.headers.get('location'),r.status,responseCookies(r.headers).length>0));
+  console.info('Review SDK redirect checks',sha.slice(0,12),authorizationTargetChecks(r.headers.get('location'),r.status,responseCookies(r.headers).length>0,developmentClient(env)));
  }catch(e){console.warn('Review SDK redirect checks',sha.slice(0,12),networkKind(e));}
 }
 function networkKind(e){
@@ -512,7 +512,7 @@ async function proxy(req,env,route,slot,callback=null){
   if(dest.origin===AUTH0_ORIGIN){
    if(u.pathname==='/auth/login'&&dest.pathname==='/authorize'){
     const q=dest.searchParams;
-    if(q.get('client_id')!==DEVELOPMENT_CLIENT||q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'||q.get('connection')!=='Skillor-Development-Users'||!pkceValid(q)||!responseCookies(upstream.headers).some(c=>sanitizeCookie(c)))throw new ReviewError('The application returned an invalid development authorization redirect.');
+    if(q.get('client_id')!==developmentClient(env)||q.get('redirect_uri')!==FIXED_ORIGIN+'/auth/callback'||q.get('connection')!=='Skillor-Development-Users'||!pkceValid(q)||!responseCookies(upstream.headers).some(c=>sanitizeCookie(c)))throw new ReviewError('The application returned an invalid development authorization redirect.');
     // SDK 1.17 uses PKCE without generating OAuth state. The gateway needs
     // its own one-time state to route a fixed callback back to the exact
     // initiating review and browser; it must not change the SDK transaction.
