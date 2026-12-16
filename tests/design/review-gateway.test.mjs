@@ -6,7 +6,7 @@ import gateway,{ReviewCoordinator,slotFromPath,slotTag,validMerge,slotFromHost,o
 
 const base='a'.repeat(40),head='b'.repeat(40),merge='c'.repeat(40);
 const repo='codewptech/skillor',config='.devcontainer/review/devcontainer.json';
-const client='3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J';
+const client='synthetic-development-client';
 const permanent='https://review.skillor.in';
 const issuer='https://test.cloudflareaccess.com';
 const sha256=x=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(x));
@@ -57,6 +57,8 @@ test('launcher accepts only the isolated development database and Auth0 applicat
  const run=overrides=>execFileSync(process.execPath,['--input-type=module','-e',block],{env:{...env,...overrides},stdio:'pipe'});
  assert.equal(run({DIRECT_URL:'postgresql://test:dummy@ep-delicate-morning-bi3ejo2a.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'}).toString(),'REJECT:database-host');
  assert.equal(run({NUXT_AUTH0_CLIENT_ID:'invalid client id'}).toString(),'REJECT:auth0-client');
+ assert.equal(JSON.parse(run({NUXT_AUTH0_CLIENT_ID:'rotated-development-client'})).clientId,'rotated-development-client');
+ assert.equal(run({NUXT_AUTH0_CLIENT_ID:''}).toString(),'REJECT:auth0-client');
  assert.ok(source.includes('SKILLOR_REVIEW_ORIGIN=$permanent_origin'));
  assert.ok(source.includes('synthetic-build-not-a-secret'));
 });
@@ -126,13 +128,19 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   const d=new ReviewCoordinator({storage:{get:async k=>storage.get(k),put:async(k,v)=>storage.set(k,v),delete:async k=>storage.delete(k),list:async({prefix})=>new Map([...storage].filter(([k])=>k.startsWith(prefix)))}},env);
   env.COORDINATOR={idFromName:x=>x,get:()=>({fetch:(url,init)=>d.fetch(new Request(url,init))})};
   const open=()=>d.fetch(new Request('https://review.internal/open/combined?fresh=1'));
+ const badConfig=env.NUXT_AUTH0_CLIENT_ID;delete env.NUXT_AUTH0_CLIENT_ID;
+ const missing=await open();assert.equal(missing.status,503);assert.match(await missing.text(),/Client ID is not configured/);assert.equal(calls.length,0);
+ env.NUXT_AUTH0_CLIENT_ID=badConfig;
   const browse=(url,token=authCombined,more={})=>gateway.fetch(new Request(url,{headers:{'cf-access-jwt-assertion':token,accept:'text/html',cookie:'CF_Authorization=private; tx=opaque',...more}}),env);
   assert.equal((await open()).status,202);assert.equal((await open()).status,202);
   assert.equal(calls.filter(([m,h,p])=>m==='POST'&&p.endsWith('/codespaces')).length,1);
   spaces[0].state='Available';assert.equal((await open()).status,202);
   phase='error:configuration';assert.equal((await open()).status,503);
   phase='build';portAuthorized=false;assert.equal((await open()).status,202);
-  portAuthorized=true;phase='ready';const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
+  portAuthorized=true;phase='ready';
+ env.NUXT_AUTH0_CLIENT_ID='rotated-development-client';const mismatched=await open();assert.equal(mismatched.status,503);assert.match(await mismatched.text(),/Development Auth0 client mismatch/);assert.equal(storage.has('route:combined'),false);
+ env.NUXT_AUTH0_CLIENT_ID=client;const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
+ env.NUXT_AUTH0_CLIENT_ID='rotated-development-client';const invalidCache=await d.fetch(new Request('https://review.internal/open/combined?fresh=0'));assert.equal(invalidCache.status,503);assert.equal(storage.has('route:combined'),false);env.NUXT_AUTH0_CLIENT_ID=client;
   env.REVIEW_SMOKE_REVISION=base;env.REVIEW_SMOKE_EXPIRES=String(Date.now()+600000);
   const smoke=()=>d.fetch(new Request('https://review.internal/smoke',{method:'POST'}));
   const sm=await (await smoke()).json();assert.equal(sm.status,200);assert.equal(sm.done,true);
