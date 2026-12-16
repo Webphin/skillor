@@ -98,7 +98,8 @@
                   ],
                   "explanation": "Revenue is recognized on the sale; cash has not yet been collected."
                 }
-              ]
+              ],
+              "notesMarkdown": "**Remember:** Profit measures revenue less expenses. Cash flow measures cash received and paid.\n\nUse a timeline to distinguish invoice dates from cash collection dates."
             }
           ]
         },
@@ -318,7 +319,8 @@
           ],
           "explanation": "Subtract planned costs from planned revenue."
         }
-      ]
+      ],
+      "solutionMarkdown": "Begin with a monthly revenue and expense budget, then estimate cash collection and payment timing.\n\n- Compare expected and downside scenarios.\n- Identify assumptions and the evidence needed to check them.\n- Recommend actions only after explaining the trade-offs."
     },
     {
       "id": "019b25d0-0000-701a-8000-000000000005",

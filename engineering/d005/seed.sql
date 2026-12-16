@@ -198,3 +198,19 @@ Record observations separately from interpretations. Look for patterns before dr
 INSERT INTO skillor_d005_review.resource (id,public_id,slug,title,summary,markdown,classification,publication,visibility,access,asset_id,format) VALUES ('019b25d0-0000-701d-8000-000000000005','00000021-9d04-4a17-8b01-54d001d00401','process-mapping-template','Process mapping template','A CSV worksheet to document process steps and capacity.','## Process mapping template
 
 List each step in a hypothetical service process, its capacity, dependencies and observed delays. Use the table to identify questions for further investigation.',ARRAY['Operations']::text[],'published','development','open','019b25d0-0000-701e-8000-000000000005','CSV worksheet') ON CONFLICT (public_id) DO UPDATE SET slug=EXCLUDED.slug,title=EXCLUDED.title,summary=EXCLUDED.summary,markdown=EXCLUDED.markdown,classification=EXCLUDED.classification,publication=EXCLUDED.publication,visibility=EXCLUDED.visibility,access=EXCLUDED.access,asset_id=EXCLUDED.asset_id,format=EXCLUDED.format,updated_at=now();
+
+UPDATE skillor_d005_review.project SET solution_markdown='Begin with a monthly revenue and expense budget, then estimate cash collection and payment timing.
+
+- Compare expected and downside scenarios.
+- Identify assumptions and the evidence needed to check them.
+- Recommend actions only after explaining the trade-offs.' WHERE public_id='00000007-9d04-4a17-8b01-54d001d00401'::uuid;
+UPDATE skillor_d005_review.lesson SET notes_markdown='**Remember:** Profit measures revenue less expenses. Cash flow measures cash received and paid.
+
+Use a timeline to distinguish invoice dates from cash collection dates.' WHERE public_id='00000002-9d04-4a17-8b01-54d001d00401'::uuid;
+UPDATE skillor_d005_review.article SET published_at=created_at WHERE publication='published' AND published_at IS NULL;
+UPDATE skillor_d005_review.course SET published_at=created_at WHERE publication='published' AND published_at IS NULL;
+UPDATE skillor_d005_review.career SET published_at=created_at WHERE publication='published' AND published_at IS NULL;
+UPDATE skillor_d005_review.project SET published_at=created_at WHERE publication='published' AND published_at IS NULL;
+UPDATE skillor_d005_review.webinar SET published_at=created_at WHERE publication='published' AND published_at IS NULL;
+UPDATE skillor_d005_review.resource SET published_at=created_at WHERE publication='published' AND published_at IS NULL;
+UPDATE skillor_d005_review.lesson SET published_at=created_at WHERE publication='published' AND published_at IS NULL;

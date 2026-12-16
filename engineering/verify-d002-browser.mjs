@@ -130,6 +130,17 @@ try{
  await eventually(async()=>{const current=await evaluate("location.pathname");if(current==='/sign-in')await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(resourcePath)+" && !!document.querySelector('main a[href*=\"review-download\"]')");},'Sign-in return or download action failed');
  const downloaded=await evaluate("(async()=>{const r=await fetch("+JSON.stringify(downloadPath)+");return {status:r.status,text:await r.text(),disposition:r.headers.get('content-disposition')}})()");
  assert.equal(downloaded.status,200);assert.match(downloaded.text,/Opening cash/);assert.match(downloaded.disposition,/attachment/);
+ // D005 practice uses the authenticated browser; answers and feedback are never in the initial payload.
+ const lessonId='00000003-9d04-4a17-8b01-54d001d00401';
+ const lessonUrl='/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/'+lessonId+'/working-capital-practice';
+ await send('Page.navigate',{url:origin+lessonUrl});
+ await eventually(()=>evaluate("!!document.querySelector('.classroom-sidebar') && document.querySelectorAll('.practice-question').length===3"),'D005 classroom or three practice types unavailable');
+ assert.equal(await evaluate("document.querySelectorAll('.classroom-sidebar a[aria-current=page]').length"),1);
+ const practiceResult=await evaluate("(async()=>{const r=await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json','x-skillor-review-action':'1'},body:JSON.stringify({publicId:"+JSON.stringify(lessonId)+",questionId:'cash-three',response:['8000']})});return {status:r.status,body:await r.json()}})()");
+ assert.equal(practiceResult.status,200);assert.equal(practiceResult.body.correct,true);
+ assert.equal(await evaluate("(async()=> (await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status)()"),403);
+ await viewport(320);await eventually(()=>evaluate('innerWidth===320'),'D005 narrow viewport not applied');assert.ok(await evaluate('document.documentElement.scrollWidth<=321'),'Classroom overflow');await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'D005 desktop not restored');
+ console.log('D005_CLASSROOM_ACCEPTANCE',{practice:practiceResult.status,feedback:true,csrf:403,mobile:true});
  await eventually(()=>evaluate("!!document.querySelector('.profile-toggle svg') && !document.querySelector('.account-link')"),'Signed-in profile icon missing');
  await evaluate("document.querySelector('.profile-toggle').click()");
  await eventually(()=>evaluate("document.querySelector('.profile-toggle').getAttribute('aria-expanded')==='true' && document.activeElement.classList.contains('account-action')"),'Profile disclosure/focus failed');

@@ -8,15 +8,15 @@ type DB=Prisma.TransactionClient
 function guard(){if(!reviewTargetConfirmed(process.env))throw createError({statusCode:503,statusMessage:'Development target not verified'})}
 const tables=['article','course','career','project','webinar','resource','lesson'] as const
 async function list(db:DB):Promise<ContentRecord[]> {
- const records=await db.$queryRaw<ContentRecord[]>`SELECT type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus" FROM skillor_d005_review.discovery ORDER BY public_id LIMIT 1001`
+ const records=await db.$queryRaw<ContentRecord[]>`SELECT type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus",published_at::text AS "publishedAt",language,level,format,starts_at AS "startsAt",ends_at AS "endsAt",time_zone AS "timeZone",cancelled FROM skillor_d005_review.discovery ORDER BY public_id LIMIT 1001`
  if(records.length>1000)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
  return records
 }
-type DetailRow={markdown:string;assetId:string|null;practice?:Practice[];language?:string;level?:string;startsAt?:string;endsAt?:string;timeZone?:string;format?:string}
+type DetailRow={markdown:string;assetId:string|null;practice?:Practice[];language?:string;level?:string;startsAt?:string;endsAt?:string;timeZone?:string;format?:string;solutionMarkdown?:string;notesMarkdown?:string;cancelled?:boolean}
 async function body(db:DB,type:ContentRecord['type'],id:string){
  if(!tables.includes(type))return null
  // Table and column identifiers selected exclusively from fixed code; the identity is bound.
- const extra=type==='course'?',language,level':type==='lesson'||type==='project'?',practice':type==='webinar'?',starts_at::text AS "startsAt",ends_at::text AS "endsAt",time_zone AS "timeZone"':type==='resource'?',format':''
+ const extra=type==='course'?',language,level':type==='lesson'?',practice,notes_markdown AS "notesMarkdown"':type==='project'?',practice,solution_markdown AS "solutionMarkdown"':type==='webinar'?',starts_at::text AS "startsAt",ends_at::text AS "endsAt",time_zone AS "timeZone",cancelled':type==='resource'?',format':''
  const rows=await db.$queryRawUnsafe<DetailRow[]>('SELECT markdown,asset_id::text AS "assetId"'+extra+' FROM skillor_d005_review.'+type+' WHERE public_id=$1::uuid AND publication=\'published\'',id)
  return rows[0]||null
 }
@@ -50,7 +50,7 @@ export const d005Postgres={
   },{isolationLevel:'RepeatableRead'})
  },
  async register(publicId:string,subject:string){
-  guard();return prisma.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND ends_at>now() ON CONFLICT DO NOTHING`
+  guard();return prisma.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND ends_at>now() AND NOT cancelled ON CONFLICT DO NOTHING`
  },
  async registered(publicId:string,subject:string){
   guard();const rows=await prisma.$queryRaw<{registered:boolean}[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar w ON w.id=r.webinar_id WHERE w.public_id=${publicId}::uuid AND w.publication='published' AND r.auth_subject=${subject}) AS registered`

@@ -14,7 +14,7 @@ export default defineEventHandler(async event => {
  if(result.status!=='found')return result
  if(!record)throw createError({statusCode:404,statusMessage:'Page not found'})
  const subject=event.context.skillorSubject
- const registrationAvailable=record.type==='webinar'&&record.eventStatus==='upcoming'&&useRuntimeConfig(event).reviewAuth
+ const registrationAvailable=record.type==='webinar'&&record.eventStatus==='upcoming'&&!record.cancelled&&useRuntimeConfig(event).reviewAuth
  const registered=registrationAvailable&&authenticated&&typeof subject==='string'?await d005Postgres.registered(record.publicId,subject):false
  return {...result,...detailPayload(list,record,authenticated),registrationAvailable,registered}
 })
