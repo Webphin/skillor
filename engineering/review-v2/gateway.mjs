@@ -65,6 +65,7 @@ const BOOT_LIMIT_MS=20*60*1000;
 const RESUME_TTL_MS=5*60*1000;
 const BUILD_STAGES=/^(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready|error:(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready))$/;
 async function probePrivatePort(env,name,sha){
+ const expectedClient=await authClientFingerprint(developmentClient(env));
  const url=privateUrl(name,'/__skillor_review_ready');
  let r;
  try{
@@ -77,7 +78,8 @@ async function probePrivatePort(env,name,sha){
   const v=await r.json();
   if(v.revision!==sha||!BUILD_STAGES.test(v.stage||'')){console.warn('Review port probe',name,'invalid readiness contract');return {status:'invalid',detail:'readiness contract mismatch'};}
   if(v.status==='error'&&v.stage.startsWith('error:'))return {status:'error',stage:v.stage.slice(6)};
-  if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(developmentClient(env))){
+  if(v.status==='ok'&&v.stage==='ready'){
+    if(v.client!==expectedClient)return {status:'mismatch',detail:'development client mismatch'};
     const database=['checking','ok','unavailable'].includes(v.database)?v.database:'unknown';
     const authentication=/^(checking|ok|unavailable-(http-[1-5][0-9][0-9]|target|cookie|network|probe))$/.test(v.authentication||'')?v.authentication:'unknown';
     console.info('Review dependency health',sha.slice(0,12),database,authentication);
@@ -254,10 +256,10 @@ export class ReviewCoordinator{
    }
    const match=/^\/open\/(combined|pr-[1-9][0-9]{0,8})$/.exec(path);
    if(!match)return page('Not found','Unknown internal review route.',404);
-   const slot=match[1];
+   const slot=match[1],client=await authClientFingerprint(developmentClient(this.env));
    if(u.searchParams.get('fresh')!=='1'){
     const cached=await this.state.storage.get('route:'+slot);
-    if(cached&&Date.now()-cached.verifiedAt<ROUTE_TTL){
+    if(cached&&cached.client===client&&Date.now()-cached.verifiedAt<ROUTE_TTL){
      await this.touch(slot,cached.name);
      return json(cached);
     }
@@ -296,7 +298,7 @@ export class ReviewCoordinator{
   return json({done,status,attempts});
  }
  async open(slot,expected){
-  const env=this.env,r=await revision(env,slot),tag=slotTag(slot,r.sha);
+  const env=this.env,client=await authClientFingerprint(developmentClient(env)),r=await revision(env,slot),tag=slotTag(slot,r.sha);
   if(expected&&r.sha!==expected)throw new ReviewError('Smoke target changed; no environment was created.',409);
   await this.state.storage.delete('route:'+slot);
   await checkBootstrap(env,r);
@@ -350,6 +352,7 @@ export class ReviewCoordinator{
   if(c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes)throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
   if(!wake||wake.name!==c.name||wake.sha!==r.sha){wake={name:c.name,sha:r.sha,at:Date.parse(c.created_at)};await this.state.storage.put('wake:'+slot,wake);}
   const probe=await probePrivatePort(env,c.name,r.sha);
+  if(probe.status==='mismatch')throw new ReviewError('Development Auth0 client mismatch: verify that the Codespaces and Worker environment values match, then recreate the review Codespace.');
   if(probe.status==='error')throw new ReviewError('Codespace startup failed: '+probe.stage+'.');
   if(probe.status!=='ok'){
    if(Date.now()-wake.at>BOOT_LIMIT_MS){
@@ -361,7 +364,7 @@ export class ReviewCoordinator{
   }
   const latest=await revision(env,slot);
   if(latest.sha!==r.sha)return page('Updating review','Development or the PR changed during preparation.',202,true);
-  const route={slot,name:c.name,sha:r.sha,verifiedAt:Date.now()};
+  const route={slot,name:c.name,sha:r.sha,client,verifiedAt:Date.now()};
   await this.state.storage.put('route:'+slot,route);
   await this.state.storage.delete('resume:'+slot);
   await this.touch(slot,c.name);
@@ -539,6 +542,7 @@ async function handlePublic(req,env,slot){
  // A legacy link is an entry point, not a mutable browser-wide selection.
  if(slot==='combined'&&req.method==='GET'&&/^\/pr\/[1-9][0-9]{0,8}\/?$/.test(path))return redirectTo(originForSlot(slotFromPath(path))+'/');
 
+ developmentClient(env);
  let callback=null;
  if(path==='/auth/callback'){
   if(req.method!=='GET')throw new ReviewError('Invalid authentication callback.',400);
