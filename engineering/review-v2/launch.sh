@@ -188,7 +188,7 @@ try {
     const target=u.origin==='https://skillor-us-prod.us.auth0.com'&&u.pathname==='/authorize'&&
       q.get('client_id')===process.env.NUXT_AUTH0_CLIENT_ID&&
       q.get('redirect_uri')===process.env.NUXT_AUTH0_APP_BASE_URL+'/auth/callback'&&
-      q.get('connection')==='Skillor-Development-Users'&&!!q.get('state');
+      q.get('connection')==='Skillor-Development-Users'&&q.get('code_challenge_method')==='S256'&&/^[A-Za-z0-9_-]{43}$/.test(q.get('code_challenge')||'');
     process.stdout.write(!target?'unavailable-target':!response.headers.get('set-cookie')?'unavailable-cookie':'ok');
   }
 } catch { process.stdout.write('unavailable-network'); }
@@ -230,3 +230,4 @@ for ((i=0;i<90;i++)); do
   sleep 2
 done
 exit 1
+
