@@ -27,7 +27,7 @@ test('real creation hook exposes an exact-revision health response even if crede
    await sleep(100);
   }
   assert.equal(result.revision,revision);
-  assert.equal(result.client,createHash('sha256').update('3rTQc0013PNqp6nHuVR1M0DbtwhTLm8J').digest('hex').slice(0,16));
+  assert.equal(result.client,createHash('sha256').update('stale-or-other-client').digest('hex').slice(0,16));
   assert.equal(result.status,'error');
   assert.equal(result.stage,'error:configuration-missing-DATABASE_URL');
   const denied=await fetch('http://127.0.0.1:3000/');
