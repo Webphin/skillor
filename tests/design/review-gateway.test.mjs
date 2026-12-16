@@ -102,6 +102,7 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
     return new Response(null,{status:302,headers:{location:permanent+'/learn','set-cookie':'session=opaque; Path=/; Secure; HttpOnly'}});
    }
    if(p==='/auth/logout')return new Response(null,{status:302,headers:{location:'https://skillor-us-prod.us.auth0.com/oidc/logout?client_id='+client+'&post_logout_redirect_uri='+encodeURIComponent(permanent),'set-cookie':'session=; Path=/; Max-Age=0'}});
+   if(p==='/'&&new Headers(opt.headers).get('accept')==='text/html')return new Response('<!doctype html><html><div id="__nuxt">Skillor</div></html>',{status:200,headers:{'content-type':'text/html'}});
    return new Response('application '+c.name,{status:200});
   }
   assert.equal(u.hostname,'api.github.com');
@@ -141,12 +142,12 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   assert.ok(calls.length>before);
   env.REVIEW_SMOKE_REVISION=head;assert.equal((await (await smoke()).json()).status,409);
   env.REVIEW_SMOKE_EXPIRES=String(Date.now()-1000);assert.equal((await (await smoke()).json()).enabled,false);
-  const combined=await browse(permanent+'/');assert.equal(combined.status,200);assert.equal(await combined.text(),'application review-space');assert.equal(combined.headers.get('x-skillor-review-revision'),base);
+  const combined=await browse(permanent+'/');assert.equal(combined.status,200);assert.equal(await combined.text(),'<!doctype html><html><div id="__nuxt">Skillor</div></html>');assert.equal(combined.headers.get('x-skillor-review-revision'),base);
   const alias=await browse(permanent+'/pr/12');assert.equal(alias.status,303);assert.equal(alias.headers.get('location'),'https://pr-12-review.skillor.in/');
   spaces.push(cs('pr-12',merge,'specific-space'),{...cs('pr-12',merge,'unrelated-space','Shutdown'),display_name:'my-personal-workspace'});
   const specific='https://pr-12-review.skillor.in';
   assert.equal((await browse(specific+'/',authCombined)).status,403);
-  const website=await browse(specific+'/',authSpecific);assert.equal(website.status,200);assert.equal(await website.text(),'application specific-space');
+  const website=await browse(specific+'/',authSpecific);assert.equal(website.status,200);assert.equal(await website.text(),'<!doctype html><html><div id="__nuxt">Skillor</div></html>');
   const login=await browse(specific+'/auth/login',authSpecific);assert.equal(login.status,302);assert.equal(login.headers.get('location'),authUrl.href);assert.ok(!login.headers.get('set-cookie').includes('Domain='));
   const query='?code=not-a-real-code&state='+state;
   const relay=await browse(permanent+'/auth/callback'+query);assert.equal(relay.status,303);assert.equal(relay.headers.get('location'),specific+'/auth/callback'+query);
