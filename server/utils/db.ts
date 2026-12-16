@@ -1,9 +1,9 @@
 import process from 'node:process';
 import { PrismaClient } from "@prisma/client";
 
-const globalForPrisma = globalThis as unknown as {
-  prisma?: PrismaClient;
-};
+import type { PrismaGlobal } from '../../types/server/database.ts';
+
+const globalForPrisma = globalThis as unknown as PrismaGlobal;
 
 export const prisma =
   globalForPrisma.prisma ??

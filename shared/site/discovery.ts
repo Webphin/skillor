@@ -1,17 +1,9 @@
 // D004 public discovery and URL contracts. The later persistence adapter owns
 // authoritative record retrieval. This module never exposes protected bodies.
-import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes, type SearchType, type SectionKey } from './navigation.ts'
+import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes } from './navigation.ts'
 
-export type PublicRecord = {
-  type: SearchType; publicId: string; slug: string; title: string; summary: string
-  classification: readonly string[]
-  publication: 'draft' | 'published' | 'archived'
-  visibility: 'reviewed' | 'development'
-  access: 'open' | 'authenticated'
-  coursePublicId?: string
-  eventStatus?: 'upcoming' | 'previous'
-}
-export type SearchRequest = { q: string; type: SearchType | ''; scope: SectionKey | ''; page: number; category?:string; eventStatus?:'upcoming'|'previous' }
+import type { SearchType, SectionKey } from '../../types/navigation.ts'
+import type { PublicRecord, SearchRequest, PublicResult, DetailRequest, SearchPage, DetailResolution } from '../../types/discovery.ts'
 const sectionByType: Record<SearchType, SectionKey> = {
   course:'learn', lesson:'learn', article:'articles', career:'careers',
   project:'projects', webinar:'webinars', resource:'resources'
@@ -31,7 +23,6 @@ export function discoverable(r: PublicRecord, allowDevelopment=false): boolean {
   return r.publication==='published' && (r.visibility==='reviewed'||allowDevelopment&&r.visibility==='development') && isType(r.type) &&
     isPublicId(r.publicId) && isSlug(r.slug) && typeof r.title==='string' && r.title.trim().length>0
 }
-export type PublicResult = { type: SearchType; title: string; summary: string; url: string }
 function parentOf(r: PublicRecord, records: readonly PublicRecord[], allowDevelopment=false) {
   const id=r.coursePublicId
   if (!isPublicId(id)) return undefined
@@ -47,7 +38,7 @@ export function publicResult(r: PublicRecord, records: readonly PublicRecord[], 
   } else url=contentPath(sectionByType[r.type],r.publicId,r.slug)
   return {type:r.type,title:r.title.slice(0,240),summary:r.summary.slice(0,320),url}
 }
-export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment=false) {
+export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment=false): SearchPage {
   const q=req.q.toLowerCase()
   const matching=records.filter(r=>discoverable(r,allowDevelopment) && (!req.scope||sectionByType[r.type]===req.scope) &&
     (!req.type||r.type===req.type) && (!req.category||r.classification.includes(req.category)) && (!req.eventStatus||r.eventStatus===req.eventStatus) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
@@ -57,8 +48,7 @@ export function searchRecords(records: readonly PublicRecord[], req: SearchReque
   const categories=[...new Set(records.filter(r=>discoverable(r,allowDevelopment)&&(!req.scope||sectionByType[r.type]===req.scope)&&(!req.type||r.type===req.type)).flatMap(r=>r.classification))].sort()
   return {items:results.slice(start,start+PAGE_SIZE),total:results.length,page:req.page,pageSize:PAGE_SIZE,categories}
 }
-export type DetailRequest = { section: SectionKey; publicId: string; slug: string; coursePublicId?: string; courseSlug?: string }
-export function resolveDetail(records: readonly PublicRecord[], req: DetailRequest, authenticated=false, allowDevelopment=false) {
+export function resolveDetail(records: readonly PublicRecord[], req: DetailRequest, authenticated=false, allowDevelopment=false): DetailResolution {
   const missing={status:'not-found' as const}
   if(!isSection(req.section)||!isPublicId(req.publicId)||!isSlug(req.slug))return missing
   const nested=req.coursePublicId!==undefined||req.courseSlug!==undefined

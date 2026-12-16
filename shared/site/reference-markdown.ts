@@ -1,11 +1,4 @@
-export type ReferenceBlock =
- | {kind:'heading';text:string;id:string}
- | {kind:'paragraph';text:string}
- | {kind:'list';items:string[];ordered?:boolean}
- | {kind:'code';text:string;language:string}
- | {kind:'callout';text:string}
- | {kind:'equation';text:string}
- | {kind:'table';headers:string[];rows:string[][]}
+import type { ReferenceBlock, InlineToken } from '../../types/markdown.ts'
 // D004 development package dialect: headings, paragraphs, unordered lists,
 // and pipe tables. HTML and component syntax remain inert text.
 export function referenceBlocks(source:string):ReferenceBlock[]{
@@ -32,7 +25,6 @@ export function referenceBlocks(source:string):ReferenceBlock[]{
  return blocks
 }
 
-export type InlineToken={kind:'text'|'strong'|'emphasis'|'code'|'link'|'equation';text:string;url?:string}
 export function inlineTokens(text:string):InlineToken[]{
  const tokens:InlineToken[]=[];let at=0
  const pattern=/\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)|\$([^$\n]+)\$/g

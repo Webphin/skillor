@@ -2,12 +2,14 @@ import { discoveryFor,referenceFor } from '../../utils/discovery-for'
 import { hasReferenceContent,hasAccount } from '../../utils/account-session'
 import { d005Postgres } from '../../services/d005-postgres'
 import { detailPayload } from '../../../shared/site/d005-content'
-import { sections, type SectionKey } from '../../../shared/site/navigation'
-export default defineEventHandler(async event => {
+import { sections } from '../../../shared/site/navigation'
+import type { SectionKey } from '../../../types/navigation.ts'
+import type { DetailRequest, DiscoveryDetailResponse } from '../../../types/discovery.ts'
+export default defineEventHandler(async (event):Promise<DiscoveryDetailResponse> => {
  setResponseHeader(event,'Cache-Control','private, no-store')
  const q=getQuery(event),value=(v:unknown)=>typeof v==='string'?v:'',section=value(q.section)
  if(!sections.some(s=>s.key===section))throw createError({statusCode:404,statusMessage:'Page not found'})
- const request={section:section as SectionKey,publicId:value(q.publicId),slug:value(q.slug),...(q.coursePublicId!==undefined||q.courseSlug!==undefined?{coursePublicId:value(q.coursePublicId),courseSlug:value(q.courseSlug)}:{})}
+ const request:DetailRequest={section:section as SectionKey,publicId:value(q.publicId),slug:value(q.slug),...(q.coursePublicId!==undefined||q.courseSlug!==undefined?{coursePublicId:value(q.coursePublicId),courseSlug:value(q.courseSlug)}:{})}
  const authenticated=hasAccount(event)
  if(!hasReferenceContent(event))return discoveryFor(event).detail(request,authenticated)
  const {result,list,record}=await referenceFor(event)!.select(request,authenticated)

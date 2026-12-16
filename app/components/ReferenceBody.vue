@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { ReferenceBodyProps } from '../../types/ui'
 import {referenceBlocks} from '~~/shared/site/reference-markdown'
-const props=defineProps<{markdown:string;showContents?:boolean}>()
+const props=defineProps<ReferenceBodyProps>()
 const blocks=computed(()=>referenceBlocks(props.markdown))
 const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
 </script>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { sections, boundedQuery, type SectionKey } from '~~/shared/site/navigation'
+import type { SectionDirectoryProps } from '../../types/ui'
+import { sections, boundedQuery } from '~~/shared/site/navigation'
 import { normalizeSearch } from '~~/shared/site/discovery'
-const props = defineProps<{ section: SectionKey }>()
+const props = defineProps<SectionDirectoryProps>()
 const route = useRoute()
 const config=useRuntimeConfig()
 const data = computed(() => sections.find(item => item.key === props.section)!)

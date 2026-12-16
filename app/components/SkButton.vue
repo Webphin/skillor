@@ -1,12 +1,6 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
-  variant?: 'primary' | 'secondary' | 'neutral' | 'text'
-  size?: 'compact' | 'standard' | 'prominent'
-  disabled?: boolean
-  loading?: boolean
-  pressed?: boolean
-  type?: 'button' | 'submit' | 'reset'
-}>(), { variant: 'primary', size: 'standard', type: 'button' })
+import type { ButtonProps } from '../../types/ui'
+withDefaults(defineProps<ButtonProps>(), { variant: 'primary', size: 'standard', type: 'button' })
 </script>
 <template>
   <button

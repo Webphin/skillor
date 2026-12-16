@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { DetailRequest } from '~~/shared/site/discovery'
-import {contentPath, type SectionKey} from '~~/shared/site/navigation'
-const props=defineProps<{section:SectionKey;lesson?:boolean}>()
+import type { ContentDetailProps } from '../../types/ui'
+import type { DetailRequest } from '../../types/discovery'
+import {contentPath} from '~~/shared/site/navigation'
+const props=defineProps<ContentDetailProps>()
 const route=useRoute()
 const config=useRuntimeConfig()
 const account=useState<boolean>('review-account',()=>false)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-defineProps<{items:readonly {label:string;to?:string}[]}>()
+import type { BreadcrumbProps } from '../../types/ui'
+defineProps<BreadcrumbProps>()
 </script>
 <template>
   <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li v-for="(item,index) in items" :key="index"><NuxtLink v-if="item.to && index<items.length-1" :to="item.to">{{item.label}}</NuxtLink><span v-else :aria-current="index===items.length-1?'page':undefined">{{item.label}}</span></li></ol></nav>

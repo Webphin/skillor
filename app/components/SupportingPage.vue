@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { SupportingPageProps } from '../../types/ui'
 import { supporting } from '~~/shared/site/navigation'
-const props = defineProps<{ page: typeof supporting[number]['key'] }>()
+const props = defineProps<SupportingPageProps>()
 const data = computed(() => supporting.find(item => item.key===props.page)!)
 useHead(() => ({title:data.value.label+' | Skillor'}))
 </script>

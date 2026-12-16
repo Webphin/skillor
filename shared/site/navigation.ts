@@ -1,4 +1,5 @@
 // Public navigation and route contracts. No published content records live here.
+import type { SectionKey, SocialPlatform } from '../../types/navigation.ts'
 export const sections = [
   {
     "key": "learn",
@@ -110,11 +111,9 @@ export const publicRoutePatterns = [
   "/search"
 ] as const
 export const searchTypes = ['course','lesson','article','career','project','webinar','resource'] as const
-export type SearchType = typeof searchTypes[number]
-export type SectionKey = typeof sections[number]['key']
 export const socialPlatforms = ['YouTube','Instagram','Facebook','LinkedIn'] as const
 // Genuine verified URLs only. Unknown accounts are intentionally absent.
-export const socialLinks: Partial<Record<typeof socialPlatforms[number], string>> = {}
+export const socialLinks: Partial<Record<SocialPlatform, string>> = {}
 export const isPublicId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 export const isSlug = (value: unknown): value is string => typeof value === 'string' && value.length <= 160 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
 export function contentPath(section: SectionKey, id: string, slug: string) {

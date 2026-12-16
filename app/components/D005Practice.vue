@@ -1,12 +1,13 @@
 <script setup lang="ts">
-type Question={id:string;kind:'single'|'multiple'|'numeric';prompt:string;stimulus?:string;options?:string[]}
-const props=defineProps<{publicId:string;questions:Question[]}>()
+import type { PracticeProps } from '../../types/ui'
+import type { PracticeQuestion, PracticeFeedback } from '../../types/practice'
+const props=defineProps<PracticeProps>()
 const answers=reactive<Record<string,string[]>>({})
 const numeric=reactive<Record<string,string>>({})
-const feedback=reactive<Record<string,{correct:boolean;explanation:string}>>({})
+const feedback=reactive<Record<string,PracticeFeedback>>({})
 const pending=ref<string|null>(null),failed=ref<string|null>(null)
-function choose(q:Question,value:string,selected:boolean){delete feedback[q.id];const old=answers[q.id]||[];answers[q.id]=q.kind==='single'?[value]:selected?[...old,value]:old.filter(v=>v!==value)}
-async function check(q:Question){
+function choose(q:PracticeQuestion,value:string,selected:boolean){delete feedback[q.id];const old=answers[q.id]||[];answers[q.id]=q.kind==='single'?[value]:selected?[...old,value]:old.filter(v=>v!==value)}
+async function check(q:PracticeQuestion){
  if(pending.value)return
  const response=q.kind==='numeric'?[numeric[q.id]||'']:answers[q.id]||[]
  pending.value=q.id;failed.value=null

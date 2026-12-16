@@ -1,6 +1,6 @@
-const globalForCache = globalThis as typeof globalThis & {
-  userSyncCache?: Map<string, number>;
-};
+import type { UserSyncCacheGlobal } from '../../types/server/auth.ts';
+
+const globalForCache = globalThis as typeof globalThis & UserSyncCacheGlobal;
 
 const cache = (globalForCache.userSyncCache ??= new Map());
 

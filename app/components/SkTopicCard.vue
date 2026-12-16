@@ -1,7 +1,7 @@
 <script setup lang="ts">
-type Topic = { name: string; description: string; icon: 'finance' | 'marketing' | 'technology'; tone: 'teal' | 'amber' | 'violet' }
-defineProps<{ topic: Topic; selected: boolean }>()
-defineEmits<{ select: [] }>()
+import type { TopicCardProps, TopicCardEvents } from '../../types/ui'
+defineProps<TopicCardProps>()
+defineEmits<TopicCardEvents>()
 </script>
 <template>
   <SkCard class="topic-card">
