@@ -54,6 +54,7 @@ function privateUrl(name,path='/'){
 }
 const IDLE_MS=5*60*1000;
 const BOOT_LIMIT_MS=20*60*1000;
+const RESUME_TTL_MS=5*60*1000;
 const BUILD_STAGES=/^(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready|error:(?:configuration(?:-(?:codespaces|repository|forwarding|missing-(?:DATABASE_URL|DIRECT_URL|NUXT_AUTH0_DOMAIN|NUXT_AUTH0_CLIENT_ID|NUXT_AUTH0_CLIENT_SECRET|NUXT_AUTH0_SESSION_SECRET)|auth0-domain|auth0-client|session-secret|database-url|database-host|database-name|database-role|database-tls))?|dependencies|build|application|database|authentication|ready))$/;
 async function probePrivatePort(env,name,sha){
  const url=privateUrl(name,'/__skillor_review_ready');
@@ -68,7 +69,12 @@ async function probePrivatePort(env,name,sha){
   const v=await r.json();
   if(v.revision!==sha||!BUILD_STAGES.test(v.stage||'')){console.warn('Review port probe',name,'invalid readiness contract');return {status:'invalid',detail:'readiness contract mismatch'};}
   if(v.status==='error'&&v.stage.startsWith('error:'))return {status:'error',stage:v.stage.slice(6)};
-  if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(DEVELOPMENT_CLIENT))return {status:'ok'};
+  if(v.status==='ok'&&v.stage==='ready'&&v.client===await authClientFingerprint(DEVELOPMENT_CLIENT)){
+    const database=['checking','ok','unavailable'].includes(v.database)?v.database:'unknown';
+    const authentication=/^(checking|ok|unavailable-(http-[1-5][0-9][0-9]|target|cookie|network|probe))$/.test(v.authentication||'')?v.authentication:'unknown';
+    console.info('Review dependency health',sha.slice(0,12),database,authentication);
+    return {status:'ok'};
+   }
   if(v.status==='starting'&&!v.stage.startsWith('error:')&&v.stage!=='ready')return {status:'starting',stage:v.stage};
   return {status:'invalid'};
  }catch{console.warn('Review port probe',name,'invalid JSON');return {status:'unreachable',detail:'invalid JSON'};}
@@ -201,10 +207,10 @@ export class ReviewCoordinator{
   const expected=this.env.REVIEW_SMOKE_REVISION,until=Number(this.env.REVIEW_SMOKE_EXPIRES);
   const now=Date.now();
   if(!SHA.test(expected||'')||!Number.isFinite(until)||until<=now||until-now>20*60000)return json({enabled:false});
-  const key='smoke:'+expected,previous=await this.state.storage.get(key);
+  const key='smoke:'+expected,stored=await this.state.storage.get(key),previous=stored?.until===until?stored:null;
   if(previous?.done||(previous?.attempts||0)>=10)return json({done:true});
   const attempts=(previous?.attempts||0)+1;
-  await this.state.storage.put(key,{attempts,done:false});
+  await this.state.storage.put(key,{attempts,done:false,until});
   let status=503,detail='unexpected failure';
   try{
    const result=await this.open('combined',expected);
@@ -217,7 +223,7 @@ export class ReviewCoordinator{
    }
   }catch(e){status=e instanceof ReviewError?e.status:503;detail=e instanceof ReviewError?e.message:'unexpected failure';}
   const done=status===200||status===409||status===403||status===410||detail.startsWith('Codespace startup failed:')||attempts>=10;
-  await this.state.storage.put(key,{attempts,done,status,at:Date.now()});
+  await this.state.storage.put(key,{attempts,done,status,until,at:Date.now()});
   console.info('Review deployment smoke',expected.slice(0,12),attempts,status,detail);
   return json({done,status,attempts});
  }
@@ -252,15 +258,27 @@ export class ReviewCoordinator{
    return page('Creating review','GitHub is preparing the exact requested revision.',202,true);
   }
   await this.touch(slot,c.name);
+  // GitHub cannot restart a Codespace during ShuttingDown. Record the owner's
+  // bounded wake intent so the cleanup scheduler resumes it as soon as it stops.
+  if(c.state==='ShuttingDown'){
+   const key='resume:'+slot,prior=await this.state.storage.get(key);
+   if(!prior||prior.name!==c.name||prior.sha!==r.sha||Date.now()-prior.at>=RESUME_TTL_MS){
+    await this.state.storage.put(key,{name:c.name,sha:r.sha,at:Date.now()});
+    console.info('Review restart queued',slot,r.sha.slice(0,12));
+   }
+   return page('Restarting review','GitHub is finishing the idle shutdown. The same review will restart automatically.',202,true);
+  }
   if(stopped(c)){
    if(wake?.name===c.name&&wake.sha===r.sha&&wake.startRequested&&Date.now()-wake.at<45000)return page('Starting review','GitHub is processing the restart.',202,true);
    const at=Date.now();
    await gh(env,csPath(c)+'/start','POST');
    await this.state.storage.put('wake:'+slot,{name:c.name,sha:r.sha,at,startRequested:true});
+   await this.state.storage.delete('resume:'+slot);
+   console.info('Review restart requested',slot,r.sha.slice(0,12));
    return page('Starting review','The private Codespace is being restarted.',202,true);
   }
   if(['Failed','Deleted','Unavailable'].includes(c.state))throw new ReviewError('GitHub reports a failed review Codespace. Inspect GitHub Codespaces.');
-  if(c.state!=='Available')return page('Preparing review','GitHub reports: '+c.state+'.',202,true);
+  if(c.state!=='Available')return page('Preparing review','GitHub is preparing the private review environment ('+c.state+').',202,true);
   if(c.git_status?.has_uncommitted_changes||c.git_status?.has_unpushed_changes)throw new ReviewError('The review checkout was modified. A clean environment is required.',409);
   if(!wake||wake.name!==c.name||wake.sha!==r.sha){wake={name:c.name,sha:r.sha,at:Date.parse(c.created_at)};await this.state.storage.put('wake:'+slot,wake);}
   const probe=await probePrivatePort(env,c.name,r.sha);
@@ -277,6 +295,7 @@ export class ReviewCoordinator{
   if(latest.sha!==r.sha)return page('Updating review','Development or the PR changed during preparation.',202,true);
   const route={slot,name:c.name,sha:r.sha,verifiedAt:Date.now()};
   await this.state.storage.put('route:'+slot,route);
+  await this.state.storage.delete('resume:'+slot);
   await this.touch(slot,c.name);
   return json(route);
  }
@@ -289,10 +308,18 @@ export class ReviewCoordinator{
   for(const [slot,items] of bySlot){
    let target;
    try{target=await revision(env,slot);}catch(e){
-    if(e instanceof ReviewError&&e.status===410){for(const c of items)await this.removeOwned(c);await this.state.storage.delete('wake:'+slot);await this.state.storage.delete('route:'+slot);}
+    if(e instanceof ReviewError&&e.status===410){for(const c of items)await this.removeOwned(c);await this.state.storage.delete('wake:'+slot);await this.state.storage.delete('route:'+slot);await this.state.storage.delete('resume:'+slot);}
     continue;
    }
+   const pending=await this.state.storage.get('resume:'+slot);
+   if(pending&&(pending.sha!==target.sha||Date.now()-pending.at>=RESUME_TTL_MS))await this.state.storage.delete('resume:'+slot);
    for(const c of items){
+    if(c.state==='Shutdown'&&pending?.sha===target.sha&&pending.name===c.name&&Date.now()-pending.at<RESUME_TTL_MS){
+     // The same exact-revision, managed Codespace is resumed even if a browser
+     // has closed its loading page. open() repeats all bootstrap/revision guards.
+     try{await this.open(slot,target.sha);}catch(e){console.warn('Review queued restart',slot,e instanceof ReviewError?e.message:'unavailable');}
+     continue;
+    }
     if(stopped(c)&&c.display_name!==slotTag(slot,target.sha)){await this.removeOwned(c);continue;}
     if(c.state!=='Available')continue;
     const activity=await this.state.storage.get('activity:'+slot);
@@ -304,6 +331,7 @@ export class ReviewCoordinator{
     const preparing=wake?.name===c.name&&route?.name!==c.name&&now-wake.at<BOOT_LIMIT_MS;
     const last=activity?.name===c.name?activity.at:Date.parse(c.last_used_at||c.created_at);
     if(!preparing&&Number.isFinite(last)&&now-last>=IDLE_MS){
+     console.info('Review idle shutdown',slot,target.sha.slice(0,12),c.name);
      await gh(env,csPath(c)+'/stop','POST');
      await this.state.storage.delete('route:'+slot);
     }
