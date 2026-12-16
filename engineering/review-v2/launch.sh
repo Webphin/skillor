@@ -76,7 +76,8 @@ fail_config() {
   exit 1
 }
 [[ "${CODESPACES:-}" == true ]] || fail_config codespaces
-[[ "${GITHUB_REPOSITORY,,}" == codewptech/skillor ]] || fail_config repository
+repository="${GITHUB_REPOSITORY:-}"
+[[ "${repository,,}" == webphin/skillor ]] || fail_config repository
 [[ "${CODESPACE_NAME:-}" =~ ^[a-z0-9-]+$ && "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" == app.github.dev ]] || fail_config forwarding
 for key in DATABASE_URL DIRECT_URL NUXT_AUTH0_DOMAIN NUXT_AUTH0_CLIENT_ID NUXT_AUTH0_CLIENT_SECRET NUXT_AUTH0_SESSION_SECRET; do
   [[ -n "${!key:-}" ]] || fail_config "missing-$key"
