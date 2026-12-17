@@ -9,7 +9,8 @@ permissions:
   contents: read
 concurrency:
   group: skillor-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Keep each started validation run for auditability; do not cancel on newer pushes.
+  cancel-in-progress: false
 jobs:
   baseline:
     name: Development baseline
