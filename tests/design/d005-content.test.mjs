@@ -45,6 +45,9 @@ test('lesson navigation skips unpublished siblings without index drift',()=>{
  const result=detailPayload(lessonRows,courseLessons[2],true)
  const expectedPrevious=courseLessons[0]
  assert.ok(result.previous)
- assert.equal(result.previous.publicId,expectedPrevious.publicId)
+ assert.match(result.previous.url,new RegExp(expectedPrevious.slug+'
+ assert.ok(result.modules.every(m=>m.lessons.every(l=>!l.url.endsWith(courseLessons[1].slug))))
+})
+))
  assert.ok(result.modules.every(m=>m.lessons.every(l=>l.publicId!==courseLessons[1].publicId)))
 })
