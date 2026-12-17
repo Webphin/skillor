@@ -8,7 +8,8 @@ const type = ref<string>(validType(route.query.type))
 watch(() => route.fullPath, () => {query.value=boundedQuery(route.query.q);type.value=validType(route.query.type)})
 const submitted = computed(() => normalizeSearch(route.query).q)
 const request = computed(() => normalizeSearch(route.query))
-const {data:results,status,error,refresh} = await useFetch('/api/v1/discovery',{query:request})
+const {data:results,status,error,refresh} = await useLazyFetch('/api/v1/discovery', { query: request, server: false })
+const loading = computed(() => status.value === 'idle' || status.value === 'pending')
 const navigationMatches = computed(() => {
   const q = submitted.value.toLowerCase()
   if (!q || validType(route.query.type)) return []
@@ -22,13 +23,13 @@ async function reset() { query.value=''; type.value=''; await navigateTo('/searc
 useHead({title:'Search | Skillor'})
 </script>
 <template>
-  <main class="discovery-search">
+  <div class="discovery-search">
     <SkContainer>
-      <header class="search-heading"><p class="search-eyebrow">Discover Skillor</p><h1 id="search-title">What would you like to explore?</h1><p>Search courses, articles, careers, projects, webinars and resources in one place.</p></header>
+      <header class="search-heading"><h1 id="search-title">What would you like to explore?</h1><p>Search courses, articles, careers, projects, webinars and resources in one place.</p></header>
       <form role="search" class="search-shell" @submit.prevent="submit">
         <label class="visually-hidden" for="search-q">Search all content</label>
         <SkillorIcon name="search" :size="24"/>
-        <input id="search-q" v-model="query" type="search" maxlength="120" autocomplete="off" autofocus placeholder="Search topics, skills, careers and more"/>
+        <input id="search-q" v-model="query" type="search" maxlength="120" autocomplete="off" placeholder="Search topics, skills, careers and more"/>
         <button class="search-submit" type="submit">Search</button>
       </form>
       <nav class="type-filters" aria-label="Filter search results by content type">
@@ -37,7 +38,7 @@ useHead({title:'Search | Skillor'})
       </nav>
       <div class="results-toolbar"><div><h2>{{submitted?'Results for “'+submitted+'”':'Explore published content'}}</h2><p v-if="results?.status==='ready'">{{results.total}} matching {{results.total===1?'result':'results'}}</p></div><button v-if="submitted||type" type="button" class="clear-filters" @click="reset">Clear filters</button></div>
       <div class="search-results" aria-live="polite">
-        <p v-if="status==='pending'" role="status">Finding published content…</p>
+        <p v-if="loading" role="status">Finding published content…</p>
         <div v-else-if="error" class="empty-state" role="alert"><h3>Search is unavailable</h3><p>Please try again.</p><button class="search-submit" type="button" @click="refresh()">Retry</button></div>
         <template v-else-if="results?.status==='ready'"><div v-if="results.items.length" class="result-grid"><NuxtLink v-for="item in results.items" :key="item.url" :to="item.url" class="result-card"><span class="result-type">{{item.type}}</span><h3>{{item.title}}</h3><p>{{item.summary}}</p><span class="result-cta">Explore <SkillorIcon name="arrow" :size="17"/></span></NuxtLink></div><div v-else class="empty-state"><h3>No matching content yet</h3><p>Try a different phrase or choose another content type.</p><button type="button" class="clear-filters" @click="reset">Show all content</button></div></template>
         <div v-else class="empty-state"><h3>Content search is not connected yet</h3><p>Explore the learning destinations below.</p></div>
@@ -45,7 +46,7 @@ useHead({title:'Search | Skillor'})
         <section v-if="navigationMatches.length" class="matching-destinations" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Related destinations</h2><div class="destination-grid"><NuxtLink v-for="item in navigationMatches" :key="item.path" :to="item.path"><strong>{{item.label}}</strong><span>{{item.description}}</span></NuxtLink></div></section>
       </div>
     </SkContainer>
-  </main>
+  </div>
 </template>
 <style scoped>
 .discovery-search { padding-block:clamp(2.5rem,6vw,5.5rem) 6rem; min-height:70vh; }
