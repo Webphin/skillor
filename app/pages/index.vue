@@ -18,12 +18,12 @@ const featured = computed(() => {
   })
 })
 const destinations = [
-  { key: 'learn', action: 'Study a subject in depth', detail: 'Follow structured courses, work through lessons and test your understanding.' },
-  { key: 'articles', action: 'Understand an idea', detail: 'Read clear explanations of business concepts, examples and the reasoning behind decisions.' },
-  { key: 'careers', action: 'Investigate a career', detail: 'Explore what professionals do, the capabilities they use and ways to test your interest.' },
-  { key: 'projects', action: 'Apply what you know', detail: 'Work through realistic problems and create a practical deliverable.' },
-  { key: 'webinars', action: 'Learn through discussion', detail: 'Explore sessions and workshops; check what each session covers and how to participate.' },
-  { key: 'resources', action: 'Find tools for your work', detail: 'Use guides, worksheets and templates to organise your thinking.' },
+  { key: 'learn', cta: 'Browse courses', action: 'Study a subject in depth', detail: 'Follow structured courses, work through lessons and test your understanding.' },
+  { key: 'articles', cta: 'Read articles', action: 'Understand an idea', detail: 'Read clear explanations of business concepts, examples and the reasoning behind decisions.' },
+  { key: 'careers', cta: 'Explore career paths', action: 'Investigate a career', detail: 'Explore what professionals do, the capabilities they use and ways to test your interest.' },
+  { key: 'projects', cta: 'Find a project', action: 'Apply what you know', detail: 'Work through realistic problems and create a practical deliverable.' },
+  { key: 'webinars', cta: 'View sessions', action: 'Learn through discussion', detail: 'Explore sessions and workshops; check what each session covers and how to participate.' },
+  { key: 'resources', cta: 'Browse resources', action: 'Find tools for your work', detail: 'Use guides, worksheets and templates to organise your thinking.' },
 ] as const
 const subjects = [
   { title: 'Business finance', query: 'Finance', description: 'Understand revenue, costs, profitability, cash flow and the financial implications of everyday decisions.', question: 'Can a profitable company run out of cash?' },
@@ -40,7 +40,7 @@ const subjects = [
           <div class="hero-copy">
             <h1 id="home-heading">Understand business.<span>Build practical skills.</span></h1>
             <p class="hero-description">Skillor is an independent educational platform for exploring business, developing professional knowledge and putting what you learn into practice. Start with a question, study a subject in depth or explore the work behind a career.</p>
-            <div class="hero-actions">
+            <div class="hero-actions sk-cta-actions">
               <NuxtLink class="sk-button sk-button--prominent" to="/learn">Explore learning <SkillorIcon name="arrow" :size="20" /></NuxtLink>
               <NuxtLink class="sk-button sk-button--secondary" to="/careers">Explore careers</NuxtLink>
             </div>
@@ -69,7 +69,7 @@ const subjects = [
             <span class="destination-label">{{ sections.find(section => section.key === destination.key)?.label }}</span>
             <h3>{{ destination.action }}</h3>
             <p>{{ destination.detail }}</p>
-            <span class="destination-arrow" aria-hidden="true"><SkillorIcon name="arrow" :size="20" /></span>
+            <span class="destination-arrow">{{ destination.cta }} <SkillorIcon name="arrow" :size="20" /></span>
           </NuxtLink>
         </nav>
       </SkContainer>
@@ -116,6 +116,16 @@ const subjects = [
             <div><dt>Look at an example.</dt><dd>Identify the information, assumptions and reasoning behind a decision. Articles and resources can support your study.</dd></div>
             <div><dt>Make something of your own.</dt><dd>Try a project, compare your reasoning with another approach and note what you need to revisit.</dd></div>
           </dl>
+        </div>
+        <div class="sk-cta-panel home-next-step" aria-labelledby="apply-heading">
+          <div>
+            <h2 id="apply-heading">Put your knowledge to work</h2>
+            <p>Choose a practical problem or find a resource to help you develop your own approach.</p>
+          </div>
+          <div class="sk-cta-actions">
+            <NuxtLink class="sk-button sk-button--prominent" to="/projects">Find a project <SkillorIcon name="arrow" :size="20" /></NuxtLink>
+            <NuxtLink class="sk-button sk-button--secondary" to="/resources">Browse resources</NuxtLink>
+          </div>
         </div>
       </SkContainer>
     </section>
@@ -168,4 +178,7 @@ const subjects = [
   .destination-grid, .subject-grid, .featured-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 25rem) { .case-metrics { grid-template-columns: 1fr; } }
+.destination-arrow { display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; }
+.destination-arrow svg { flex-shrink: 0; }
+.home-next-step { margin-block-start: clamp(2.5rem, 5vw, 4.5rem); }
 </style>
