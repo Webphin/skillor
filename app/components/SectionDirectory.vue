@@ -45,18 +45,18 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
   </SkContainer>
 </template>
 <style scoped>
-.directory-intro { margin-bottom:1.5rem; color:var(--sk-text-muted); }
+.directory-intro { margin-bottom:clamp(2rem,4vw,3rem); color:var(--sk-text-muted); }
 .directory-intro p { margin:.4rem 0; }
 .directory-eyebrow { color:var(--sk-action); font-size:.8rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
-.directory-search { background:var(--sk-surface); border:1px solid var(--sk-border); border-radius:1.25rem; padding:clamp(1rem,3vw,2rem); margin-block:1.5rem 2.5rem; }
+.directory-search { background:var(--sk-surface); border:1px solid var(--sk-border); border-radius:1.25rem; padding:clamp(1.5rem,3vw,2.5rem); margin-block:2rem 3.5rem; }
 .query-controls { display:flex; flex-wrap:wrap; gap:.75rem; }
 .query-controls input { flex:1 1 15rem; min-inline-size:0; }
 .directory-search label { font-weight:700; }
 .catalogue-status { margin-block-end:var(--sk-space-8); }
 .catalogue-status h2 { margin-block-start:0; letter-spacing:-.025em; }
 .catalogue-status > p { color:var(--sk-text-muted); }
-.catalogue-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1.25rem; margin-block:1.5rem 2rem; }
-.catalogue-grid .sk-card { display:flex; flex-direction:column; gap:.3rem; border:1px solid var(--sk-border); border-radius:1rem; padding:1.5rem; background:var(--sk-canvas); transition:border-color .18s,transform .18s; }
+.catalogue-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:clamp(1.25rem,2.5vw,2rem); margin-block:2rem 3rem; }
+.catalogue-grid .sk-card { display:flex; flex-direction:column; gap:.3rem; border:1px solid var(--sk-border); border-radius:1rem; padding:clamp(1.5rem,2.5vw,2.25rem); background:var(--sk-canvas); transition:border-color .18s,transform .18s; }
 .catalogue-grid .sk-card:hover { border-color:var(--sk-action); transform:translateY(-2px); }
 .catalogue-grid h3 { margin:.25rem 0; font-size:1.25rem; line-height:1.35; }
 .catalogue-grid h3 a { color:var(--sk-heading); text-decoration:none; }
