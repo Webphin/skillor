@@ -11,7 +11,9 @@ const examples=computed(()=>data.value?.status==='ready'?data.value.items.slice(
     <p v-if="status==='pending'" role="status">Loading available content…</p>
     <p v-else-if="error" role="alert">Content could not be loaded. <SkButton @click="refresh()">Retry</SkButton></p>
     <div v-else-if="examples.length"><h3>Explore available content</h3><ul><li v-for="item in examples" :key="item.url"><NuxtLink :to="item.url">{{item.title}}</NuxtLink></li></ul></div>
-    <p v-else>No discoverable content is currently available.</p>
+    <p v-else-if="data?.status==='unavailable'" role="status">Published content discovery is not connected in this environment. You can still browse the learning destinations above.</p>
+    <p v-else-if="data?.status==='ready'">No published content is available in this selection yet.</p>
+    <p v-else role="status">Content discovery is temporarily unavailable.</p>
     <NuxtLink to="/search">Search all content</NuxtLink>
   </SkSection></SkContainer>
 </template>
