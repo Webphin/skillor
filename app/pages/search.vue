@@ -2,6 +2,7 @@
 import { boundedQuery, searchTypes, sections, supporting } from '~~/shared/site/navigation'
 import { normalizeSearch } from '~~/shared/site/discovery'
 const route = useRoute()
+const config = useRuntimeConfig()
 const query = ref(boundedQuery(route.query.q))
 const validType = (value: unknown) => normalizeSearch({type:value}).type
 const type = ref<string>(validType(route.query.type))
@@ -36,8 +37,9 @@ useHead({title:'Search | Skillor'})
         <button type="button" :aria-pressed="!type" :class="{selected:!type}" @click="type='';submit()">All</button>
         <button v-for="item in searchTypes" :key="item" type="button" :aria-pressed="type===item" :class="{selected:type===item}" @click="type=item;submit()">{{item.charAt(0).toUpperCase()+item.slice(1)}}s</button>
       </nav>
-      <div class="results-toolbar"><div><h2>{{submitted?'Results for “'+submitted+'”':'Explore published content'}}</h2><p v-if="results?.status==='ready'">{{results.total}} matching {{results.total===1?'result':'results'}}</p></div><button v-if="submitted||type" type="button" class="clear-filters" @click="reset">Clear filters</button></div>
-      <div class="search-results" aria-live="polite">
+      <div class="results-toolbar"><div><h2>{{submitted?'Results for “'+submitted+'”':'Explore published content'}}</h2><p v-if="!loading && results?.status==='ready'">{{results.total}} matching {{results.total===1?'result':'results'}}</p></div><button v-if="submitted||type" type="button" class="clear-filters" @click="reset">Clear filters</button></div>
+      <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference records for review; not production content or live events.</p>
+      <div class="search-results" aria-live="polite" :aria-busy="loading">
         <p v-if="loading" role="status">Finding published content…</p>
         <div v-else-if="error" class="empty-state" role="alert"><h3>Search is unavailable</h3><p>Please try again.</p><button class="search-submit" type="button" @click="refresh()">Retry</button></div>
         <template v-else-if="results?.status==='ready'"><div v-if="results.items.length" class="result-grid"><NuxtLink v-for="item in results.items" :key="item.url" :to="item.url" class="result-card"><span class="result-type">{{item.type}}</span><h3>{{item.title}}</h3><p>{{item.summary}}</p><span class="result-cta">Explore <SkillorIcon name="arrow" :size="17"/></span></NuxtLink></div><div v-else class="empty-state"><h3>No matching content yet</h3><p>Try a different phrase or choose another content type.</p><button type="button" class="clear-filters" @click="reset">Show all content</button></div></template>
@@ -51,7 +53,6 @@ useHead({title:'Search | Skillor'})
 <style scoped>
 .discovery-search { padding-block:clamp(2.5rem,6vw,5.5rem) 6rem; min-height:70vh; }
 .search-heading { max-width:47rem; margin-bottom:2rem; }
-.search-eyebrow { font-size:.78rem; letter-spacing:.1em; font-weight:800; color:var(--sk-action); text-transform:uppercase; }
 .search-heading h1 { font-size:clamp(2.2rem,4.5vw,4rem); letter-spacing:-.055em; line-height:1.15; margin:.65rem 0 1rem; }
 .search-heading>p:last-child { color:var(--sk-text-muted); font-size:1.1rem; line-height:1.6; }
 .search-shell { max-width:57rem; display:flex; align-items:center; gap:1rem; min-height:4rem; border:1px solid var(--sk-border); border-radius:1rem; padding:.4rem .5rem .4rem 1.25rem; background:var(--sk-canvas); box-shadow:0 .5rem 2rem rgb(20 44 66 / .05); }
@@ -72,6 +73,7 @@ useHead({title:'Search | Skillor'})
 .result-card h3 { font-size:1.3rem; line-height:1.35; margin:1rem 0 .65rem; }
 .result-card p { color:var(--sk-text-muted); line-height:1.6; flex:1; }
 .result-cta { display:flex; align-items:center; gap:.4rem; color:var(--sk-action); font-weight:700; margin-top:1rem; }
+.reference-notice { color: var(--sk-text-muted); font-size: .9rem; margin: 0 0 1rem; }
 .empty-state { padding:3rem 2rem; background:var(--sk-surface); border-radius:1rem; max-width:55rem; }
 .pagination { display:flex; gap:1rem; align-items:center; padding-block:2rem; }
 .matching-destinations { margin-top:3rem; }
