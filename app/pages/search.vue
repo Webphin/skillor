@@ -22,32 +22,61 @@ async function reset() { query.value=''; type.value=''; await navigateTo('/searc
 useHead({title:'Search | Skillor'})
 </script>
 <template>
-  <SkContainer width="focused">
-    <SkSection heading-level="h1" heading-id="search-title" title="Search Skillor" description="Search across learning, articles, careers, projects, webinars and resources.">
-      <form role="search" class="sk-stack search-form" @submit.prevent="submit">
-        <div class="sk-field"><label for="search-q">Search query</label><input id="search-q" v-model="query" type="search" maxlength="120" placeholder="Search Skillor"/></div>
-        <div class="sk-field"><label for="search-type">Content type</label><select id="search-type" v-model="type"><option value="">All content types</option><option v-for="item in searchTypes" :key="item" :value="item">{{item.charAt(0).toUpperCase()+item.slice(1)}}</option></select></div>
-        <div class="search-actions"><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>
+  <main class="discovery-search">
+    <SkContainer>
+      <header class="search-heading"><p class="search-eyebrow">Discover Skillor</p><h1 id="search-title">What would you like to explore?</h1><p>Search courses, articles, careers, projects, webinars and resources in one place.</p></header>
+      <form role="search" class="search-shell" @submit.prevent="submit">
+        <label class="visually-hidden" for="search-q">Search all content</label>
+        <SkillorIcon name="search" :size="24"/>
+        <input id="search-q" v-model="query" type="search" maxlength="120" autocomplete="off" autofocus placeholder="Search topics, skills, careers and more"/>
+        <button class="search-submit" type="submit">Search</button>
       </form>
+      <nav class="type-filters" aria-label="Filter search results by content type">
+        <button type="button" :aria-pressed="!type" :class="{selected:!type}" @click="type='';submit()">All</button>
+        <button v-for="item in searchTypes" :key="item" type="button" :aria-pressed="type===item" :class="{selected:type===item}" @click="type=item;submit()">{{item.charAt(0).toUpperCase()+item.slice(1)}}s</button>
+      </nav>
+      <div class="results-toolbar"><div><h2>{{submitted?'Results for “'+submitted+'”':'Explore published content'}}</h2><p v-if="results?.status==='ready'">{{results.total}} matching {{results.total===1?'result':'results'}}</p></div><button v-if="submitted||type" type="button" class="clear-filters" @click="reset">Clear filters</button></div>
       <div class="search-results" aria-live="polite">
-        <p v-if="submitted">Search: <strong>{{submitted}}</strong></p>
-        <p v-if="status==='pending'" role="status">Searching published content…</p>
-        <template v-else-if="error"><p role="alert">Search is temporarily unavailable.</p><SkButton @click="refresh()">Retry</SkButton></template>
-        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><ul v-else><li v-for="item in results.items" :key="item.url"><NuxtLink :to="item.url">{{item.title}}</NuxtLink><p class="sk-caption">{{item.type.charAt(0).toUpperCase()+item.type.slice(1)}}</p><p>{{item.summary}}</p></li></ul></template>
-        <p v-else class="search-unavailable" role="status">Published content search is not connected yet. Site destinations are shown separately below.</p>
-        <nav v-if="results?.status==='ready'&&results.total>results.pageSize" aria-label="Search result pages"><NuxtLink v-if="results.page>1" :to="{path:'/search',query:{...route.query,page:results.page-1}}">Previous</NuxtLink> <span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span> <NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:'/search',query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
-        <section v-if="navigationMatches.length" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Matching site destinations</h2><ul class="sk-stack"><li v-for="item in navigationMatches" :key="item.path"><NuxtLink :to="item.path">{{item.label}}</NuxtLink><p>{{item.description}}</p></li></ul></section>
-        <NuxtLink to="/learn">Browse Learn</NuxtLink>
+        <p v-if="status==='pending'" role="status">Finding published content…</p>
+        <div v-else-if="error" class="empty-state" role="alert"><h3>Search is unavailable</h3><p>Please try again.</p><button class="search-submit" type="button" @click="refresh()">Retry</button></div>
+        <template v-else-if="results?.status==='ready'"><div v-if="results.items.length" class="result-grid"><NuxtLink v-for="item in results.items" :key="item.url" :to="item.url" class="result-card"><span class="result-type">{{item.type}}</span><h3>{{item.title}}</h3><p>{{item.summary}}</p><span class="result-cta">Explore <SkillorIcon name="arrow" :size="17"/></span></NuxtLink></div><div v-else class="empty-state"><h3>No matching content yet</h3><p>Try a different phrase or choose another content type.</p><button type="button" class="clear-filters" @click="reset">Show all content</button></div></template>
+        <div v-else class="empty-state"><h3>Content search is not connected yet</h3><p>Explore the learning destinations below.</p></div>
+        <nav v-if="results?.status==='ready'&&results.total>results.pageSize" class="pagination" aria-label="Search result pages"><NuxtLink v-if="results.page>1" :to="{path:'/search',query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:'/search',query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
+        <section v-if="navigationMatches.length" class="matching-destinations" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Related destinations</h2><div class="destination-grid"><NuxtLink v-for="item in navigationMatches" :key="item.path" :to="item.path"><strong>{{item.label}}</strong><span>{{item.description}}</span></NuxtLink></div></section>
       </div>
-    </SkSection>
-  </SkContainer>
+    </SkContainer>
+  </main>
 </template>
 <style scoped>
-.search-form { max-inline-size:36rem; }
-.search-actions { display:flex; flex-wrap:wrap; gap:var(--sk-space-2); }
-.search-unavailable { background:var(--sk-info-bg); padding:var(--sk-space-4); border-radius:var(--sk-radius-control); }
-.search-results { margin-block-start:var(--sk-space-8); }
-.search-results ul { list-style:none; padding:0; }
-.search-results li { padding:var(--sk-space-4); border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); }
-.search-results li p { margin:var(--sk-space-2) 0 0; }
+.discovery-search { padding-block:clamp(2.5rem,6vw,5.5rem) 6rem; min-height:70vh; }
+.search-heading { max-width:47rem; margin-bottom:2rem; }
+.search-eyebrow { font-size:.78rem; letter-spacing:.1em; font-weight:800; color:var(--sk-action); text-transform:uppercase; }
+.search-heading h1 { font-size:clamp(2.2rem,4.5vw,4rem); letter-spacing:-.055em; line-height:1.15; margin:.65rem 0 1rem; }
+.search-heading>p:last-child { color:var(--sk-text-muted); font-size:1.1rem; line-height:1.6; }
+.search-shell { max-width:57rem; display:flex; align-items:center; gap:1rem; min-height:4rem; border:1px solid var(--sk-border); border-radius:1rem; padding:.4rem .5rem .4rem 1.25rem; background:var(--sk-canvas); box-shadow:0 .5rem 2rem rgb(20 44 66 / .05); }
+.search-shell:focus-within { border-color:var(--sk-action); outline:2px solid var(--sk-surface-selected); }
+.search-shell input { flex:1; min-width:0; font:inherit; font-size:1.05rem; border:0; outline:0; background:transparent; color:var(--sk-heading); }
+.search-submit { background:var(--sk-action); color:white; border:0; border-radius:.65rem; padding:.8rem 1.5rem; min-height:2.8rem; font:inherit; font-weight:800; cursor:pointer; }
+.type-filters { display:flex; gap:.6rem; overflow-x:auto; padding-block:1.5rem; scrollbar-width:thin; }
+.type-filters button { flex:none; border:1px solid var(--sk-border); border-radius:999px; background:white; color:var(--sk-heading); padding:.65rem 1rem; font:inherit; font-size:.9rem; cursor:pointer; }
+.type-filters button.selected { background:var(--sk-heading); color:white; border-color:var(--sk-heading); }
+.results-toolbar { display:flex; justify-content:space-between; align-items:end; gap:1rem; flex-wrap:wrap; border-top:1px solid var(--sk-border); padding-block:2rem 1.25rem; }
+.results-toolbar h2 { font-size:clamp(1.35rem,2.5vw,2rem); margin:0; letter-spacing:-.035em; }
+.results-toolbar p { color:var(--sk-text-muted); margin:.4rem 0 0; }
+.clear-filters { background:transparent; color:var(--sk-action); border:0; font:inherit; font-weight:700; cursor:pointer; padding:.5rem; }
+.result-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap:1.25rem; }
+.result-card { display:flex; flex-direction:column; padding:1.75rem; border:1px solid var(--sk-border); border-radius:1rem; text-decoration:none; color:var(--sk-heading); background:white; }
+.result-card:hover { border-color:var(--sk-action); }
+.result-type { color:var(--sk-action); text-transform:capitalize; font-size:.8rem; font-weight:800; }
+.result-card h3 { font-size:1.3rem; line-height:1.35; margin:1rem 0 .65rem; }
+.result-card p { color:var(--sk-text-muted); line-height:1.6; flex:1; }
+.result-cta { display:flex; align-items:center; gap:.4rem; color:var(--sk-action); font-weight:700; margin-top:1rem; }
+.empty-state { padding:3rem 2rem; background:var(--sk-surface); border-radius:1rem; max-width:55rem; }
+.pagination { display:flex; gap:1rem; align-items:center; padding-block:2rem; }
+.matching-destinations { margin-top:3rem; }
+.destination-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(14rem,1fr)); gap:1rem; }
+.destination-grid a { display:grid; gap:.5rem; padding:1.5rem; border:1px solid var(--sk-border); border-radius:.75rem; text-decoration:none; }
+.destination-grid span { color:var(--sk-text-muted); }
+.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+@media(max-width:35rem){.search-shell { gap:.5rem; padding-left:.75rem; }.search-shell input { font-size:.9rem; }.search-submit { padding:.6rem .8rem; }}
 </style>
