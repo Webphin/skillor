@@ -2,10 +2,34 @@
 import { sections } from '~~/shared/site/navigation'
 
 useHead({ title: 'Skillor | Understand Business. Build Practical Skills.' })
-const { data, status, error, refresh } = await useFetch('/api/v1/discovery', { query: { page: 1 } })
-const featured = computed(() => data.value?.status === 'ready' ? data.value.items.slice(0, 8) : [])
-const learningPath = '/learn'
-const spotlight = sections.filter(section => section.key !== 'learn')
+const config = useRuntimeConfig()
+const { data, status, error, refresh } = await useLazyFetch('/api/v1/discovery', {
+  server: false,
+  query: { page: 1 },
+  key: 'home-discovery',
+})
+const loading = computed(() => status.value === 'idle' || status.value === 'pending')
+const featured = computed(() => {
+  if (data.value?.status !== 'ready') return []
+  const items = data.value.items
+  return sections.flatMap(section => {
+    const item = items.find(result => result.type === section.type)
+    return item ? [item] : []
+  })
+})
+const destinations = [
+  { key: 'learn', action: 'Study a subject in depth', detail: 'Follow structured courses, work through lessons and test your understanding.' },
+  { key: 'articles', action: 'Understand an idea', detail: 'Read clear explanations of business concepts, examples and the reasoning behind decisions.' },
+  { key: 'careers', action: 'Investigate a career', detail: 'Explore what professionals do, the capabilities they use and ways to test your interest.' },
+  { key: 'projects', action: 'Apply what you know', detail: 'Work through realistic problems and create a practical deliverable.' },
+  { key: 'webinars', action: 'Learn through discussion', detail: 'Explore sessions and workshops; check what each session covers and how to participate.' },
+  { key: 'resources', action: 'Find tools for your work', detail: 'Use guides, worksheets and templates to organise your thinking.' },
+] as const
+const subjects = [
+  { title: 'Business finance', query: 'Finance', description: 'Understand revenue, costs, profitability, cash flow and the financial implications of everyday decisions.', question: 'Can a profitable company run out of cash?' },
+  { title: 'Marketing and customers', query: 'Marketing', description: 'Explore customer needs, segmentation, research and how businesses decide which audiences to serve.', question: 'How do you know whether customers need a new product?' },
+  { title: 'Operations and problem-solving', query: 'Operations', description: 'Understand capacity, processes, constraints and the trade-offs behind improving how work gets done.', question: 'Why can one slow step delay an entire business process?' },
+] as const
 </script>
 
 <template>
@@ -14,104 +38,134 @@ const spotlight = sections.filter(section => section.key !== 'learn')
       <SkContainer>
         <div class="hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow">A place to learn, explore and grow</p>
-            <h1 id="home-heading">Understand business.<br><span>Build practical skills.</span></h1>
-            <p class="hero-description">Discover structured learning, clear explanations and practical ideas that help you understand the world of work.</p>
+            <h1 id="home-heading">Understand business.<span>Build practical skills.</span></h1>
+            <p class="hero-description">Skillor is an independent educational platform for exploring business, developing professional knowledge and putting what you learn into practice. Start with a question, study a subject in depth or explore the work behind a career.</p>
             <div class="hero-actions">
               <NuxtLink class="sk-button sk-button--prominent" to="/learn">Explore learning <SkillorIcon name="arrow" :size="20" /></NuxtLink>
               <NuxtLink class="sk-button sk-button--secondary" to="/careers">Explore careers</NuxtLink>
             </div>
-            <p class="hero-note">Learn at your own pace. Explore what interests you.</p>
           </div>
-          <div class="hero-feature" aria-label="Explore learning opportunities">
-            <div class="feature-topline"><span class="feature-indicator" aria-hidden="true"></span> Your learning journey</div>
-            <div class="feature-illustration" aria-hidden="true"><div class="illustration-orbit"><span class="orbit-core">Explore your potential</span></div><div class="journey-steps"><span>01 <strong>Learn</strong></span><span>02 <strong>Apply</strong></span><span>03 <strong>Grow</strong></span></div></div>
-            <div class="feature-bottom"><p>From curiosity to capability</p><span>Explore ideas. Practice concepts. Make progress.</span></div>
-          </div>
+          <aside class="hero-case" aria-labelledby="case-heading">
+            <p class="case-label">Business in practice · Illustrative example</p>
+            <h2 id="case-heading">Can profit and cash tell different stories?</h2>
+            <p>A business invoices ₹50,000, pays ₹35,000 in expenses and collects only ₹25,000 this month.</p>
+            <dl class="case-metrics">
+              <div><dt>Accounting profit</dt><dd>₹15,000</dd><span>Revenue minus expenses</span></div>
+              <div><dt>Net cash movement</dt><dd>−₹10,000</dd><span>Cash collected minus cash paid</span></div>
+            </dl>
+            <p class="case-insight">A positive profit does not guarantee enough cash to pay bills. Understanding both can change a business decision.</p>
+            <NuxtLink :to="{ path: '/search', query: { q: 'Finance' } }" class="section-link">Explore financial concepts <SkillorIcon name="arrow" :size="18" /></NuxtLink>
+          </aside>
         </div>
       </SkContainer>
     </section>
 
-    <section class="home-section home-destinations" aria-labelledby="destinations-heading">
+    <section class="home-section" aria-labelledby="destinations-heading">
       <SkContainer>
-        <div class="section-heading"><div><p class="eyebrow">Find your direction</p><h2 id="destinations-heading">What would you like to explore?</h2><p>Choose a destination and follow your curiosity.</p></div><NuxtLink to="/search" class="section-link">Search Skillor <SkillorIcon name="arrow" :size="18" /></NuxtLink></div>
+        <h2 id="destinations-heading">Choose what you want to achieve</h2>
+        <p class="section-intro">There is more than one way to learn. Start wherever your current question or goal takes you.</p>
         <nav class="destination-grid" aria-label="Explore Skillor destinations">
-          <NuxtLink v-for="section in sections" :key="section.key" :to="section.path" class="destination-card">
-            <span class="destination-label">Explore {{ section.label }}</span>
-            <div><h3>{{ section.label }}</h3><p>{{ section.description }}</p></div>
+          <NuxtLink v-for="destination in destinations" :key="destination.key" :to="'/' + destination.key" class="destination-card">
+            <span class="destination-label">{{ sections.find(section => section.key === destination.key)?.label }}</span>
+            <h3>{{ destination.action }}</h3>
+            <p>{{ destination.detail }}</p>
             <span class="destination-arrow" aria-hidden="true"><SkillorIcon name="arrow" :size="20" /></span>
           </NuxtLink>
         </nav>
       </SkContainer>
     </section>
 
+    <section class="home-section subject-section" aria-labelledby="subjects-heading">
+      <SkContainer>
+        <h2 id="subjects-heading">Explore the world of business</h2>
+        <p class="section-intro">Different disciplines answer different questions. Start with a topic and discover related courses, articles, careers and practical work where available.</p>
+        <div class="subject-grid">
+          <article v-for="subject in subjects" :key="subject.query" class="subject-card">
+            <h3>{{ subject.title }}</h3>
+            <p>{{ subject.description }}</p>
+            <p class="subject-question">{{ subject.question }}</p>
+            <NuxtLink class="section-link" :to="{ path: '/search', query: { q: subject.query } }">Explore {{ subject.query.toLowerCase() }} <SkillorIcon name="arrow" :size="18" /></NuxtLink>
+          </article>
+        </div>
+      </SkContainer>
+    </section>
+
     <section class="home-section featured-section" aria-labelledby="featured-heading">
       <SkContainer>
-        <div class="section-heading"><div><p class="eyebrow">Discover something useful</p><h2 id="featured-heading">Explore available content</h2><p>Learning opportunities and ideas from across Skillor.</p></div><NuxtLink to="/search" class="section-link">View all <SkillorIcon name="arrow" :size="18" /></NuxtLink></div>
-        <p v-if="status === 'pending'" role="status">Loading available content…</p>
-        <div v-else-if="error" class="empty-content" role="alert"><p>Content could not be loaded right now.</p><button type="button" class="sk-button sk-button--secondary" @click="refresh()">Try again</button></div>
+        <div class="section-heading">
+          <div><h2 id="featured-heading">{{ config.public.reviewPublicOnly || config.public.reviewAuth ? 'Development reference content' : 'Explore available learning material' }}</h2><p class="section-intro">{{ config.public.reviewPublicOnly || config.public.reviewAuth ? 'Illustrative review records, not a production catalogue or live event listing.' : 'Discover available material from across the platform.' }}</p></div>
+          <NuxtLink to="/search" class="section-link">Search all content <SkillorIcon name="arrow" :size="18" /></NuxtLink>
+        </div>
+        <div v-if="loading" class="content-placeholder" aria-busy="true" role="status"><p>Loading available material…</p></div>
+        <div v-else-if="error" class="content-placeholder" role="alert"><p>Learning material could not be loaded right now.</p><button type="button" class="sk-button sk-button--secondary" @click="refresh()">Try again</button></div>
         <div v-else-if="featured.length" class="featured-grid">
-          <NuxtLink v-for="(item, index) in featured" :key="item.url" :to="item.url" class="featured-card">
-            <div class="featured-art" :class="'featured-art--' + index % 4" aria-hidden="true"><span class="featured-art-shape"></span></div>
-            <div class="featured-copy"><span class="card-label">Explore and learn</span><h3>{{ item.title }}</h3><p>{{ item.summary }}</p><span class="card-action">Explore content <SkillorIcon name="arrow" :size="16" /></span></div>
+          <NuxtLink v-for="item in featured" :key="item.url" :to="item.url" class="featured-card">
+            <span class="destination-label">{{ item.type }}</span><h3>{{ item.title }}</h3><p>{{ item.summary }}</p><span class="section-link">Explore {{ item.type }} <SkillorIcon name="arrow" :size="16" /></span>
           </NuxtLink>
         </div>
-        <div v-else class="empty-content"><h3>Start with a learning destination</h3><p>Published content will appear here when available. Meanwhile, explore courses, articles, careers and more.</p><NuxtLink class="sk-button sk-button--secondary" :to="learningPath">Browse courses</NuxtLink></div>
+        <p v-else class="content-placeholder">No catalogue material is available here yet. The subject introductions and learning destinations above remain available.</p>
       </SkContainer>
     </section>
 
-    <section class="home-section home-pathways" aria-labelledby="pathways-heading">
+    <section class="home-section learning-section" aria-labelledby="learning-heading">
       <SkContainer>
-        <div class="section-heading"><div><p class="eyebrow">Learning beyond the classroom</p><h2 id="pathways-heading">Build understanding through practice</h2><p>Explore different ways to develop knowledge and confidence.</p></div></div>
-        <div class="pathway-grid">
-          <NuxtLink v-for="section in spotlight.slice(0, 3)" :key="section.key" :to="section.path" class="pathway-card"><span class="pathway-tag">{{ section.label }}</span><h3>{{ section.title }}</h3><p>{{ section.description }}</p><span>Explore {{ section.label.toLowerCase() }} <SkillorIcon name="arrow" :size="18" /></span></NuxtLink>
+        <div class="learning-grid">
+          <div><h2 id="learning-heading">Turn information into understanding</h2><p class="section-intro">Use what you study to develop a capability, rather than simply collecting completed lessons.</p><NuxtLink class="section-link" to="/about">About Skillor <SkillorIcon name="arrow" :size="18" /></NuxtLink></div>
+          <dl class="learning-list">
+            <div><dt>Start with a question.</dt><dd>What would you like to explain or do better? Choose a topic or a course that addresses it.</dd></div>
+            <div><dt>Look at an example.</dt><dd>Identify the information, assumptions and reasoning behind a decision. Articles and resources can support your study.</dd></div>
+            <div><dt>Make something of your own.</dt><dd>Try a project, compare your reasoning with another approach and note what you need to revisit.</dd></div>
+          </dl>
         </div>
       </SkContainer>
     </section>
-
-    <section class="closing-section"><SkContainer><div class="closing-inner"><div><p class="eyebrow">Keep exploring</p><h2>Make your next step a meaningful one.</h2><p>Find learning and career resources built around understanding, not just information.</p></div><NuxtLink to="/search" class="sk-button sk-button--prominent">Discover Skillor <SkillorIcon name="arrow" :size="18" /></NuxtLink></div></SkContainer></section>
   </div>
 </template>
 
 <style scoped>
-.new-home { overflow-wrap:anywhere; }
-.home-hero { background:#f4f6fb; padding-block:clamp(3.5rem,7vw,7rem); }
-.hero-grid { display:grid; gap:3rem; align-items:center; }
-.eyebrow { color:#3657b7; font-size:.78rem; font-weight:800; letter-spacing:.11em; text-transform:uppercase; margin:0 0 1rem; }
-.hero-copy h1 { font-size:clamp(2.8rem,5.3vw,5.5rem); letter-spacing:-.065em; line-height:1.08; max-width:13ch; margin:0 0 1.5rem; color:#18243c; }
-.hero-copy h1 span { color:#3657b7; }
-.hero-description { font-size:clamp(1.05rem,1.5vw,1.22rem); line-height:1.7; color:#506079; max-width:36rem; }
-.hero-actions { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:2rem; }
-.hero-note { color:#69758a; font-size:.9rem; margin-top:1.5rem; }
-.hero-feature { border-radius:1.5rem; min-height:30rem; background:linear-gradient(135deg,#243d86,#16274f); color:white; padding:clamp(2rem,4vw,3.25rem); display:grid; grid-template-rows:auto minmax(15rem,1fr) auto; gap:clamp(2rem,4vw,3rem); box-shadow:0 1.5rem 4rem #1b2c5d18; isolation:isolate; }
-.feature-topline { display:flex; align-items:center; gap:.65rem; font-weight:700; font-size:.85rem; }
-.feature-indicator { width:.6rem; height:.6rem; background:#b6e3c7; border-radius:50%; }
-.feature-illustration { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; align-content:center; gap:1.75rem; min-height:15rem; padding-block:1rem; }
-.illustration-orbit { width:min(12rem,65%); aspect-ratio:1; border:1px solid #ffffff55; border-radius:50%; display:grid; place-items:center; background:radial-gradient(circle,#607ac1 0%,#354d91 65%,transparent 66%); }
-.orbit-core { max-width:8rem; color:#fff; font-weight:800; font-size:clamp(1rem,2vw,1.3rem); text-align:center; line-height:1.35; }
-.journey-steps { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
-.journey-steps span { display:grid; gap:.25rem; padding:.8rem .5rem; text-align:center; border:1px solid #ffffff3d; border-radius:.8rem; background:#ffffff14; color:#cbd8fa; font-size:.7rem; letter-spacing:.06em; }
-.journey-steps strong { color:white; font-size:clamp(.85rem,1.5vw,1rem); letter-spacing:0; }
-.feature-topline,.feature-bottom { position:relative; z-index:1; }
-.feature-bottom p { color:white; font-weight:800; font-size:1.25rem; margin:0 0 .25rem; }.feature-bottom span { color:#d8e2ff; font-size:.9rem; }
-.home-section { padding-block:clamp(4.5rem,7vw,7rem); }
-.home-destinations { background:white; }.featured-section { background:#f7f8fc; }
-.section-heading { display:flex; justify-content:space-between; align-items:end; gap:1.5rem; flex-wrap:wrap; margin-bottom:2rem; }
-.section-heading h2 { font-size:clamp(1.9rem,3vw,2.8rem); letter-spacing:-.04em; line-height:1.2; margin:0 0 .65rem; }.section-heading p:not(.eyebrow) { color:#667187; margin:0; }
-.section-link { display:inline-flex; gap:.4rem; align-items:center; font-weight:700; text-decoration:none; white-space:nowrap; }
-.destination-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:1rem; }
-.destination-card { display:flex; flex-direction:column; justify-content:space-between; min-height:15rem; border:1px solid #e1e6f0; background:white; border-radius:1.1rem; padding:clamp(1.5rem,2.5vw,2rem); text-decoration:none; color:#1c2b46; transition:border-color .18s,transform .18s; }
-.destination-card:hover,.featured-card:hover,.pathway-card:hover { border-color:#7892da; transform:translateY(-2px); }
-.destination-label { color:#667187; font-size:.8rem; font-weight:700; }.destination-card h3 { font-size:1.4rem; margin:0 0 .4rem; }.destination-card p { color:#667187; margin:0; line-height:1.5; }.destination-arrow { align-self:flex-end; color:#3657b7; }
-.featured-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1.25rem; }
-.featured-card { display:flex; flex-direction:column; overflow:hidden; background:white; border:1px solid #e1e6f0; border-radius:1rem; color:inherit; text-decoration:none; transition:border-color .18s,transform .18s; }
-.featured-art { aspect-ratio:16/9; display:flex; justify-content:space-between; align-items:flex-start; padding:1.25rem; background:linear-gradient(125deg,#dbe5ff,#a9bff5); color:#203e80; font-weight:800; }
-.featured-art-shape { width:45%; aspect-ratio:1; border-radius:50%; border:1px solid currentColor; opacity:.22; align-self:center; margin:auto; }\n.featured-art--1 { background:linear-gradient(125deg,#e7e1fb,#bcb0e9); }.featured-art--2 { background:linear-gradient(125deg,#d7f0eb,#9ed4c8); }.featured-art--3 { background:linear-gradient(125deg,#fff0d8,#f4d09c); }
-.featured-copy { padding:clamp(1.5rem,2vw,2rem); flex:1; display:flex; flex-direction:column; }.card-label { font-size:.75rem; text-transform:uppercase; letter-spacing:.07em; color:#667187; font-weight:700; }.featured-copy h3 { margin:.6rem 0; font-size:1.12rem; line-height:1.35; }.featured-copy p { color:#667187; line-height:1.5; font-size:.9rem; }.card-action { display:flex; align-items:center; gap:.3rem; margin-top:auto; color:#3657b7; font-weight:700; font-size:.85rem; }
-.empty-content { border:1px dashed #bac6dc; background:white; border-radius:1rem; padding:2rem; max-width:48rem; }.empty-content h3 { margin-top:0; }
-.pathway-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1.25rem; }.pathway-card { padding:clamp(2rem,3vw,2.75rem); border:1px solid #e1e6f0; border-radius:1.25rem; text-decoration:none; color:inherit; background:#fff; transition:border-color .18s,transform .18s; }.pathway-tag { font-size:.78rem; text-transform:uppercase; letter-spacing:.1em; color:#3657b7; font-weight:800; }.pathway-card h3 { font-size:1.45rem; line-height:1.3; margin:1.5rem 0 .75rem; }.pathway-card p { color:#667187; line-height:1.6; }.pathway-card > span:last-child { display:inline-flex; gap:.35rem; align-items:center; color:#3657b7; font-weight:700; }
-.closing-section { padding-block:4rem; background:#e9eefb; }.closing-inner { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2rem; }.closing-inner h2 { font-size:clamp(1.8rem,3vw,2.7rem); margin:0 0 .5rem; max-width:24ch; }.closing-inner p:not(.eyebrow) { color:#56657c; max-width:40rem; }
-@media(min-width:60rem) { .hero-grid { grid-template-columns:1.2fr 1fr; } }
-@media(max-width:35rem) { .hero-feature { min-height:0; padding:1.75rem; gap:1.5rem; } .feature-illustration { gap:1.25rem; } .illustration-orbit { width:10rem; }.hero-copy h1 { font-size:clamp(2.5rem,11vw,3.5rem); }.hero-actions .sk-button { width:100%; } }
-@media(prefers-reduced-motion:reduce) { .destination-card,.featured-card,.pathway-card { transition:none; } }
+.new-home { overflow-wrap: anywhere; }
+.home-hero { background: var(--sk-surface); padding-block: clamp(3.5rem, 7vw, 6.5rem); }
+.hero-grid, .learning-grid { display: grid; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.hero-copy h1 { font-size: clamp(2.8rem, 5.2vw, 5rem); letter-spacing: -.055em; line-height: 1.08; margin: 0 0 1.5rem; color: var(--sk-heading); max-width: 14ch; }
+.hero-copy h1 span { display: block; color: var(--sk-action); }
+.hero-description, .section-intro { color: var(--sk-text-muted); line-height: 1.7; max-width: 48rem; font-size: clamp(1.05rem, 1.4vw, 1.2rem); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.hero-case { background: var(--sk-canvas); border: 1px solid var(--sk-border); border-radius: 1.25rem; padding: clamp(1.5rem, 3.2vw, 2.75rem); }
+.case-label, .destination-label { color: var(--sk-action); font-size: .83rem; font-weight: 700; text-transform: capitalize; }
+.case-label { margin: 0 0 1rem; }
+.hero-case h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -.035em; line-height: 1.2; margin: 0 0 1rem; }
+.hero-case > p:not(.case-label) { color: var(--sk-text-muted); line-height: 1.65; }
+.case-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; padding-block: 1rem; }
+.case-metrics > div { background: var(--sk-surface); border-radius: .75rem; padding: 1rem; }
+.case-metrics dt { color: var(--sk-text-muted); font-size: .82rem; }
+.case-metrics dd { font-weight: 800; font-size: clamp(1.3rem, 2.2vw, 1.9rem); margin: .3rem 0; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.case-metrics span { display: block; color: var(--sk-text-muted); font-size: .8rem; line-height: 1.4; }
+.case-insight { border-top: 1px solid var(--sk-border); padding-top: 1.25rem; }
+.home-section { padding-block: clamp(3.75rem, 6vw, 6rem); }
+.home-section h2 { font-size: clamp(1.9rem, 3.3vw, 2.8rem); letter-spacing: -.04em; line-height: 1.18; margin: 0 0 .65rem; }
+.section-intro { margin: 0 0 2rem; }
+.section-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
+.section-link { display: inline-flex; gap: .4rem; align-items: center; font-weight: 700; text-decoration: none; color: var(--sk-action); }
+.destination-grid, .subject-grid, .featured-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: clamp(1rem, 2vw, 1.5rem); }
+.destination-card, .subject-card, .featured-card { display: flex; flex-direction: column; gap: .65rem; border: 1px solid var(--sk-border); border-radius: 1rem; padding: clamp(1.5rem, 2.5vw, 2rem); background: var(--sk-canvas); color: var(--sk-heading); text-decoration: none; }
+.destination-card:hover, .featured-card:hover { border-color: var(--sk-action); }
+.destination-card h3, .subject-card h3, .featured-card h3 { font-size: 1.25rem; line-height: 1.3; margin: 0; }
+.destination-card p, .subject-card p, .featured-card p { color: var(--sk-text-muted); line-height: 1.65; margin: 0; flex: 1; }
+.destination-arrow { align-self: flex-end; color: var(--sk-action); }
+.subject-section, .learning-section { background: var(--sk-surface); }
+.subject-card .subject-question { color: var(--sk-heading); font-weight: 600; border-top: 1px solid var(--sk-border); padding-block: 1rem .5rem; }
+.featured-grid { margin-top: 1rem; }
+.featured-card .section-link { margin-top: .7rem; }
+.content-placeholder { border: 1px solid var(--sk-border); border-radius: .75rem; background: var(--sk-surface); color: var(--sk-text-muted); min-height: 5rem; padding: 1.5rem; }
+.content-placeholder p { margin-top: 0; }
+.learning-list { margin: 0; }
+.learning-list > div { border-top: 1px solid var(--sk-border); padding: 1.3rem 0; }
+.learning-list dt { font-weight: 700; font-size: 1.15rem; color: var(--sk-heading); }
+.learning-list dd { color: var(--sk-text-muted); line-height: 1.65; margin: .5rem 0 0; }
+@media (min-width: 60rem) {
+  .hero-grid { grid-template-columns: 1.05fr 1fr; align-items: center; }
+  .learning-grid { grid-template-columns: .8fr 1.2fr; }
+  .destination-grid, .subject-grid, .featured-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 25rem) { .case-metrics { grid-template-columns: 1fr; } }
 </style>
