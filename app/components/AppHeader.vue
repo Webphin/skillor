@@ -132,7 +132,9 @@ watch(() => route.fullPath, () => closePanels())
 .mobile-nav a:hover,.desktop-nav a:hover { color:var(--sk-action); background:var(--sk-surface); }
 .mobile-nav [aria-current],.desktop-nav [aria-current],.learn-toggle.is-active,.learn-toggle[aria-expanded=true] { color:var(--sk-action); background:var(--sk-surface); text-decoration:none; }
 @media(min-width:64rem) { .header-row { gap:var(--sk-space-4); flex-wrap:nowrap; } .desktop-nav { display:flex; align-items:center; gap:var(--sk-space-1); } .menu-toggle,.mobile-nav { display:none; } .learn-entry { position:relative; gap:0; } .learn-toggle { padding:var(--sk-space-2); gap:var(--sk-space-2); min-inline-size:var(--sk-control-standard); border-radius:var(--sk-radius-small); font:inherit; font-weight:600; } .learn-toggle svg { flex:none; } .learn-toggle[aria-expanded=true] svg { transform:rotate(180deg); } .learn-panel { position:absolute; inset-block-start:100%; inset-inline-start:0; min-inline-size:13rem; padding:var(--sk-space-2); background:var(--sk-canvas); border:1px solid var(--sk-border); box-shadow:var(--sk-shadow-overlay); border-radius:var(--sk-radius-card); } }
-@media(min-width:80rem) { .desktop-nav { gap:var(--sk-space-2); } }\n@media(max-width:79.99rem) { .header-search-link { flex:0 0 2.75rem; width:2.75rem; justify-content:center; padding:.5rem; } .header-search-link span { display:none; } }\n@media(min-width:64rem) and (max-width:79.99rem) { .desktop-nav { gap:0; } .desktop-nav a,.learn-toggle { font-size:.875rem; padding:.4rem; } }
+@media(min-width:80rem) { .desktop-nav { gap:var(--sk-space-2); } }
+@media(max-width:79.99rem) { .header-search-link { flex:0 0 2.75rem; width:2.75rem; justify-content:center; padding:.5rem; } .header-search-link span { display:none; } }
+@media(min-width:64rem) and (max-width:79.99rem) { .desktop-nav { gap:0; } .desktop-nav a,.learn-toggle { font-size:.875rem; padding:.4rem; } }
 @media(max-width:23rem) { .header-row { gap:0; } .header-actions { gap:0; } .account-link { font-size:var(--sk-type-secondary); } }
 </style>
 
