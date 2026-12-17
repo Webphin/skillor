@@ -55,23 +55,23 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 <style scoped>
 .detail-breadcrumb { margin-block:0 1.5rem; font-size:.9rem; }
 .detail-content { max-inline-size:100%; min-inline-size:0; }
-.detail-main { border:1px solid var(--sk-border); border-radius:1.25rem; background:white; padding:clamp(1.25rem,3vw,2.5rem); box-shadow:0 .6rem 2rem rgb(24 36 60 / .035); }
-.detail-main :deep(h2) { font-size:clamp(1.35rem,2.3vw,1.85rem); letter-spacing:-.03em; margin-block:2rem 1rem; }
+.detail-main { border:1px solid var(--sk-border); border-radius:1.25rem; background:white; padding:clamp(1.75rem,4vw,3.25rem); box-shadow:0 .6rem 2rem rgb(24 36 60 / .035); }
+.detail-main :deep(h2) { font-size:clamp(1.35rem,2.3vw,1.85rem); letter-spacing:-.03em; margin-block:2.5rem 1.25rem; }
 .detail-main :deep(p) { line-height:1.75; }
 .back-link { display:inline-flex; margin-block-start:2rem; font-weight:700; text-decoration:none; }
 .detail-main li { margin-block:.65rem; }
 .reference-illustration { max-width:26rem; margin:0 auto 2rem; text-align:center; }
 .reference-illustration figcaption { font-size:var(--sk-type-secondary); color:var(--sk-text-muted); }
 .curriculum-heading { border-block-start:1px solid var(--sk-border); padding-block-start:2rem; }
-.curriculum-module { border:1px solid var(--sk-border); border-radius:.75rem; margin-block:.75rem; overflow:hidden; }
-.curriculum-module summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.25rem; background:var(--sk-surface); font-weight:800; cursor:pointer; }
+.curriculum-module { border:1px solid var(--sk-border); border-radius:.75rem; margin-block:1rem; overflow:hidden; }
+.curriculum-module summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem 1.5rem; background:var(--sk-surface); font-weight:800; cursor:pointer; }
 .curriculum-module summary span { font-size:.8rem; color:var(--sk-text-muted); font-weight:600; white-space:nowrap; }
 .curriculum-module ol { margin:0; padding:1rem 1.5rem 1rem 3rem; }
 .curriculum-module li a { text-decoration:none; }
 .learning-practice,.lesson-navigation { margin-block-start:2rem; border-block-start:1px solid var(--sk-border); padding-block-start:1.5rem; }
 .lesson-navigation { display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem; }
 .lesson-navigation a { padding:1rem; border:1px solid var(--sk-border); border-radius:.75rem; text-decoration:none; font-weight:700; }
-.classroom-layout { display:grid; grid-template-columns:minmax(14rem,19rem) minmax(0,1fr); gap:1.5rem; align-items:start; min-inline-size:0; }
+.classroom-layout { display:grid; grid-template-columns:minmax(14rem,19rem) minmax(0,1fr); gap:clamp(1.5rem,3vw,3rem); align-items:start; min-inline-size:0; }
 .classroom-layout>* { min-inline-size:0; max-inline-size:100%; }
 .classroom-sidebar { overflow-wrap:anywhere; padding:1.25rem; background:var(--sk-surface); border:1px solid var(--sk-border); border-radius:1rem; position:sticky; top:calc(var(--sk-header-height) + 1rem); max-height:calc(100vh - var(--sk-header-height) - 2rem); overflow-y:auto; }
 .classroom-sidebar h2 { font-size:1rem; margin-block:1rem .5rem; }
