@@ -20,14 +20,14 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 <template>
   <SkContainer :class="'d005-section-'+section">
     <SkSection heading-level="h1" heading-id="directory-title" :title="data.title" :description="data.description">
-      <form class="directory-search sk-field" role="search" @submit.prevent="search">
+      <div class="directory-intro"><p class="directory-eyebrow">Explore Skillor / {{ data.label }}</p><p>Find ideas and experiences that fit your interests.</p></div><form class="directory-search sk-field" role="search" @submit.prevent="search">
         <label for="section-query">Search {{ data.label }}</label>
         <div class="query-controls"><input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search ' + data.label.toLowerCase()"/><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>
         <label v-if="results?.status==='ready'" for="section-category">Category</label><select v-if="results?.status==='ready'" id="section-category" v-model="category" @change="search"><option value="">All categories</option><option v-for="c in [...new Set([...(results.categories||[]),...(category?[category]:[])])]" :key="c">{{c}}</option></select>
         <template v-if="section==='webinars'"><label for="session-status">Session status</label><select id="session-status" v-model="eventStatus" @change="search"><option value="">All sessions</option><option value="upcoming">Upcoming</option><option value="previous">Previous</option></select></template>
       </form>
       <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
-      <SkCard class="catalogue-status">
+      <div class="catalogue-status">
         <h2 v-if="status==='pending'">Loading content</h2>
         <h2 v-else-if="error">Unable to load content</h2>
         <h2 v-else-if="results?.status==='ready'">{{section==='resources'?'Available resources':'Explore '+data.label.toLowerCase()}}</h2>
@@ -40,16 +40,30 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
         <nav v-if="results?.status==='ready'&&results.total>results.pageSize" aria-label="Catalogue pages"><NuxtLink v-if="results.page>1" :to="{path:data.path,query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:data.path,query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <NuxtLink v-if="section==='learn'" class="sk-button sk-button--secondary" to="/resources">Explore resources</NuxtLink>
         <NuxtLink v-if="route.query.q" :to="{path:'/search',query:{q:boundedQuery(route.query.q)}}">Search everywhere</NuxtLink>
-      </SkCard>
+      </div>
     </SkSection>
   </SkContainer>
 </template>
 <style scoped>
-.directory-search { max-inline-size:var(--sk-container-focused); margin-block-end:var(--sk-space-6); }
-.query-controls { display:flex; flex-wrap:wrap; gap:var(--sk-space-2); }
-.query-controls input { flex:1 1 14rem; min-inline-size:0; }
+.directory-intro { margin-bottom:1.5rem; color:var(--sk-text-muted); }
+.directory-intro p { margin:.4rem 0; }
+.directory-eyebrow { color:var(--sk-action); font-size:.8rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.directory-search { background:var(--sk-surface); border:1px solid var(--sk-border); border-radius:1.25rem; padding:clamp(1rem,3vw,2rem); margin-block:1.5rem 2.5rem; }
+.query-controls { display:flex; flex-wrap:wrap; gap:.75rem; }
+.query-controls input { flex:1 1 15rem; min-inline-size:0; }
+.directory-search label { font-weight:700; }
 .catalogue-status { margin-block-end:var(--sk-space-8); }
-.catalogue-status h2 { margin-block-start:0; }
-.catalogue-status a { margin-inline-end:var(--sk-space-3); }
-.catalogue-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:var(--sk-space-4);margin-block:var(--sk-space-4)}.catalogue-grid h3{margin-block-start:0}.catalogue-grid .sk-card{display:flex;flex-direction:column}.catalogue-grid .sk-button{align-self:flex-start;margin-block-start:auto;margin-inline-end:0}
-.d005-section-learn{--section-accent:var(--sk-accent-teal);--section-soft:var(--sk-accent-teal-bg)}.d005-section-articles{--section-accent:var(--sk-accent-amber);--section-soft:var(--sk-accent-amber-bg)}.d005-section-careers{--section-accent:var(--sk-accent-violet);--section-soft:var(--sk-accent-violet-bg)}.d005-section-projects{--section-accent:var(--sk-accent-forest);--section-soft:var(--sk-accent-forest-bg)}.d005-section-webinars{--section-accent:var(--sk-accent-rose);--section-soft:var(--sk-accent-rose-bg)}.d005-section-resources{--section-accent:#0054DF;--section-soft:#EAF2FF}.catalogue-grid .sk-card{border-block-start:3px solid var(--section-accent)}.content-kind{align-self:flex-start;background:var(--section-soft);color:var(--sk-text);font-size:var(--sk-type-secondary);padding:.25rem .65rem;border-radius:var(--sk-radius-control);margin-block-end:.75rem}</style>
+.catalogue-status h2 { margin-block-start:0; letter-spacing:-.025em; }
+.catalogue-status > p { color:var(--sk-text-muted); }
+.catalogue-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1.25rem; margin-block:1.5rem 2rem; }
+.catalogue-grid .sk-card { display:flex; flex-direction:column; gap:.3rem; border:1px solid var(--sk-border); border-radius:1rem; padding:1.5rem; background:var(--sk-canvas); transition:border-color .18s,transform .18s; }
+.catalogue-grid .sk-card:hover { border-color:var(--sk-action); transform:translateY(-2px); }
+.catalogue-grid h3 { margin:.25rem 0; font-size:1.25rem; line-height:1.35; }
+.catalogue-grid h3 a { color:var(--sk-heading); text-decoration:none; }
+.catalogue-grid h3 a:hover { color:var(--sk-action); }
+.catalogue-grid .sk-card > p { color:var(--sk-text-muted); line-height:1.55; }
+.catalogue-grid .sk-button { align-self:flex-start; margin-block-start:auto; }
+.content-kind { align-self:flex-start; background:var(--sk-surface-selected); color:var(--sk-action)!important; font-size:.75rem; font-weight:800; letter-spacing:.04em; padding:.35rem .65rem; border-radius:999px; margin:0; }
+.catalogue-status > nav { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding-block:1.5rem; }
+@media(prefers-reduced-motion:reduce) { .catalogue-grid .sk-card { transition:none; } }
+</style>
