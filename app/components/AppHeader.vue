@@ -1,22 +1,18 @@
 <script setup lang="ts">
-import { primary, boundedQuery, safeReturnTo } from '~~/shared/site/navigation'
+import { primary, safeReturnTo } from '~~/shared/site/navigation'
 const route = useRoute()
 const root = ref<HTMLElement|null>(null)
 let desktop: MediaQueryList | undefined
 const config = useRuntimeConfig()
 const menuOpen = ref(false)
 const learnOpen = ref(false)
-const searchOpen = ref(false)
 const profileOpen = ref(false)
 const profileButton = ref<HTMLButtonElement|null>(null)
 const profilePanel = ref<HTMLElement|null>(null)
 const signingOut = ref(false)
 const signOutError = ref(false)
-const query = ref('')
 const menuButton = ref<HTMLButtonElement|null>(null)
 const learnButton = ref<HTMLButtonElement|null>(null)
-const searchButton = ref<HTMLButtonElement|null>(null)
-const searchInput = ref<HTMLInputElement|null>(null)
 const account=useState<boolean>('review-account',()=>false)
 const {data}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
 watch(data,v=>{account.value=!!v?.signedIn;if(!account.value)profileOpen.value=false},{immediate:true})
@@ -29,8 +25,8 @@ async function signOut(){
 }
 const active = (path: string) => route.path === path || route.path.startsWith(path + '/')
 function closePanels(restore = false) {
-  const target = profileOpen.value ? profileButton.value : searchOpen.value ? searchButton.value : menuOpen.value ? menuButton.value : learnOpen.value ? learnButton.value : null
-  searchOpen.value = false; menuOpen.value = false; learnOpen.value = false; profileOpen.value = false
+  const target = profileOpen.value ? profileButton.value : menuOpen.value ? menuButton.value : learnOpen.value ? learnButton.value : null
+  menuOpen.value = false; learnOpen.value = false; profileOpen.value = false
   if (restore) nextTick(() => target?.focus())
 }
 function toggleProfile(){
@@ -50,18 +46,6 @@ function toggleLearn() {
   const next = !learnOpen.value
   closePanels(); learnOpen.value = next
   nextTick(() => { if (next) document.querySelector<HTMLElement>('#learn-panel a')?.focus(); else learnButton.value?.focus() })
-}
-async function toggleSearch() {
-  const next = !searchOpen.value
-  closePanels(); searchOpen.value = next
-  if (next) { query.value = boundedQuery(route.query.q); await nextTick(); searchInput.value?.focus() }
-  else searchButton.value?.focus()
-}
-async function submitSearch() {
-  const q = boundedQuery(query.value)
-  if (!q) { searchInput.value?.focus(); return }
-  closePanels()
-  await navigateTo({ path:'/search', query:{q} })
 }
 function onOutside(event: PointerEvent) { if (event.target instanceof Node && !root.value?.contains(event.target)) closePanels() }
 function onBreakpoint() { closePanels() }
@@ -92,7 +76,7 @@ watch(() => route.fullPath, () => closePanels())
           <NuxtLink v-for="item in primary.slice(1)" :key="item.key" :to="item.path" :aria-current="route.path===item.path ? 'page' : active(item.path) ? 'location' : undefined">{{ item.label }}</NuxtLink>
         </nav>
         <div class="header-actions">
-          <button ref="searchButton" class="header-control search-toggle" type="button" aria-label="Search Skillor" aria-controls="header-search" :aria-expanded="searchOpen" @click="toggleSearch"><SkillorIcon name="search" :size="24"/><span>Search</span></button>
+          <NuxtLink class="header-control search-toggle" to="/search" aria-label="Search Skillor"><SkillorIcon name="search" :size="24"/><span>Search</span></NuxtLink>
           <div v-if="account" class="profile-entry" @focusout="onProfileFocusOut">
             <button ref="profileButton" class="header-control profile-toggle" type="button" aria-label="Account profile" :aria-expanded="profileOpen" :aria-controls="profileOpen?'profile-panel':undefined" @click="toggleProfile"><SkillorIcon name="profile" :size="28" weight="regular"/></button>
             <div v-if="profileOpen" id="profile-panel" ref="profilePanel" class="profile-panel" role="group" aria-label="Account options">
@@ -107,14 +91,6 @@ watch(() => route.fullPath, () => closePanels())
           <button ref="menuButton" class="header-control menu-toggle" type="button" aria-label="Menu" aria-controls="mobile-navigation" :aria-expanded="menuOpen" @click="toggleMenu"><SkillorIcon :name="menuOpen ? 'close' : 'menu'" :size="24"/></button>
         </div>
       </div>
-      <form v-if="searchOpen" id="header-search" role="search" class="header-search" @submit.prevent="submitSearch">
-        <label for="global-header-query">Search Skillor</label>
-        <div class="search-row">
-          <input id="global-header-query" ref="searchInput" v-model="query" type="search" maxlength="120" placeholder="Search courses, articles and more" required />
-          <SkButton type="submit">Search</SkButton>
-          <button class="header-control" type="button" aria-label="Close search" @click="closePanels(true)"><SkillorIcon name="close" :size="24"/></button>
-        </div>
-      </form>
       <nav v-if="menuOpen" id="mobile-navigation" class="mobile-nav" aria-label="Mobile primary navigation">
         <NuxtLink v-for="item in primary" :key="item.key" :to="item.path" :aria-current="route.path===item.path ? 'page' : active(item.path) ? 'location' : undefined">{{ item.label }}</NuxtLink>
         <NuxtLink to="/resources">Resources</NuxtLink>
