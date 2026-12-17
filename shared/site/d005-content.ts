@@ -37,7 +37,8 @@ export function detailPayload(rows:ContentRecord[],record:ContentRecord,authenti
  const courseId=record.type==='course'?record.publicId:record.coursePublicId
  const lessons=rows.filter(r=>r.type==='lesson'&&r.coursePublicId===courseId).sort((a,b)=>(a.modulePosition??0)-(b.modulePosition??0)||(a.lessonPosition??0)-(b.lessonPosition??0))
  const siblings=publicItems(lessons)
- const i=lessons.findIndex(r=>r.publicId===record.publicId)
+ const currentUrl=publicResult(record,rows,true)?.url
+ const i=currentUrl?siblings.findIndex(r=>r.url===currentUrl):-1
  const modules=[...new Set(lessons.map(r=>r.modulePosition))].map(position=>({title:lessons.find(r=>r.modulePosition===position)?.moduleTitle||'Module',lessons:publicItems(lessons.filter(r=>r.modulePosition===position))}))
  const same=rows.filter(r=>r.type===record.type&&r.publicId!==record.publicId)
  const related=publicItems(same.sort((a,b)=>Number(b.classification.some(c=>record.classification.includes(c)))-Number(a.classification.some(c=>record.classification.includes(c)))||(b.publishedAt||'').localeCompare(a.publishedAt||''))).slice(0,4)
