@@ -3,10 +3,220 @@ import type { SectionDirectoryProps } from '../../types/ui'
 import { sectionFor, boundedQuery } from '~~/shared/site/navigation'
 import { normalizeSearch } from '~~/shared/site/discovery'
 const props = defineProps<SectionDirectoryProps>()
-const stories = {"learn":{"eyebrow":"Learn with purpose","headline":"Understand the idea. Practise the skill. Build confidence.","intro":"Learning is not simply finishing lessons. Build understanding, explore examples, practise deliberately and connect what you know to what you can do.","principles":["Build foundations","Work through examples","Apply what you learn"]},"articles":{"eyebrow":"Ideas worth understanding","headline":"Read to understand, not just to collect information.","intro":"Explore ideas, explanations and perspectives that help you make sense of business, work and the world around you.","principles":["Ask better questions","Connect concepts","Think critically"]},"careers":{"eyebrow":"Explore possibilities","headline":"Understand the work before choosing the path.","intro":"A career is more than a job title. Discover what professionals actually do, which skills matter and what questions to ask before choosing a direction.","principles":["Explore real responsibilities","Identify relevant skills","Make informed choices"]},"projects":{"eyebrow":"Learn by doing","headline":"Turn understanding into practical work.","intro":"Projects invite you to solve problems, make decisions and reflect on results. Practise applying concepts in realistic situations.","principles":["Define the challenge","Make practical decisions","Reflect and improve"]},"webinars":{"eyebrow":"Learn together","headline":"Make room for discussion and new perspectives.","intro":"Workshops and learning sessions bring concepts to life through examples, questions and shared exploration.","principles":["Come with questions","Explore examples","Continue learning afterwards"]},"resources":{"eyebrow":"Tools for learning","headline":"Find materials that help you take the next step.","intro":"A useful guide, worksheet or template can turn a difficult task into a manageable one. Choose materials that support your learning and adapt them thoughtfully.","principles":["Choose the right tool","Adapt it to your context","Build on the result"]}} as const
-const story = computed(() => stories[props.section])
-const editorial = {"learn":{"question":"Where should I begin?","answer":"Start with a subject you want to understand, not a course you feel pressured to finish. Read the course outline, check the level and prerequisites, and decide what you want to be able to explain or do afterward.","heading":"A useful way to learn","steps":[["Understand","Build a clear mental model of the concept. Pause to explain it in your own words before moving on."],["Examine","Study examples and ask why a method works, where it applies and when it may fail."],["Practise","Use questions, exercises or projects to test understanding, then revisit the gaps you discover."]],"closing":"Courses are a starting point. Articles can deepen a concept, projects help you practise, and resources support the work.","links":[["Read articles","/articles"],["Try projects","/projects"],["Use resources","/resources"]]},"articles":{"question":"What makes an article worth reading?","answer":"A useful article helps you answer a question or reconsider an assumption. Look for a clear argument, relevant examples and an explanation of why the subject matters beyond its headline.","heading":"Read with a purpose","steps":[["Explore the idea","Start with a question about business, learning, work or a concept you encounter."],["Examine the reasoning","Separate observations from interpretations. Consider evidence, assumptions and alternative explanations."],["Carry the insight forward","Summarise what changed in your understanding and identify a related concept worth exploring."]],"closing":"Reading can open a path into deeper study, practical projects or career exploration.","links":[["Explore courses","/learn"],["Apply ideas in projects","/projects"],["Explore careers","/careers"]]},"careers":{"question":"How do I explore a career without guessing?","answer":"Begin with the work itself. A title can hide very different responsibilities across organisations. Investigate typical tasks, the problems professionals solve and the knowledge they use before comparing qualifications or job routes.","heading":"Explore a role thoughtfully","steps":[["Understand the work","Look at responsibilities, working contexts and the decisions people in the role make."],["Map the capabilities","Identify foundational knowledge, technical abilities and communication or judgement skills."],["Test your interest","Try a related project, read a practical case and reflect on which tasks you find meaningful."]],"closing":"A career profile is a guide for investigation, not a promise of employment or a substitute for your own research.","links":[["Build skills","/learn"],["Try a project","/projects"],["Read perspectives","/articles"]]},"projects":{"question":"Why learn through projects?","answer":"A project requires you to choose an approach, work within constraints and explain the outcome. That is different from recognising the right answer in a lesson: it makes your reasoning visible.","heading":"From problem to reflection","steps":[["Frame the challenge","Define the situation, available information, constraints and what success could look like."],["Work through decisions","Break the problem into steps, record assumptions and compare possible approaches."],["Review the result","Explain what worked, what remains uncertain and what you would improve next time."]],"closing":"Use courses to build the foundations and resources to support the work. A useful project need not be large to teach something important.","links":[["Learn the foundations","/learn"],["Find practical resources","/resources"],["Read related ideas","/articles"]]},"webinars":{"question":"What should I expect from a learning session?","answer":"A useful session creates space to understand a topic through examples, discussion and questions. Check the session description, timing and format before deciding whether it matches what you want to learn.","heading":"Make the most of a session","steps":[["Before","Identify one or two questions and review any recommended introductory material."],["During","Follow the examples, note decisions and ask about unclear assumptions where interaction is available."],["After","Summarise key ideas, revisit available materials and practise something you learned."]],"closing":"Upcoming and previous sessions appear below when published. Availability of recordings, speakers and participation depends on each individual session.","links":[["Prepare with articles","/articles"],["Explore courses","/learn"],["Find resources","/resources"]]},"resources":{"question":"When is a resource actually useful?","answer":"A worksheet, guide or template should help you think, organise information or complete a task. It is not a substitute for understanding the problem or checking whether the material fits your situation.","heading":"Choose, use and review","steps":[["Choose deliberately","Identify the task first, then select a resource whose purpose and format match it."],["Adapt with care","Use prompts, examples or structure as support. Replace assumptions with information relevant to your context."],["Check the outcome","Review completeness, accuracy and what the finished work teaches you about the next step."]],"closing":"Resources work best alongside explanations, guided learning and practical challenges rather than as isolated downloads.","links":[["Explore learning","/learn"],["Try a project","/projects"],["Read articles","/articles"]]}} as const
-const guide = computed(() => editorial[props.section])
+const config = useRuntimeConfig()
+const editorial = {
+  "learn": {
+    "headline": "Study a subject. Build a skill.",
+    "intro": "Courses organise a subject into modules and lessons so you can follow a coherent sequence rather than piece together disconnected information. Start from your current knowledge, work through examples and practise what you learn.",
+    "exampleTitle": "What a learning path can look like",
+    "example": "In business finance, a useful sequence starts with revenue and expenses, moves to the timing of cash receipts and payments, then applies both to a budget. In customer research, start with the decision, learn to frame neutral questions and interpret the evidence.",
+    "criteriaTitle": "Before choosing a course",
+    "criteria": [
+      [
+        "Check the outline",
+        "Look for modules that develop the understanding you need, not only a promising title."
+      ],
+      [
+        "Match the starting level",
+        "Read the prerequisites and language. Revisit foundations if a topic is unfamiliar."
+      ],
+      [
+        "Make time for practice",
+        "Choose a concept you can explain, a problem you can solve or a decision you can justify after studying."
+      ]
+    ],
+    "links": [
+      [
+        "Read explanations",
+        "/articles"
+      ],
+      [
+        "Try practical projects",
+        "/projects"
+      ],
+      [
+        "Find learning resources",
+        "/resources"
+      ]
+    ]
+  },
+  "articles": {
+    "headline": "Ideas explained with context and examples.",
+    "intro": "Explore business and professional concepts through articles that explain what an idea means, why it matters and how it might apply. Use them to investigate a question, supplement a course or begin exploring an unfamiliar subject.",
+    "exampleTitle": "A question worth investigating",
+    "example": "A company can report a higher profit while its bank balance falls. Revenue may be recorded before customers pay; cash might leave through expenses or asset purchases. Looking at the two measures together gives a more complete picture than either one alone.",
+    "criteriaTitle": "Read critically",
+    "criteria": [
+      [
+        "Find the central question",
+        "Identify the concept or claim before getting lost in details."
+      ],
+      [
+        "Examine the evidence",
+        "Distinguish an illustrative example from real-world evidence; check assumptions and limits."
+      ],
+      [
+        "Connect it to a decision",
+        "Explain what the idea changes about your understanding or what you would investigate next."
+      ]
+    ],
+    "links": [
+      [
+        "Study a complete subject",
+        "/learn"
+      ],
+      [
+        "Test an idea in a project",
+        "/projects"
+      ],
+      [
+        "Explore professional roles",
+        "/careers"
+      ]
+    ]
+  },
+  "careers": {
+    "headline": "Explore careers through the work itself.",
+    "intro": "Career exploration starts with the tasks people perform, the problems they solve and the settings in which they work. Compare roles before committing to a specialisation; a job title alone does not describe an entire career.",
+    "exampleTitle": "How three business roles differ",
+    "example": "A financial analyst might examine profitability and prepare forecasts. A marketing specialist might research customer needs and evaluate a campaign. An operations analyst might measure waiting times and investigate bottlenecks. These are illustrative tasks; responsibilities vary by employer and industry.",
+    "criteriaTitle": "Build a career exploration checklist",
+    "criteria": [
+      [
+        "Responsibilities",
+        "Which decisions, tasks and deliverables are typical? What would a working day involve?"
+      ],
+      [
+        "Capabilities",
+        "What concepts, tools, analytical skills and communication skills support the role?"
+      ],
+      [
+        "Test your interest",
+        "Try a representative exercise and investigate current employer requirements before choosing further education."
+      ]
+    ],
+    "links": [
+      [
+        "Explore related courses",
+        "/learn"
+      ],
+      [
+        "Try practical tasks",
+        "/projects"
+      ],
+      [
+        "Understand concepts",
+        "/articles"
+      ]
+    ]
+  },
+  "projects": {
+    "headline": "Work on problems, not just questions.",
+    "intro": "Projects connect knowledge to practical work. Start with a problem, make assumptions explicit, compare possible approaches and produce something you can explain: a model, a recommendation, an analysis or another deliverable.",
+    "exampleTitle": "An example of a project brief",
+    "example": "Imagine a neighbourhood store expecting ₹80,000 in sales and ₹60,000 in monthly costs. Create a simple budget, compare it with a scenario where sales fall by 15%, and explain which costs and cash timings matter most. Your deliverable could be a table and a short decision memo.",
+    "criteriaTitle": "What good project work includes",
+    "criteria": [
+      [
+        "A defined problem",
+        "State the context, information available, constraints and what a useful result would be."
+      ],
+      [
+        "A reasoned approach",
+        "Select a method, explain assumptions and keep calculations or evidence traceable."
+      ],
+      [
+        "A usable outcome",
+        "Present the deliverable, describe limitations and recommend what to investigate next."
+      ]
+    ],
+    "links": [
+      [
+        "Study foundations",
+        "/learn"
+      ],
+      [
+        "Use templates and guides",
+        "/resources"
+      ],
+      [
+        "Explore career tasks",
+        "/careers"
+      ]
+    ]
+  },
+  "webinars": {
+    "headline": "Explore learning sessions and workshops.",
+    "intro": "Sessions provide a different way to encounter ideas: guided explanation, examples and discussion where the format allows. Review each session’s topic, schedule, format and participation details before deciding whether it is useful for you.",
+    "exampleTitle": "How to prepare for a session",
+    "example": "For a hypothetical session on customer research, bring one business decision, two things you do not yet know and a question about how to gather evidence. After the session, write down an insight and a next action. Check individual session details for availability; this is not an announcement of a live event.",
+    "criteriaTitle": "Make a session useful",
+    "criteria": [
+      [
+        "Before",
+        "Check the topic, expected knowledge, time zone and registration details."
+      ],
+      [
+        "During",
+        "Capture ideas, examples and questions. Ask for clarification where participation is available."
+      ],
+      [
+        "After",
+        "Revisit any available resources, check your understanding and try applying an idea."
+      ]
+    ],
+    "links": [
+      [
+        "Read background articles",
+        "/articles"
+      ],
+      [
+        "Explore structured courses",
+        "/learn"
+      ],
+      [
+        "Find supporting resources",
+        "/resources"
+      ]
+    ]
+  },
+  "resources": {
+    "headline": "Find resources that help you do the work.",
+    "intro": "Resources complement learning and practice by giving you formats, prompts and supporting materials. A worksheet can help organise a calculation, a template can help structure a project, and a guide can help clarify an unfamiliar process.",
+    "exampleTitle": "Choose a resource for the task",
+    "example": "If you need to estimate cash requirements, a worksheet with opening cash, receipts, payments and ending cash can help you track timing. If you need to investigate customers, a research guide may help you form neutral questions and record observations. Use the material as support, not as a replacement for judgement.",
+    "criteriaTitle": "Use resources effectively",
+    "criteria": [
+      [
+        "Check the purpose",
+        "Choose the resource that addresses your task; check its format and any requirements."
+      ],
+      [
+        "Adapt the material",
+        "Replace sample data and assumptions with your own context. Retain the structure that helps."
+      ],
+      [
+        "Review the result",
+        "Check calculations, completeness and whether the output answers your original question."
+      ]
+    ],
+    "links": [
+      [
+        "Study a course",
+        "/learn"
+      ],
+      [
+        "Work through a project",
+        "/projects"
+      ],
+      [
+        "Read related concepts",
+        "/articles"
+      ]
+    ]
+  }
+} as const
+const story = computed(() => editorial[props.section])
 const route = useRoute()
 const data = computed(() => sectionFor(props.section))
 const query = ref(normalizeSearch(route.query,props.section).q)
@@ -14,7 +224,8 @@ const category=ref(normalizeSearch(route.query,props.section).category||'')
 const eventStatus=ref(normalizeSearch(route.query,props.section).eventStatus||'')
 watch(() => route.fullPath, () => { query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'';eventStatus.value=normalizeSearch(route.query,props.section).eventStatus||'' })
 const request = computed(() => ({...normalizeSearch(route.query,props.section),scope:props.section}))
-const { data:results, status, error, refresh } = await useFetch('/api/v1/discovery',{query:request})
+const { data:results, status, error, refresh } = await useLazyFetch('/api/v1/discovery', { query: request, server: false })
+const loading = computed(() => status.value === 'idle' || status.value === 'pending')
 function formatSchedule(start?:string,zone?:string){if(!start||!zone)return '';return new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(start))+' ('+zone+')'}
 useHead(() => ({ title: data.value.title + ' | Skillor' }))
 async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{}),...(props.section==='webinars'&&eventStatus.value?{eventStatus:eventStatus.value}:{})}}) }
@@ -22,8 +233,14 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 </script>
 <template>
   <SkContainer :class="'d005-section-'+section">
-    <section class="section-story" aria-labelledby="story-title"><p class="story-eyebrow">{{story.eyebrow}}</p><h1 id="story-title">{{story.headline}}</h1><p class="story-intro">{{story.intro}}</p><div class="story-context"><div class="story-question"><h2>{{guide.question}}</h2><p>{{guide.answer}}</p></div><div class="story-method"><h2>{{guide.heading}}</h2><div class="method-grid"><article v-for="(step,index) in guide.steps" :key="step[0]"><span class="method-marker" aria-hidden="true"></span><h3>{{step[0]}}</h3><p>{{step[1]}}</p></article></div></div><div class="story-connections"><p>{{guide.closing}}</p><nav aria-label="Continue exploring"><NuxtLink v-for="link in guide.links" :key="link[1]" :to="link[1]">{{link[0]}} <SkillorIcon name="arrow" :size="16"/></NuxtLink></nav></div></div><a class="story-link" href="#directory-title">Browse {{data.label.toLowerCase()}} <SkillorIcon name="arrow" :size="18"/></a></section>
+    <section class="section-story" aria-labelledby="story-title">
+      <div class="story-hero">
+        <div><h1 id="story-title">{{story.headline}}</h1><p class="story-intro">{{story.intro}}</p><a class="story-link" href="#directory-title">Browse {{data.label.toLowerCase()}} <SkillorIcon name="arrow" :size="18"/></a></div>
+        <aside class="story-example" aria-labelledby="example-title"><h2 id="example-title">{{story.exampleTitle}}</h2><p>{{story.example}}</p></aside>
+      </div>
+    </section>
     <SkSection heading-level="h2" heading-id="directory-title" :title="data.title" :description="data.description">
+      <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference material for review, not a production catalogue<span v-if="section==='webinars'"> or live event listing</span>.</p>
       <div class="directory-discovery">
         <form class="directory-search" role="search" @submit.prevent="search">
           <label class="visually-hidden" for="section-query">Search {{data.label}}</label>
@@ -44,12 +261,12 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
       </div>
       
       <div class="catalogue-status">
-        <h2 v-if="status==='pending'">Loading content</h2>
+        <h2 v-if="loading">Loading content</h2>
         <h2 v-else-if="error">Unable to load content</h2>
         <h2 v-else-if="results?.status==='ready'">{{section==='resources'?'Available resources':'Explore '+data.label.toLowerCase()}}</h2>
         <h2 v-else>Content not connected yet</h2>
         <p v-if="route.query.q">Search within {{data.label}}: <strong>{{boundedQuery(route.query.q)}}</strong></p>
-        <p v-if="status==='pending'" role="status">Loading published content…</p>
+        <p v-if="loading" role="status">Loading published content…</p>
         <template v-else-if="error"><p role="alert">Please try again.</p><SkButton @click="refresh()">Retry</SkButton></template>
         <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><div v-else class="catalogue-grid"><SkCard v-for="item in results.items" :key="item.url"><p v-if="results.directoryDetails?.[item.url]?.format" class="content-kind">{{results.directoryDetails[item.url]?.format}}</p><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><p v-if="section==='learn'&&results.directoryDetails?.[item.url]" class="sk-caption">{{results.directoryDetails[item.url]?.lessons}} lessons · {{results.directoryDetails[item.url]?.modules}} modules<span v-if="results.directoryDetails[item.url]?.level"> · {{results.directoryDetails[item.url]?.level}}</span></p><p v-if="section==='webinars'&&results.directoryDetails?.[item.url]?.startsAt" class="sk-caption">{{results.directoryDetails[item.url]?.cancelled?'Cancelled':results.directoryDetails[item.url]?.eventStatus==='upcoming'?'Upcoming':'Previous'}} · {{formatSchedule(results.directoryDetails[item.url]?.startsAt,results.directoryDetails[item.url]?.timeZone)}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':section==='learn'?'View course':section==='articles'?'Read article':section==='careers'?'Explore career':section==='projects'?'View project':'View webinar'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></template>
         <p v-else>Published {{data.label.toLowerCase()}} content will appear here when its content service is connected. No sample records are represented as published content.</p>
@@ -58,27 +275,32 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
         <NuxtLink v-if="route.query.q" :to="{path:'/search',query:{q:boundedQuery(route.query.q)}}">Search everywhere</NuxtLink>
       </div>
     </SkSection>
+    <section class="story-guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">{{story.criteriaTitle}}</h2>
+      <div class="method-grid"><article v-for="criterion in story.criteria" :key="criterion[0]"><h3>{{criterion[0]}}</h3><p>{{criterion[1]}}</p></article></div>
+      <nav class="story-connections" aria-label="Continue exploring"><NuxtLink v-for="link in story.links" :key="link[1]" :to="link[1]">{{link[0]}} <SkillorIcon name="arrow" :size="16"/></NuxtLink></nav>
+    </section>
   </SkContainer>
 </template>
 <style scoped>
-.section-story { padding-block:clamp(3.5rem,7vw,7rem) clamp(3rem,5vw,5rem); border-bottom:1px solid var(--sk-border); }
-.story-eyebrow { color:var(--sk-action); font-weight:800; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; margin:0 0 1.5rem; }
-.section-story h1 { font-size:clamp(2.4rem,5vw,4.5rem); letter-spacing:-.055em; line-height:1.12; max-width:19ch; margin:0 0 1.5rem; }
-.story-intro { max-width:46rem; color:var(--sk-text-muted); font-size:clamp(1.1rem,1.8vw,1.3rem); line-height:1.75; }
-.story-context { display:grid; gap:clamp(3rem,6vw,5rem); margin-block:clamp(3rem,6vw,5rem) 2rem; }
-.story-question { max-width:48rem; border-left:3px solid var(--sk-action); padding-left:clamp(1.25rem,3vw,2rem); }
-.story-question h2,.story-method>h2 { font-size:clamp(1.6rem,3vw,2.5rem); letter-spacing:-.04em; margin:0 0 1rem; line-height:1.2; }
-.story-question p,.story-connections>p { color:var(--sk-text-muted); font-size:clamp(1rem,1.5vw,1.15rem); line-height:1.8; max-width:48rem; }
-.method-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(1.25rem,3vw,3rem); margin-top:2rem; }
-.method-grid article { border-top:1px solid var(--sk-border); padding-top:1.5rem; }
-.method-marker { display:block; width:1.5rem; height:.25rem; background:var(--sk-action); border-radius:1rem; margin-bottom:1.5rem; }
-.method-grid h3 { font-size:1.25rem; margin:0 0 .8rem; }
-.method-grid p { line-height:1.75; color:var(--sk-text-muted); margin:0; }
-.story-connections { background:var(--sk-surface); border-radius:1rem; padding:clamp(1.5rem,3vw,2.5rem); }
-.story-connections nav { display:flex; flex-wrap:wrap; gap:1rem 2rem; margin-top:1.5rem; }
-.story-connections a { display:inline-flex; align-items:center; gap:.4rem; color:var(--sk-action); text-decoration:none; font-weight:700; }
-.story-link { display:inline-flex; align-items:center; gap:.6rem; color:var(--sk-action); font-weight:800; text-decoration:none; padding:.75rem 0; }
-@media(max-width:48rem) { .method-grid { grid-template-columns:1fr; gap:1.5rem; } .story-context { gap:2.5rem; } }
+.section-story { padding-block: clamp(3.5rem, 6vw, 6rem); border-bottom: 1px solid var(--sk-border); }
+.story-hero { display: grid; align-items: start; gap: clamp(1.75rem, 4vw, 4rem); }
+.section-story h1 { font-size: clamp(2.5rem, 5vw, 4.35rem); letter-spacing: -.045em; line-height: 1.12; max-width: 20ch; margin: 0 0 1.5rem; }
+.story-intro { max-width: 46rem; color: var(--sk-text-muted); font-size: clamp(1.06rem, 1.8vw, 1.2rem); line-height: 1.75; }
+.story-example { background: var(--sk-surface); border: 1px solid var(--sk-border); border-radius: 1rem; padding: clamp(1.5rem, 3vw, 2.5rem); }
+.story-example h2, .story-guide > h2 { font-size: clamp(1.5rem, 2.6vw, 2.2rem); letter-spacing: -.035em; line-height: 1.25; margin: 0 0 1rem; }
+.story-example p { color: var(--sk-text-muted); line-height: 1.75; margin: 0; }
+.story-guide { border-top: 1px solid var(--sk-border); padding-block: clamp(3rem, 5vw, 5rem); }
+.method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.25rem, 3vw, 2.5rem); margin-top: 2rem; }
+.method-grid article { border-top: 1px solid var(--sk-border); padding-top: 1.5rem; }
+.method-grid h3 { font-size: 1.2rem; margin: 0 0 .75rem; }
+.method-grid p { line-height: 1.75; color: var(--sk-text-muted); margin: 0; }
+.story-connections { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 2rem; }
+.story-connections a, .story-link { display: inline-flex; align-items: center; gap: .4rem; color: var(--sk-action); text-decoration: none; font-weight: 700; }
+.story-link { margin-top: .5rem; }
+.reference-notice { color: var(--sk-text-muted); border-left: 3px solid var(--sk-border); padding: .65rem 1rem; line-height: 1.5; }
+@media (min-width: 60rem) { .story-hero { grid-template-columns: 1.2fr 1fr; } }
+@media (max-width: 48rem) { .method-grid { grid-template-columns: 1fr; gap: 1.5rem; } }
 
 .directory-discovery { margin-block:clamp(2rem,4vw,3rem) 3rem; }
 .directory-search { display:flex; align-items:center; gap:.85rem; max-width:54rem; border:1px solid var(--sk-border); border-radius:1rem; padding:.45rem .5rem .45rem 1.1rem; background:white; min-height:3.75rem; }
