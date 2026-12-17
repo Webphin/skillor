@@ -64,25 +64,37 @@ try{
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
 
- // Render useful landing content before the optional catalogue network request.
+ // Render useful landing content before optional catalogue network requests.
  // Public-only CI uses deterministic fixtures; interference is browser-side only.
- // The SSR markup must not contain the fetched catalogue results.
- const sectionSSR=await fetch(origin+'/learn').then(r=>r.text());
- assert.match(sectionSSR,/<h1\b[^>]*>/,'Learn should render its editorial heading in SSR');
- assert.doesNotMatch(sectionSSR,/class="catalogue-grid"/,'Learn SSR must not await catalogue data');
- await viewport(1280);
- await send('Fetch.enable',{patterns:[{urlPattern:origin+'/api/v1/discovery*',requestStage:'Request'}]});
- try {
-   await send('Page.navigate',{url:origin+'/learn'});
-   await eventually(()=>evaluate("location.pathname==='/learn' && !!document.querySelector('main h1') && document.querySelector('main').innerText.trim().split(/\\s+/).length>60"),'Meaningful Learn content unavailable while catalogue is held');
-   await eventually(()=>pausedDiscovery.length>0,'Learn did not defer discovery to browser');
-   assert.equal(await evaluate("document.querySelectorAll('.catalogue-grid').length"),0,'Catalogue should not be present before the delayed response');
- }finally{
-   for(const id of pausedDiscovery.splice(0))await send('Fetch.continueRequest',{requestId:id});
-   await send('Fetch.disable');
+ const deferredRoutes=[
+  {path:'/',heading:'.new-home h1',grid:'.featured-grid',minWords:150},
+  {path:'/learn',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/articles',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/careers',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/projects',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/webinars',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/resources',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/search',heading:'#search-title',grid:'.result-grid',minWords:15},
+ ];
+ for(const entry of deferredRoutes){
+   const ssr=await fetch(origin+entry.path).then(r=>r.text());
+   assert.match(ssr,/<h1\b[^>]*>/,entry.path+' should render its heading in SSR');
+   assert.ok(!ssr.includes('class="'+entry.grid.slice(1)+'"'),entry.path+' SSR must not await catalogue data');
+   await viewport(1280);
+   await send('Fetch.enable',{patterns:[{urlPattern:origin+'/api/v1/discovery*',requestStage:'Request'}]});
+   try{
+     await send('Page.navigate',{url:origin+entry.path});
+     const path=JSON.stringify(entry.path),selector=JSON.stringify(entry.heading),grid=JSON.stringify(entry.grid);
+     await eventually(()=>evaluate("location.pathname==="+path+" && !!document.querySelector("+selector+") && document.querySelector('main').innerText.trim().split(/\\s+/).length>"+entry.minWords),entry.path+' meaningful page unavailable while catalogue held');
+     await eventually(()=>pausedDiscovery.length>0,entry.path+' did not defer discovery to browser');
+     assert.equal(await evaluate("document.querySelectorAll("+grid+").length"),0,entry.path+' catalogue present before delayed response');
+   }finally{
+     for(const id of pausedDiscovery.splice(0))await send('Fetch.continueRequest',{requestId:id});
+     await send('Fetch.disable');
+   }
+   await eventually(()=>evaluate('!!document.querySelector('+JSON.stringify(entry.grid+' a')+')'),entry.path+' deferred catalogue did not load');
  }
- await eventually(()=>evaluate("!!document.querySelector('.catalogue-grid a')"),'Deferred course catalogue did not load');
- console.log('LANDING_DATA_INDEPENDENCE',{editorialSSR:true,delayedCatalogue:true,recovered:true});
+ console.log('LANDING_DATA_INDEPENDENCE',{routes:deferredRoutes.map(entry=>entry.path),editorialSSR:true,delayedCatalogue:true,recovered:true});
  // Restore homepage for the cumulative navigation test.
  await send('Page.navigate',{url:origin+'/'});
  await eventually(()=>evaluate("location.pathname==='/' && document.readyState==='complete' && !!document.querySelector('.new-home h1')"),'Homepage did not restore');
