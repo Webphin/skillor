@@ -1,5 +1,6 @@
 <script setup lang="ts">
-defineProps<{ concept: 'finance' | 'marketing' | 'technology' }>()
+import type { IllustrationProps } from '../../types/ui'
+defineProps<IllustrationProps>()
 </script>
 <template>
   <svg :class="['education-art', concept]" viewBox="0 0 240 140" fill="none" aria-hidden="true" focusable="false">

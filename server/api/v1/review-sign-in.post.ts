@@ -1,2 +1,3 @@
 import {startReviewSession} from '../../utils/review-session'
-export default defineEventHandler(event=>{startReviewSession(event);return {signedIn:true}})
+import type { ReviewSessionResponse } from '../../../types/account.ts'
+export default defineEventHandler((event):ReviewSessionResponse=>{startReviewSession(event);return {signedIn:true}})

@@ -1,11 +1,6 @@
 import { prisma } from "../utils/db";
 
-export interface Auth0User {
-  sub: string;
-  email?: string;
-  name?: string;
-  picture?: string;
-}
+import type { Auth0User } from '../../types/server/auth.ts'
 
 export async function syncUser(user: Auth0User) {
   if (!user.sub) {

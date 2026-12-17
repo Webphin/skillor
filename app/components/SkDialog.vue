@@ -1,5 +1,6 @@
 <script setup lang="ts">
-defineProps<{ title: string; titleId: string }>()
+import type { DialogProps } from '../../types/ui'
+defineProps<DialogProps>()
 const modal = ref<HTMLDialogElement | null>(null)
 let trigger: HTMLElement | null = null
 function open() {

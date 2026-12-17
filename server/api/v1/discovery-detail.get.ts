@@ -2,18 +2,20 @@ import { discoveryFor,referenceFor } from '../../utils/discovery-for'
 import { hasReferenceContent,hasAccount } from '../../utils/account-session'
 import { pgReferenceRepository } from '../../services/pg-reference'
 import { publicResult,resolveDetail } from '../../../shared/site/discovery'
-import { sections, type SectionKey } from '../../../shared/site/navigation'
+import { isSection } from '../../../shared/site/discovery'
 export default defineEventHandler(async event => {
   setResponseHeader(event,'Cache-Control','no-store')
   const q = getQuery(event)
   const value=(v:unknown)=>typeof v==='string'?v:''
   const section=value(q.section)
-  if(!sections.some(s=>s.key===section)) throw createError({statusCode:404,statusMessage:'Page not found'})
-  const request={section:section as SectionKey,publicId:value(q.publicId),slug:value(q.slug),...(q.coursePublicId!==undefined||q.courseSlug!==undefined?{coursePublicId:value(q.coursePublicId),courseSlug:value(q.courseSlug)}:{})}
+  if(!isSection(section)) throw createError({statusCode:404,statusMessage:'Page not found'})
+  const request={section,publicId:value(q.publicId),slug:value(q.slug),...(q.coursePublicId!==undefined||q.courseSlug!==undefined?{coursePublicId:value(q.coursePublicId),courseSlug:value(q.courseSlug)}:{})}
   if(!hasReferenceContent(event))return discoveryFor(event).detail(request,hasAccount(event))
   // One consistent snapshot: authorization and body resolution cannot race
   // with unpublishing or access changes between separate queries.
-  const referenceRecords=await referenceFor(event)!.content()
+  const repository=referenceFor(event)
+  if(!repository)throw createError({statusCode:404,statusMessage:'Not found'})
+  const referenceRecords=await repository.content()
   const result=resolveDetail(referenceRecords,request,hasAccount(event),true)
   if(result.status!=='found')return result
   const record=referenceRecords.find(r=>r.publicId.toLowerCase()===value(q.publicId).toLowerCase()&&r.publication==='published')

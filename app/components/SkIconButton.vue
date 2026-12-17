@@ -1,6 +1,6 @@
 <script setup lang="ts">
-type IconName = 'search' | 'menu' | 'close' | 'arrow' | 'download' | 'play' | 'expand'
-defineProps<{ name: IconName; label: string; pressed?: boolean }>()
+import type { IconButtonProps } from '../../types/ui'
+defineProps<IconButtonProps>()
 </script>
 <template>
   <SkButton variant="neutral" class="sk-icon-button" :aria-label="label" :pressed="pressed">

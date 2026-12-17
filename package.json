@@ -9,7 +9,11 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "node --test tests/design/*.test.mjs",
-    "typecheck": "nuxt typecheck"
+    "typecheck": "nuxt typecheck",
+    "lint": "node --test tests/design/type-hygiene.test.mjs",
+    "format:check": "prettier --check types server/services/sync-scheduler.ts \"server/utils/user-sync-*.ts\" \"shared/site/{discovery,reference-markdown,reference-package}.ts\" \"tests/design/{type-hygiene,user-sync}.test.mjs\"",
+    "format": "prettier --write types server/services/sync-scheduler.ts \"server/utils/user-sync-*.ts\" \"shared/site/{discovery,reference-markdown,reference-package}.ts\" \"tests/design/{type-hygiene,user-sync}.test.mjs\"",
+    "pretest": "npm run format:check"
   },
   "dependencies": {
     "@auth0/auth0-nuxt": "1.3.0",

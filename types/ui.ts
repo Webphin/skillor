@@ -1,0 +1,105 @@
+import type { SectionKey, SupportingPageKey } from "./navigation.ts";
+import type { BreadcrumbItem } from "./discovery.ts";
+
+export type IllustrationConcept = "finance" | "marketing" | "technology";
+export type IconButtonName =
+  "search" | "menu" | "close" | "arrow" | "download" | "play" | "expand";
+export type IconName =
+  | IconButtonName
+  | IllustrationConcept
+  | "profile"
+  | "people"
+  | "careers"
+  | "learning"
+  | "success"
+  | "warning"
+  | "error"
+  | "information";
+export type IconWeight = "regular" | "bold" | "duotone";
+export type FeedbackState = "loading" | "empty" | "error" | "success";
+export type ContainerWidth =
+  "standard" | "full" | "focused" | "reading" | "classroom" | "dialog";
+export type ButtonVariant = "primary" | "secondary" | "neutral" | "text";
+export type ButtonSize = "compact" | "standard" | "prominent";
+
+export interface ReferenceBodyProps {
+  markdown: string;
+  showContents?: boolean;
+}
+export interface IllustrationProps {
+  concept: IllustrationConcept;
+}
+export interface SectionDirectoryProps {
+  section: SectionKey;
+}
+export interface ContentDetailProps extends SectionDirectoryProps {
+  lesson?: boolean;
+}
+export interface SupportingPageProps {
+  page: SupportingPageKey;
+}
+export interface SectionProps {
+  headingId: string;
+  title: string;
+  description?: string;
+  headingLevel?: "h1" | "h2";
+}
+export interface BreadcrumbProps {
+  items: readonly BreadcrumbItem[];
+}
+export interface CardProps {
+  highlight?: boolean;
+  compact?: boolean;
+}
+export interface ContainerProps {
+  width?: ContainerWidth;
+}
+export interface IconProps {
+  name: IconName;
+  size?: number;
+  weight?: IconWeight;
+}
+export interface IconButtonProps {
+  name: IconButtonName;
+  label: string;
+  pressed?: boolean;
+}
+export interface ButtonProps {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  disabled?: boolean;
+  loading?: boolean;
+  pressed?: boolean;
+  type?: "button" | "submit" | "reset";
+}
+export interface FeedbackProps {
+  state: FeedbackState;
+  message: string;
+}
+export interface FeedbackEvents {
+  retry: [];
+}
+export interface DialogProps {
+  title: string;
+  titleId: string;
+}
+export interface DialogHandle {
+  open: () => void;
+  close: () => void;
+}
+export interface Topic {
+  name: string;
+  description: string;
+  icon: IllustrationConcept;
+  tone: "teal" | "amber" | "violet";
+}
+export interface TopicCardProps {
+  topic: Topic;
+  selected: boolean;
+}
+export interface TopicCardEvents {
+  select: [];
+}
+export interface ErrorPageProps {
+  error: { statusCode?: number; statusMessage?: string };
+}

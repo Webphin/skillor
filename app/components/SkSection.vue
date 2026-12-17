@@ -1,5 +1,6 @@
 <script setup lang="ts">
-defineProps<{ headingId: string; title: string; description?: string; headingLevel?: 'h1' | 'h2' }>()
+import type { SectionProps } from '../../types/ui'
+defineProps<SectionProps>()
 </script>
 <template>
   <section class="sk-section" :aria-labelledby="headingId">
