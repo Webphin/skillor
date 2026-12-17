@@ -6,7 +6,7 @@ const answers=reactive<Record<string,string[]>>({})
 const numeric=reactive<Record<string,string>>({})
 const feedback=reactive<Record<string,PracticeFeedback>>({})
 const pending=ref<string|null>(null),failed=ref<string|null>(null)
-function choose(q:PracticeQuestion,value:string,selected:boolean){delete feedback[q.id];const old=answers[q.id]||[];answers[q.id]=q.kind==='single'?[value]:selected?[...old,value]:old.filter(v=>v!==value)}
+function choose(q:PracticeQuestion,value:string,selected:boolean){delete feedback[q.id];if(failed.value===q.id)failed.value=null;const old=answers[q.id]||[];answers[q.id]=q.kind==='single'?[value]:selected?[...old,value]:old.filter(v=>v!==value)}
 async function check(q:PracticeQuestion){
  if(pending.value)return
  const response=q.kind==='numeric'?[numeric[q.id]||'']:answers[q.id]||[]
@@ -20,8 +20,8 @@ async function check(q:PracticeQuestion){
   <p class="sk-caption">Check your reasoning as you learn. Responses are not recorded.</p>
   <form v-for="q in questions" :key="q.id" class="practice-question" @submit.prevent="check(q)">
    <p v-if="q.stimulus" class="stimulus">{{q.stimulus}}</p>
-   <fieldset><legend>{{q.prompt}}</legend>
-    <template v-if="q.kind==='numeric'"><label :for="'answer-'+q.id">Your answer</label><input :id="'answer-'+q.id" v-model="numeric[q.id]" type="text" inputmode="decimal" required maxlength="100" @input="delete feedback[q.id]"/></template>
+   <fieldset :disabled="pending===q.id"><legend>{{q.prompt}}</legend>
+    <template v-if="q.kind==='numeric'"><label :for="'answer-'+q.id">Your answer</label><input :id="'answer-'+q.id" v-model="numeric[q.id]" type="text" inputmode="decimal" required maxlength="100" @input="delete feedback[q.id]; if(failed===q.id) failed=null"/></template>
     <label v-for="(option,index) in q.options" v-else :key="index" class="practice-option"><input :type="q.kind==='single'?'radio':'checkbox'" :name="q.id" :checked="(answers[q.id]||[]).includes(String(index))" @change="choose(q,String(index),($event.target as HTMLInputElement).checked)"/> {{option}}</label>
    </fieldset>
    <SkButton type="submit" :disabled="!!pending||(q.kind==='numeric'?!(numeric[q.id]||'').trim():!(answers[q.id]||[]).length)">{{pending===q.id?'Checking…':'Check answer'}}</SkButton>

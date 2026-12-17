@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { SectionDirectoryProps } from '../../types/ui'
-import { sections, boundedQuery } from '~~/shared/site/navigation'
+import { sectionFor, boundedQuery } from '~~/shared/site/navigation'
 import { normalizeSearch } from '~~/shared/site/discovery'
 const props = defineProps<SectionDirectoryProps>()
 const route = useRoute()
 const config=useRuntimeConfig()
-const data = computed(() => sections.find(item => item.key === props.section)!)
+const data = computed(() => sectionFor(props.section))
 const query = ref(normalizeSearch(route.query,props.section).q)
 const category=ref(normalizeSearch(route.query,props.section).category||'')
 const eventStatus=ref(normalizeSearch(route.query,props.section).eventStatus||'')

@@ -18,7 +18,8 @@ export default defineNuxtConfig({
     typescript: { serverTsConfig: { exclude: ["../server/middleware/user-sync.ts", "../server/plugins/user-sync-worker.ts"] } },
   } : {}),
   compatibilityDate: "2025-07-15",
-  devtools: { enabled: !reviewAuth },
+  // Development tooling must never be enabled in a production build, including public-only previews.
+  devtools: { enabled: process.env.NODE_ENV === "development" && !reviewAuth },
   routeRules: {
     "/_nuxt/**": {
       headers: { "cache-control": "public, max-age=31536000, immutable" },

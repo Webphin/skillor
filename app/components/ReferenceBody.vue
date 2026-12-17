@@ -2,14 +2,16 @@
 import type { ReferenceBodyProps } from '../../types/ui'
 import {referenceBlocks} from '~~/shared/site/reference-markdown'
 const props=defineProps<ReferenceBodyProps>()
+const anchorPrefix=useId()
+const anchor=(id:string)=>anchorPrefix+'-'+id
 const blocks=computed(()=>referenceBlocks(props.markdown))
 const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
 </script>
 <template>
-  <nav v-if="showContents&&headings.length>1" class="reference-contents" aria-label="On this page"><h2>On this page</h2><ul><li v-for="h in headings" :key="h.id"><a :href="'#'+h.id">{{h.text}}</a></li></ul></nav>
+  <nav v-if="showContents&&headings.length>1" class="reference-contents" aria-label="On this page"><h2>On this page</h2><ul><li v-for="h in headings" :key="h.id"><a :href="'#'+anchor(h.id)">{{h.text}}</a></li></ul></nav>
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
-      <h2 v-if="b.kind==='heading'" :id="b.id">{{b.text}}</h2>
+      <h2 v-if="b.kind==='heading'" :id="anchor(b.id)">{{b.text}}</h2>
       <p v-else-if="b.kind==='paragraph'"><ReferenceInline :text="b.text"/></p>
       <pre v-else-if="b.kind==='code'"><code>{{b.text}}</code></pre>
       <blockquote v-else-if="b.kind==='callout'"><ReferenceInline :text="b.text"/></blockquote>

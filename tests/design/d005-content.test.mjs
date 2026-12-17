@@ -19,3 +19,20 @@ test('local workflow preserves identity, creates drafts and rejects invalid sche
 test('Markdown links remain safe and rich text is inert',()=>{assert.deepEqual(inlineTokens('[bad](javascript:alert)')[0],{kind:'text',text:'bad'});assert.equal(inlineTokens('**bold**')[0].kind,'strong');assert.equal(referenceBlocks('> Note')[0].kind,'callout');assert.equal(referenceBlocks('1. One\n2. Two')[0].ordered,true);assert.equal(referenceBlocks('$$x+y$$')[0].kind,'equation')})
 
 test('protected suggested approach withheld from guests and directory metadata is scoped',()=>{const project=rows.find(r=>r.type==='project'&&r.solutionMarkdown);assert.ok(project);assert.equal(detailPayload(safe,project,false).solutionMarkdown,'');assert.ok(detailPayload(safe,project,true).solutionMarkdown);const results=scopedSearch(safe,normalizeSearch({},'learn'));assert.equal(Object.keys(results.directoryDetails).length,2);assert.ok(Object.values(results.directoryDetails).every(m=>m.lessons>0&&m.modules>0));assert.equal(Object.keys(scopedSearch(safe,normalizeSearch({})).directoryDetails).length,0)})
+
+test('publisher rejects ambiguous identities, invalid fields, blank timezone and unanswerable practice',()=>{
+ const cases=[
+  p=>{p.articles[0].publicId=p.articles[0].publicId.toUpperCase()},
+  p=>{p.articles[0].assetId=false},
+  p=>{p.articles[0].classification=['Finance','Finance']},
+  p=>{p.articles[0].language='English'},
+  p=>{p.webinars[0].timeZone=undefined},
+  p=>{p.webinars[0].startsAt='2027-01-01'},
+  p=>{p.courses[0].modules[0].title=' '.repeat(250)},
+  p=>{p.courses[0].modules[1].lessons[0].practice[0].options=Array.from({length:21},(_,i)=>'Option '+i)},
+  p=>{p.courses[0].modules[1].lessons[0].practice[0].stimulus=42},
+  p=>{p.courses[0].modules[1].lessons[0].practice[0].id='bad id'}
+ ]
+ for(const mutate of cases){const p=structuredClone(pkg);mutate(p);assert.throws(()=>validate(p))}
+ assert.throws(()=>createRecord(structuredClone(pkg),'constructor','Invalid','invalid'))
+})

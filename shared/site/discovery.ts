@@ -59,7 +59,7 @@ export function resolveDetail(records: readonly PublicRecord[], req: DetailReque
   const result=publicResult(r,records,allowDevelopment)
   if(!result)return missing
   const parent=r.type==='lesson'?parentOf(r,records,allowDevelopment):undefined
-  if(nested&&(!parent||parent.publicId.toLowerCase()!==req.coursePublicId!.toLowerCase()))return missing
+  if(nested&&(!parent||parent.publicId.toLowerCase()!==req.coursePublicId?.toLowerCase()))return missing
   const protectedContent=r.access==='authenticated'||parent?.access==='authenticated'
   const requested=nested?'/learn/'+req.coursePublicId+'/'+req.courseSlug+'/lessons/'+req.publicId+'/'+req.slug:'/'+req.section+'/'+req.publicId+'/'+req.slug
   if(protectedContent&&!authenticated)return {status:'sign-in' as const,returnTo:result.url}

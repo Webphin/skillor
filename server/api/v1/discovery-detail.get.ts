@@ -12,7 +12,9 @@ export default defineEventHandler(async (event):Promise<DiscoveryDetailResponse>
  const request:DetailRequest={section:section as SectionKey,publicId:value(q.publicId),slug:value(q.slug),...(q.coursePublicId!==undefined||q.courseSlug!==undefined?{coursePublicId:value(q.coursePublicId),courseSlug:value(q.courseSlug)}:{})}
  const authenticated=hasAccount(event)
  if(!hasReferenceContent(event))return discoveryFor(event).detail(request,authenticated)
- const {result,list,record}=await referenceFor(event)!.select(request,authenticated)
+ const repository=referenceFor(event)
+ if(!repository)throw createError({statusCode:503,statusMessage:'Content temporarily unavailable'})
+ const {result,list,record}=await repository.select(request,authenticated)
  if(result.status!=='found')return result
  if(!record)throw createError({statusCode:404,statusMessage:'Page not found'})
  const subject=event.context.skillorSubject

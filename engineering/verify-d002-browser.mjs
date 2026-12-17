@@ -93,9 +93,9 @@ try{
  assert.equal(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).boxShadow"),'none');
  assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor"),'rgba(0, 0, 0, 0)');
  await evaluate("document.querySelector('.search-toggle').click()");
- await eventually(()=>evaluate("document.activeElement.id==='global-header-query'"),'Search focus failed');
- await evaluate("(()=>{const el=document.querySelector('#global-header-query');el.value='articles';el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#header-search').requestSubmit()})()");
- await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Global search route failed');
+ await eventually(()=>evaluate("location.pathname==='/search' && !!document.querySelector('#search-q')"),'Dedicated search navigation failed');
+ await evaluate("(()=>{const el=document.querySelector('#search-q');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(el,'articles');el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.search-form').requestSubmit()})()");
+ await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Dedicated search route failed');
  await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Mobile viewport restored');
  await evaluate("document.querySelector('.menu-toggle').click()");
  await eventually(()=>evaluate("!!document.querySelector('#mobile-navigation a[href=\"/articles\"]') && !!document.activeElement.closest('#mobile-navigation')"),'Mobile menu failed or focus not placed');

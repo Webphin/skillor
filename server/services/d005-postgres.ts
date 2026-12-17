@@ -3,6 +3,7 @@ import { prisma } from '../utils/db'
 import { reviewTargetConfirmed } from '../../shared/site/auth-review'
 import {resolveDetail} from '../../shared/site/discovery'
 import {scopedSearch} from '../../shared/site/d005-content'
+import {d005Limits as limits} from '../../shared/site/d005-limits'
 import type { DatabaseClient, ContentDetailRow } from '../../types/server/database.ts'
 import type { ContentRecord, DownloadableAsset } from '../../types/server/content.ts'
 import type { DetailRequest, SearchRequest } from '../../types/discovery.ts'
@@ -11,8 +12,8 @@ import type { WebinarRegistrationResponse } from '../../types/account.ts'
 function guard(){if(!reviewTargetConfirmed(process.env))throw createError({statusCode:503,statusMessage:'Development target not verified'})}
 const tables=['article','course','career','project','webinar','resource','lesson'] as const
 async function list(db:DatabaseClient):Promise<ContentRecord[]> {
- const records=await db.$queryRaw<ContentRecord[]>`SELECT type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus",published_at::text AS "publishedAt",language,level,format,starts_at AS "startsAt",ends_at AS "endsAt",time_zone AS "timeZone",cancelled FROM skillor_d005_review.discovery ORDER BY public_id LIMIT 1001`
- if(records.length>1000)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
+ const records=await db.$queryRaw<ContentRecord[]>`SELECT type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus",published_at::text AS "publishedAt",language,level,format,starts_at AS "startsAt",ends_at AS "endsAt",time_zone AS "timeZone",cancelled FROM skillor_d005_review.discovery ORDER BY public_id LIMIT ${limits.records+1}`
+ if(records.length>limits.records)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
  return records
 }
 async function body(db:DatabaseClient,type:ContentRecord['type'],id:string){

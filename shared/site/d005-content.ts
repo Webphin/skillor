@@ -1,4 +1,5 @@
 import { publicResult, searchRecords } from './discovery.ts'
+import { d005Limits as limits } from './d005-limits.ts'
 import type { SearchRequest, DirectoryDetail, ScopedSearchPage, ReviewDetailPayload, WebinarStatus } from '../../types/discovery.ts'
 import type { PracticeQuestion, PracticeFeedback } from '../../types/practice.ts'
 import type { ContentRecord, ContentPackage, PracticeDefinition } from '../../types/server/content.ts'
@@ -23,10 +24,11 @@ export function scopedSearch(rows:readonly ContentRecord[],req:SearchRequest):Sc
 }
 export function practiceQuestions(items:PracticeDefinition[]=[]):PracticeQuestion[]{return items.map(({id,kind,prompt,stimulus,options})=>({id,kind,prompt,stimulus,options}))}
 export function checkPractice(items:PracticeDefinition[],questionId:string,response:unknown):PracticeFeedback|null{
- const q=items.find(x=>x.id===questionId);if(!q||!Array.isArray(response)||response.length<1||response.length>20||!response.every(v=>typeof v==='string'&&v.length<=100))return null
+ const q=items.find(x=>x.id===questionId);if(!q||!Array.isArray(response)||response.length<1||response.length>limits.answerCount||!response.every(v=>typeof v==='string'&&v.length<=limits.answerLength))return null
  const given=[...new Set(response as string[])];if(given.length!==response.length)return null
  if(q.kind==='numeric'&&(given.length!==1||!given[0]||!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(given[0])||!Number.isFinite(Number(given[0]))))return null
- if(q.kind!=='numeric'&&(!q.options||given.some(v=>!/^\d+$/.test(v)||String(Number(v))!==v||Number(v)>=q.options!.length)||q.kind==='single'&&given.length!==1))return null
+ const optionCount=q.options?.length??0
+ if(q.kind!=='numeric'&&(!optionCount||given.some(v=>!/^\d+$/.test(v)||String(Number(v))!==v||Number(v)>=optionCount)||q.kind==='single'&&given.length!==1))return null
  const correct=q.kind==='numeric'?Number(given[0])===Number(q.answer[0]):given.length===q.answer.length&&given.every(v=>q.answer.includes(v))
  return {correct,explanation:q.explanation}
 }

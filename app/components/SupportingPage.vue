@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import type { SupportingPageProps } from '../../types/ui'
-import { supporting } from '~~/shared/site/navigation'
+import { supportingFor } from '~~/shared/site/navigation'
 const props = defineProps<SupportingPageProps>()
-const data = computed(() => supporting.find(item => item.key===props.page)!)
-useHead(() => ({title:data.value.label+' | Skillor'}))
+const data = computed(() => supportingFor(props.page))
+// Placeholder legal/contact/guidance pages must not be indexed as final content.
+// Remove this guard only when their approved, verified content is published.
+const unpublished = computed(() => props.page !== 'about')
+useHead(() => ({
+  title: data.value.label + ' | Skillor',
+  meta: unpublished.value ? [{ name: 'robots', content: 'noindex, nofollow' }] : [],
+}))
 </script>
 <template>
   <SkContainer width="focused">
