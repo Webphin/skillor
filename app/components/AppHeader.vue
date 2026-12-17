@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { primary, safeReturnTo, boundedQuery } from '~~/shared/site/navigation'
+import { primary, safeReturnTo } from '~~/shared/site/navigation'
 const route = useRoute()
 const root = ref<HTMLElement|null>(null)
 let desktop: MediaQueryList | undefined
@@ -136,5 +136,10 @@ watch(() => route.fullPath, () => closePanels())
 @media(max-width:79.99rem) { .header-search-link { flex:0 0 2.75rem; width:2.75rem; justify-content:center; padding:.5rem; } .header-search-link span { display:none; } }
 @media(min-width:64rem) and (max-width:79.99rem) { .desktop-nav { gap:0; } .desktop-nav a,.learn-toggle { font-size:.875rem; padding:.4rem; } }
 @media(max-width:23rem) { .header-row { gap:0; } .header-actions { gap:0; } .account-link { font-size:var(--sk-type-secondary); } }
+@media(max-width:40rem) {
+  .header-row { flex-wrap:wrap; }
+  .header-actions { flex:1 1 auto; min-inline-size:min(100%,10rem); flex-wrap:wrap; }
+  .header-search-link { flex:none; }
+}
 </style>
 
