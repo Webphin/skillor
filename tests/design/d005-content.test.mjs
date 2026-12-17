@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import pkg from '../../content/development/d005-content.json' with {type:'json'}
@@ -47,4 +48,13 @@ test('lesson navigation skips unpublished siblings without index drift',()=>{
  assert.ok(result.previous)
  assert.match(result.previous.url,new RegExp(courseLessons[0].slug+'$'))
  assert.ok(result.modules.every(m=>m.lessons.every(l=>!l.url.endsWith(courseLessons[1].slug))))
+})
+
+test('document title defaults and homepage/error titles are explicit',()=>{
+ const config=readFileSync(new URL('../../nuxt.config.ts',import.meta.url),'utf8')
+ const home=readFileSync(new URL('../../app/pages/index.vue',import.meta.url),'utf8')
+ const errorPage=readFileSync(new URL('../../app/error.vue',import.meta.url),'utf8')
+ assert.ok(config.includes("title: 'Skillor | Practical Learning and Career Exploration'"))
+ assert.ok(home.includes("title: 'Skillor | Understand Business. Build Practical Skills.'"))
+ assert.ok(errorPage.includes('Page Not Found | Skillor'))
 })
