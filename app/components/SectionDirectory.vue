@@ -20,12 +20,24 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 <template>
   <SkContainer :class="'d005-section-'+section">
     <SkSection heading-level="h1" heading-id="directory-title" :title="data.title" :description="data.description">
-      <div class="directory-intro"><p class="directory-eyebrow">Explore Skillor / {{ data.label }}</p><p>Find ideas and experiences that fit your interests.</p></div><form class="directory-search sk-field" role="search" @submit.prevent="search">
-        <label for="section-query">Search {{ data.label }}</label>
-        <div class="query-controls"><input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search ' + data.label.toLowerCase()"/><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>
-        <label v-if="results?.status==='ready'" for="section-category">Category</label><select v-if="results?.status==='ready'" id="section-category" v-model="category" @change="search"><option value="">All categories</option><option v-for="c in [...new Set([...(results.categories||[]),...(category?[category]:[])])]" :key="c">{{c}}</option></select>
-        <template v-if="section==='webinars'"><label for="session-status">Session status</label><select id="session-status" v-model="eventStatus" @change="search"><option value="">All sessions</option><option value="upcoming">Upcoming</option><option value="previous">Previous</option></select></template>
-      </form>
+      <div class="directory-discovery">
+        <form class="directory-search" role="search" @submit.prevent="search">
+          <label class="visually-hidden" for="section-query">Search {{data.label}}</label>
+          <SkillorIcon name="search" :size="22"/>
+          <input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search '+data.label.toLowerCase()+'…'"/>
+          <button type="submit" class="directory-submit">Search</button>
+        </form>
+        <div class="directory-filter-row">
+          <div v-if="results?.status==='ready'&&results.categories?.length" class="category-filters" role="group" aria-label="Filter by category">
+            <button type="button" :class="{selected:!category}" :aria-pressed="!category" @click="category='';search()">All categories</button>
+            <button v-for="c in results.categories" :key="c" type="button" :class="{selected:category===c}" :aria-pressed="category===c" @click="category=c;search()">{{c}}</button>
+          </div>
+          <div v-if="section==='webinars'" class="category-filters" role="group" aria-label="Filter by session status">
+            <button v-for="option in [{value:'',label:'All sessions'},{value:'upcoming',label:'Upcoming'},{value:'previous',label:'Previous'}]" :key="option.value" type="button" :class="{selected:eventStatus===option.value}" :aria-pressed="eventStatus===option.value" @click="eventStatus=option.value;search()">{{option.label}}</button>
+          </div>
+          <button v-if="query||category||eventStatus" class="reset-filters" type="button" @click="reset">Clear filters</button>
+        </div>
+      </div>
       <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
       <div class="catalogue-status">
         <h2 v-if="status==='pending'">Loading content</h2>
@@ -45,17 +57,21 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
   </SkContainer>
 </template>
 <style scoped>
-.directory-intro { margin-bottom:clamp(2rem,4vw,3rem); color:var(--sk-text-muted); }
-.directory-intro p { margin:.4rem 0; }
-.directory-eyebrow { color:var(--sk-action); font-size:.8rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
-.directory-search { background:var(--sk-surface); border:1px solid var(--sk-border); border-radius:1.25rem; padding:clamp(1.5rem,3vw,2.5rem); margin-block:2rem 3.5rem; }
-.query-controls { display:flex; flex-wrap:wrap; gap:.75rem; }
-.query-controls input { flex:1 1 15rem; min-inline-size:0; }
-.directory-search label { font-weight:700; }
+.directory-discovery { margin-block:clamp(2rem,4vw,3rem) 3rem; }
+.directory-search { display:flex; align-items:center; gap:.85rem; max-width:54rem; border:1px solid var(--sk-border); border-radius:1rem; padding:.45rem .5rem .45rem 1.1rem; background:white; min-height:3.75rem; }
+.directory-search:focus-within { border-color:var(--sk-action); outline:2px solid var(--sk-surface-selected); }
+.directory-search input { flex:1; min-width:0; border:0; outline:0; font:inherit; font-size:1rem; background:transparent; }
+.directory-submit { border:0; border-radius:.65rem; background:var(--sk-action); color:white; padding:.75rem 1.25rem; min-height:2.75rem; font:inherit; font-weight:800; cursor:pointer; }
+.directory-filter-row { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-top:1.5rem; }
+.category-filters { display:flex; gap:.5rem; flex-wrap:wrap; }
+.category-filters button { background:white; border:1px solid var(--sk-border); border-radius:999px; padding:.6rem 1rem; color:var(--sk-heading); font:inherit; font-size:.88rem; cursor:pointer; }
+.category-filters button.selected { background:var(--sk-heading); color:white; border-color:var(--sk-heading); }
+.reset-filters { background:none; border:0; color:var(--sk-action); font:inherit; font-weight:700; cursor:pointer; padding:.6rem; }
+.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 .catalogue-status { margin-block-end:var(--sk-space-8); }
 .catalogue-status h2 { margin-block-start:0; letter-spacing:-.025em; }
 .catalogue-status > p { color:var(--sk-text-muted); }
-.catalogue-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:clamp(1.25rem,2.5vw,2rem); margin-block:2rem 3rem; }
+.catalogue-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap:clamp(1.25rem,2.5vw,2rem); margin-block:2rem 3rem; }
 .catalogue-grid .sk-card { display:flex; flex-direction:column; gap:.3rem; border:1px solid var(--sk-border); border-radius:1rem; padding:clamp(1.5rem,2.5vw,2.25rem); background:var(--sk-canvas); transition:border-color .18s,transform .18s; }
 .catalogue-grid .sk-card:hover { border-color:var(--sk-action); transform:translateY(-2px); }
 .catalogue-grid h3 { margin:.25rem 0; font-size:1.25rem; line-height:1.35; }
@@ -65,5 +81,6 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 .catalogue-grid .sk-button { align-self:flex-start; margin-block-start:auto; }
 .content-kind { align-self:flex-start; background:var(--sk-surface-selected); color:var(--sk-action)!important; font-size:.75rem; font-weight:800; letter-spacing:.04em; padding:.35rem .65rem; border-radius:999px; margin:0; }
 .catalogue-status > nav { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding-block:1.5rem; }
+@media(max-width:35rem) { .directory-search { gap:.4rem; padding-left:.75rem; }.directory-submit { padding:.65rem .8rem; } }
 @media(prefers-reduced-motion:reduce) { .catalogue-grid .sk-card { transition:none; } }
 </style>
