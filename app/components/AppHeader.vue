@@ -1,9 +1,25 @@
 <script setup lang="ts">
-import { primary, safeReturnTo } from '~~/shared/site/navigation'
+import { primary, safeReturnTo, boundedQuery } from '~~/shared/site/navigation'
 const route = useRoute()
 const root = ref<HTMLElement|null>(null)
 let desktop: MediaQueryList | undefined
 const config = useRuntimeConfig()
+const searchQuery = ref('')
+const searchFocused = ref(false)
+const searchInput = ref<HTMLInputElement|null>(null)
+const searchPanel = ref<HTMLElement|null>(null)
+const searchRequest = computed(() => ({q: boundedQuery(searchQuery.value),page:1}))
+const {data:searchResults,status:searchStatus} = await useFetch('/api/v1/discovery',{query:searchRequest,immediate:false,watch:false})
+const suggestions = computed(() => searchResults.value?.status==='ready' ? searchResults.value.items.slice(0,5) : [])
+let searchDelay: ReturnType<typeof setTimeout> | undefined
+watch(searchQuery, () => {
+  if(searchDelay) clearTimeout(searchDelay)
+  if(boundedQuery(searchQuery.value).length>=2) searchDelay=setTimeout(()=>refreshSuggestions(),220)
+})
+const {refresh:refreshSuggestions} = await useFetch('/api/v1/discovery',{query:searchRequest,immediate:false,watch:false,key:'header-search-suggestions'})
+function closeSearch(){searchFocused.value=false}
+async function submitSearch(){ const q=boundedQuery(searchQuery.value);closeSearch();await navigateTo({path:'/search',query:q?{q}:{}}) }
+function onSearchKeydown(event:KeyboardEvent){if(event.key==='Escape'){closeSearch();searchInput.value?.blur()} }
 const menuOpen = ref(false)
 const learnOpen = ref(false)
 const profileOpen = ref(false)
@@ -65,8 +81,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   desktop?.removeEventListener('change', onBreakpoint)
   document.removeEventListener('pointerdown', onOutside)
+  if(searchDelay) clearTimeout(searchDelay)
 })
-watch(() => route.fullPath, () => closePanels())
+watch(() => route.fullPath, () => {closePanels();closeSearch()})
 </script>
 <template>
   <header ref="root" class="app-header" @keydown.esc.stop="closePanels(true)">
@@ -84,7 +101,19 @@ watch(() => route.fullPath, () => closePanels())
           <NuxtLink v-for="item in primary.slice(1)" :key="item.key" :to="item.path" :aria-current="route.path===item.path ? 'page' : active(item.path) ? 'location' : undefined">{{ item.label }}</NuxtLink>
         </nav>
         <div class="header-actions">
-          <NuxtLink class="header-control search-toggle" to="/search" aria-label="Search Skillor"><SkillorIcon name="search" :size="22"/><span>Search Skillor</span></NuxtLink>
+          <form class="header-search" role="search" @submit.prevent="submitSearch" @keydown="onSearchKeydown">
+            <label class="sr-only" for="global-search">Search Skillor</label>
+            <SkillorIcon name="search" :size="20"/>
+            <input id="global-search" ref="searchInput" v-model="searchQuery" type="search" autocomplete="off" maxlength="120" placeholder="What would you like to learn?" aria-autocomplete="list" :aria-expanded="searchFocused && searchQuery.trim().length>=2" aria-controls="header-search-suggestions" @focus="searchFocused=true" @blur="setTimeout(()=>closeSearch(),180)"/>
+            <button type="submit" class="search-submit">Search</button>
+            <div v-if="searchFocused && searchQuery.trim().length>=2" id="header-search-suggestions" class="search-suggestions">
+              <p class="suggestion-label">Search suggestions</p>
+              <p v-if="searchStatus==='pending'">Finding learning content…</p>
+              <NuxtLink v-for="item in suggestions" :key="item.url" :to="item.url" class="suggestion-item" @click="closeSearch"><SkillorIcon name="search" :size="16"/><span><strong>{{item.title}}</strong><small>{{item.type}}</small></span></NuxtLink>
+              <p v-if="searchStatus!=='pending' && !suggestions.length">No matching suggestions yet.</p>
+              <button class="all-results" type="submit">See all results for “{{boundedQuery(searchQuery)}}” <SkillorIcon name="arrow" :size="16"/></button>
+            </div>
+          </form>
           <div v-if="account" class="profile-entry" @focusout="onProfileFocusOut">
             <button ref="profileButton" class="header-control profile-toggle" type="button" aria-label="Account profile" :aria-expanded="profileOpen" :aria-controls="profileOpen?'profile-panel':undefined" @click="toggleProfile"><SkillorIcon name="profile" :size="28" weight="regular"/></button>
             <div v-if="profileOpen" id="profile-panel" ref="profilePanel" class="profile-panel" role="group" aria-label="Account options">
