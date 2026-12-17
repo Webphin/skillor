@@ -3,8 +3,9 @@ import type { SectionDirectoryProps } from '../../types/ui'
 import { sectionFor, boundedQuery } from '~~/shared/site/navigation'
 import { normalizeSearch } from '~~/shared/site/discovery'
 const props = defineProps<SectionDirectoryProps>()
+const stories = {"learn":{"eyebrow":"Learn with purpose","headline":"Understand the idea. Practise the skill. Build confidence.","intro":"Learning is not simply finishing lessons. Build understanding, explore examples, practise deliberately and connect what you know to what you can do.","principles":["Build foundations","Work through examples","Apply what you learn"]},"articles":{"eyebrow":"Ideas worth understanding","headline":"Read to understand, not just to collect information.","intro":"Explore ideas, explanations and perspectives that help you make sense of business, work and the world around you.","principles":["Ask better questions","Connect concepts","Think critically"]},"careers":{"eyebrow":"Explore possibilities","headline":"Understand the work before choosing the path.","intro":"A career is more than a job title. Discover what professionals actually do, which skills matter and what questions to ask before choosing a direction.","principles":["Explore real responsibilities","Identify relevant skills","Make informed choices"]},"projects":{"eyebrow":"Learn by doing","headline":"Turn understanding into practical work.","intro":"Projects invite you to solve problems, make decisions and reflect on results. Practise applying concepts in realistic situations.","principles":["Define the challenge","Make practical decisions","Reflect and improve"]},"webinars":{"eyebrow":"Learn together","headline":"Make room for discussion and new perspectives.","intro":"Workshops and learning sessions bring concepts to life through examples, questions and shared exploration.","principles":["Come with questions","Explore examples","Continue learning afterwards"]},"resources":{"eyebrow":"Tools for learning","headline":"Find materials that help you take the next step.","intro":"A useful guide, worksheet or template can turn a difficult task into a manageable one. Choose materials that support your learning and adapt them thoughtfully.","principles":["Choose the right tool","Adapt it to your context","Build on the result"]}} as const
+const story = computed(() => stories[props.section])
 const route = useRoute()
-const config=useRuntimeConfig()
 const data = computed(() => sectionFor(props.section))
 const query = ref(normalizeSearch(route.query,props.section).q)
 const category=ref(normalizeSearch(route.query,props.section).category||'')
@@ -19,7 +20,8 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 </script>
 <template>
   <SkContainer :class="'d005-section-'+section">
-    <SkSection heading-level="h1" heading-id="directory-title" :title="data.title" :description="data.description">
+    <section class="section-story" aria-labelledby="story-title"><p class="story-eyebrow">{{story.eyebrow}}</p><h1 id="story-title">{{story.headline}}</h1><p class="story-intro">{{story.intro}}</p><div class="story-principles" aria-label="How this section helps you"><article v-for="principle in story.principles" :key="principle"><h2>{{principle}}</h2></article></div><a class="story-link" href="#directory-title">Explore {{data.label.toLowerCase()}} <SkillorIcon name="arrow" :size="18"/></a></section>
+    <SkSection heading-level="h2" heading-id="directory-title" :title="data.title" :description="data.description">
       <div class="directory-discovery">
         <form class="directory-search" role="search" @submit.prevent="search">
           <label class="visually-hidden" for="section-query">Search {{data.label}}</label>
@@ -38,7 +40,7 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
           <button v-if="query||category||eventStatus" class="reset-filters" type="button" @click="reset">Clear filters</button>
         </div>
       </div>
-      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
+      
       <div class="catalogue-status">
         <h2 v-if="status==='pending'">Loading content</h2>
         <h2 v-else-if="error">Unable to load content</h2>
@@ -57,6 +59,16 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
   </SkContainer>
 </template>
 <style scoped>
+.section-story { padding-block:clamp(3.5rem,7vw,7rem) clamp(3rem,5vw,5rem); border-bottom:1px solid var(--sk-border); }
+.story-eyebrow { color:var(--sk-action); font-weight:800; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; margin:0 0 1.5rem; }
+.section-story h1 { font-size:clamp(2.4rem,5vw,4.5rem); letter-spacing:-.055em; line-height:1.12; max-width:19ch; margin:0 0 1.5rem; }
+.story-intro { max-width:46rem; color:var(--sk-text-muted); font-size:clamp(1.1rem,1.8vw,1.3rem); line-height:1.75; }
+.story-principles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.5rem; margin-block:3.5rem 2rem; }
+.story-principles article { border-top:2px solid var(--sk-action); padding-top:1.5rem; }
+.story-principles h2 { font-size:1.1rem; line-height:1.45; margin:0; }
+.story-link { display:inline-flex; align-items:center; gap:.6rem; color:var(--sk-action); font-weight:800; text-decoration:none; padding:.75rem 0; }
+@media(max-width:48rem) { .story-principles { grid-template-columns:1fr; gap:1rem; } .story-principles article { padding-top:1rem; } }
+
 .directory-discovery { margin-block:clamp(2rem,4vw,3rem) 3rem; }
 .directory-search { display:flex; align-items:center; gap:.85rem; max-width:54rem; border:1px solid var(--sk-border); border-radius:1rem; padding:.45rem .5rem .45rem 1.1rem; background:white; min-height:3.75rem; }
 .directory-search:focus-within { border-color:var(--sk-action); outline:2px solid var(--sk-surface-selected); }
