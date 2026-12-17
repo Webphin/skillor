@@ -82,10 +82,13 @@ export const supporting = [
   }
 ] as const
 export const primary = sections.filter(section => section.key !== 'resources')
+// Footer membership is defined by stable route keys, not array positions.
+const footerSection = (key: typeof sections[number]['key']) => sections.find(item => item.key === key)!
+const footerSupporting = (key: typeof supporting[number]['key']) => supporting.find(item => item.key === key)!
 export const footerGroups = [
   { label: 'Explore', links: primary },
-  { label: 'Learning Support', links: [sections[5], supporting[0], supporting[2]] },
-  { label: 'About Skillor', links: [supporting[1], supporting[3], supporting[4]] }
+  { label: 'Learning Support', links: [footerSection('resources'), footerSupporting('guidance'), footerSupporting('contact')] },
+  { label: 'About Skillor', links: [footerSupporting('about'), footerSupporting('privacy'), footerSupporting('terms')] }
 ] as const
 export const publicRoutePatterns = [
   "/",
