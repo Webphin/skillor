@@ -2,7 +2,13 @@
 import { supporting } from '~~/shared/site/navigation'
 const props = defineProps<{ page: typeof supporting[number]['key'] }>()
 const data = computed(() => supporting.find(item => item.key===props.page)!)
-useHead(() => ({title:data.value.label+' | Skillor'}))
+// Placeholder legal/contact/guidance pages must not be indexed as final content.
+// Remove this guard only when their approved, verified content is published.
+const unpublished = computed(() => props.page !== 'about')
+useHead(() => ({
+  title: data.value.label + ' | Skillor',
+  meta: unpublished.value ? [{ name: 'robots', content: 'noindex, nofollow' }] : [],
+}))
 </script>
 <template>
   <SkContainer width="focused">
