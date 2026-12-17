@@ -8,6 +8,12 @@ if (reviewPublicOnly && reviewAuth) throw new Error('Review modes are mutually e
 if (reviewAuth) process.env.NUXT_AUTH0_APP_BASE_URL = assertReviewEnvironment(process.env);
 
 export default defineNuxtConfig({
+  app: {
+    head: {
+      title: 'Skillor | Practical Learning and Career Exploration',
+      meta: [{ name: 'description', content: 'Explore practical learning, business insights, career paths, projects, webinars and resources with Skillor.' }],
+    },
+  },
   css: ["~/assets/scss/main.scss"],
   // A deliberately separate preview build: no synthetic Auth0 tenant, credentials or session.
   modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : [reviewAuth ? ["@auth0/auth0-nuxt", { ssrUser: false, hydrateUser: false }] as ReviewAuthModuleEntry : "@auth0/auth0-nuxt"])],
