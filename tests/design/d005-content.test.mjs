@@ -39,15 +39,12 @@ test('publisher rejects ambiguous identities, invalid fields, blank timezone and
 
 test('lesson navigation skips unpublished siblings without index drift',()=>{
  const lessonRows=structuredClone(rows)
- const courseLessons=lessonRows.filter(r=>r.type==='lesson'&&r.coursePublicId===course.publicId)
- assert.ok(courseLessons.length>=3)
+ const targetCourse=pkg.courses[1]
+ const courseLessons=lessonRows.filter(r=>r.type==='lesson'&&r.coursePublicId===targetCourse.publicId)
+ assert.equal(courseLessons.length,3)
  courseLessons[1].publication='draft'
  const result=detailPayload(lessonRows,courseLessons[2],true)
- const expectedPrevious=courseLessons[0]
  assert.ok(result.previous)
- assert.match(result.previous.url,new RegExp(expectedPrevious.slug+'
+ assert.match(result.previous.url,new RegExp(courseLessons[0].slug+'$'))
  assert.ok(result.modules.every(m=>m.lessons.every(l=>!l.url.endsWith(courseLessons[1].slug))))
-})
-))
- assert.ok(result.modules.every(m=>m.lessons.every(l=>l.publicId!==courseLessons[1].publicId)))
 })
