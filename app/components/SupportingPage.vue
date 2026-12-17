@@ -36,7 +36,10 @@ useHead(() => ({
         <section aria-labelledby="approach-title">
           <h2 id="approach-title">Our learning approach</h2>
           <p>Start with a clear question, study the underlying concept, examine an example and practise using what you have learned. The paths can be complementary, but each area has its own purpose. Educational material supports your judgement; it does not guarantee employment, certification or a specific outcome.</p>
-          <NuxtLink to="/learn" class="sk-button sk-button--prominent">Explore learning</NuxtLink>
+          <div class="sk-cta-actions support-actions">
+            <NuxtLink to="/learn" class="sk-button sk-button--prominent">Explore courses <SkillorIcon name="arrow" :size="18" /></NuxtLink>
+            <NuxtLink to="/careers" class="sk-button sk-button--secondary">Explore career paths</NuxtLink>
+          </div>
         </section>
       </div>
       <div v-else-if="page==='guidance'" class="support-content">
@@ -52,6 +55,10 @@ useHead(() => ({
             <div><dt>How can I check my progress?</dt><dd>Choose a practice exercise or project and explain the reasoning behind your result. <NuxtLink to="/projects">Explore projects.</NuxtLink></dd></div>
           </dl>
           <p>For service availability, see <NuxtLink to="/contact">Contact</NuxtLink>.</p>
+          <div class="sk-cta-actions support-actions">
+            <NuxtLink class="sk-button sk-button--prominent" to="/learn">Choose a course <SkillorIcon name="arrow" :size="18" /></NuxtLink>
+            <NuxtLink class="sk-button sk-button--secondary" to="/projects">Find a practice project</NuxtLink>
+          </div>
         </section>
       </div>
       <div v-else-if="page==='contact'" class="support-content">
@@ -66,6 +73,10 @@ useHead(() => ({
             <div><dt>Career or education planning</dt><dd><NuxtLink to="/guidance">Use the guidance questions to clarify your next step.</NuxtLink></dd></div>
             <div><dt>Platform information</dt><dd><NuxtLink to="/about">Understand Skillor's purpose and learning areas.</NuxtLink></dd></div>
           </dl>
+          <div class="sk-cta-actions support-actions">
+            <NuxtLink to="/guidance" class="sk-button">Explore guidance resources <SkillorIcon name="arrow" :size="18" /></NuxtLink>
+            <NuxtLink to="/about" class="sk-button sk-button--secondary">About Skillor</NuxtLink>
+          </div>
         </section>
       </div>
       <SkCard v-else>
@@ -87,4 +98,5 @@ useHead(() => ({
 .support-list dd { margin: .35rem 0 0; }
 .support-list a, .support-content p a { text-decoration: none; font-weight: 600; }
 .support-list a:hover, .support-content p a:hover { color: var(--sk-action-hover); }
+.support-actions { margin-block-start: 1.5rem; }
 </style>
