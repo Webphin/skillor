@@ -36,8 +36,8 @@ const spotlight = sections.filter(section => section.key !== 'learn')
       <SkContainer>
         <div class="section-heading"><div><p class="eyebrow">Find your direction</p><h2 id="destinations-heading">What would you like to explore?</h2><p>Choose a destination and follow your curiosity.</p></div><NuxtLink to="/search" class="section-link">Search Skillor <SkillorIcon name="arrow" :size="18" /></NuxtLink></div>
         <nav class="destination-grid" aria-label="Explore Skillor destinations">
-          <NuxtLink v-for="(section, index) in sections" :key="section.key" :to="section.path" class="destination-card">
-            <span class="destination-index">0{{ index + 1 }}</span>
+          <NuxtLink v-for="section in sections" :key="section.key" :to="section.path" class="destination-card">
+            <span class="destination-label">Explore {{ section.label }}</span>
             <div><h3>{{ section.label }}</h3><p>{{ section.description }}</p></div>
             <span class="destination-arrow" aria-hidden="true"><SkillorIcon name="arrow" :size="20" /></span>
           </NuxtLink>
@@ -52,7 +52,7 @@ const spotlight = sections.filter(section => section.key !== 'learn')
         <div v-else-if="error" class="empty-content" role="alert"><p>Content could not be loaded right now.</p><button type="button" class="sk-button sk-button--secondary" @click="refresh()">Try again</button></div>
         <div v-else-if="featured.length" class="featured-grid">
           <NuxtLink v-for="(item, index) in featured" :key="item.url" :to="item.url" class="featured-card">
-            <div class="featured-art" :class="'featured-art--' + index % 4"><span>Skillor</span><SkillorIcon name="arrow" :size="24" /></div>
+            <div class="featured-art" :class="'featured-art--' + index % 4" aria-hidden="true"><span class="featured-art-shape"></span></div>
             <div class="featured-copy"><span class="card-label">Explore and learn</span><h3>{{ item.title }}</h3><p>{{ item.summary }}</p><span class="card-action">Explore content <SkillorIcon name="arrow" :size="16" /></span></div>
           </NuxtLink>
         </div>
@@ -102,11 +102,11 @@ const spotlight = sections.filter(section => section.key !== 'learn')
 .destination-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:1rem; }
 .destination-card { display:flex; flex-direction:column; justify-content:space-between; min-height:15rem; border:1px solid #e1e6f0; background:white; border-radius:1.1rem; padding:clamp(1.5rem,2.5vw,2rem); text-decoration:none; color:#1c2b46; transition:border-color .18s,transform .18s; }
 .destination-card:hover,.featured-card:hover,.pathway-card:hover { border-color:#7892da; transform:translateY(-2px); }
-.destination-index { color:#7887a5; font-size:.8rem; font-weight:800; }.destination-card h3 { font-size:1.4rem; margin:0 0 .4rem; }.destination-card p { color:#667187; margin:0; line-height:1.5; }.destination-arrow { align-self:flex-end; color:#3657b7; }
+.destination-label { color:#667187; font-size:.8rem; font-weight:700; }.destination-card h3 { font-size:1.4rem; margin:0 0 .4rem; }.destination-card p { color:#667187; margin:0; line-height:1.5; }.destination-arrow { align-self:flex-end; color:#3657b7; }
 .featured-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1.25rem; }
 .featured-card { display:flex; flex-direction:column; overflow:hidden; background:white; border:1px solid #e1e6f0; border-radius:1rem; color:inherit; text-decoration:none; transition:border-color .18s,transform .18s; }
 .featured-art { aspect-ratio:16/9; display:flex; justify-content:space-between; align-items:flex-start; padding:1.25rem; background:linear-gradient(125deg,#dbe5ff,#a9bff5); color:#203e80; font-weight:800; }
-.featured-art--1 { background:linear-gradient(125deg,#e7e1fb,#bcb0e9); }.featured-art--2 { background:linear-gradient(125deg,#d7f0eb,#9ed4c8); }.featured-art--3 { background:linear-gradient(125deg,#fff0d8,#f4d09c); }
+.featured-art-shape { width:45%; aspect-ratio:1; border-radius:50%; border:1px solid currentColor; opacity:.22; align-self:center; margin:auto; }\n.featured-art--1 { background:linear-gradient(125deg,#e7e1fb,#bcb0e9); }.featured-art--2 { background:linear-gradient(125deg,#d7f0eb,#9ed4c8); }.featured-art--3 { background:linear-gradient(125deg,#fff0d8,#f4d09c); }
 .featured-copy { padding:clamp(1.5rem,2vw,2rem); flex:1; display:flex; flex-direction:column; }.card-label { font-size:.75rem; text-transform:uppercase; letter-spacing:.07em; color:#667187; font-weight:700; }.featured-copy h3 { margin:.6rem 0; font-size:1.12rem; line-height:1.35; }.featured-copy p { color:#667187; line-height:1.5; font-size:.9rem; }.card-action { display:flex; align-items:center; gap:.3rem; margin-top:auto; color:#3657b7; font-weight:700; font-size:.85rem; }
 .empty-content { border:1px dashed #bac6dc; background:white; border-radius:1rem; padding:2rem; max-width:48rem; }.empty-content h3 { margin-top:0; }
 .pathway-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:1.25rem; }.pathway-card { padding:clamp(2rem,3vw,2.75rem); border:1px solid #e1e6f0; border-radius:1.25rem; text-decoration:none; color:inherit; background:#fff; transition:border-color .18s,transform .18s; }.pathway-tag { font-size:.78rem; text-transform:uppercase; letter-spacing:.1em; color:#3657b7; font-weight:800; }.pathway-card h3 { font-size:1.45rem; line-height:1.3; margin:1.5rem 0 .75rem; }.pathway-card p { color:#667187; line-height:1.6; }.pathway-card > span:last-child { display:inline-flex; gap:.35rem; align-items:center; color:#3657b7; font-weight:700; }
