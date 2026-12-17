@@ -77,15 +77,18 @@ export default defineEventHandler(async (event) => {
     await syncUser(user);
 
     markUserSynced(user.sub);
-  } catch (error) {
+  } catch {
     invalidateUserSyncCache(user.sub);
 
     // Preview requests may retry on a subsequent visit; never start a
     // background preview worker that can outlive the validated request context.
     if (!config.reviewAuth) enqueueUserSync(user);
 
-    if (config.reviewAuth) console.error("[USER_SYNC] Development synchronization failed");
-    else console.error("[USER_SYNC] Synchronization failed", { auth0Id: user.sub, error });
+    // Do not log Auth0 subjects, emails, session details or raw database errors.
+    // They may contain personal data, credentials or connection information.
+    console.error(config.reviewAuth
+      ? "[USER_SYNC] Development synchronization failed"
+      : "[USER_SYNC] Synchronization failed");
   }
 });
 
