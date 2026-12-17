@@ -2,6 +2,15 @@
 import { boundedQuery, searchTypes, sections, supporting } from '~~/shared/site/navigation'
 import { normalizeSearch } from '~~/shared/site/discovery'
 const route = useRoute()
+const resultActions = {
+  course: 'View course',
+  lesson: 'View lesson',
+  article: 'Read article',
+  career: 'Explore career',
+  project: 'View project',
+  webinar: 'View session',
+  resource: 'View resource',
+} as const
 const config = useRuntimeConfig()
 const query = ref(boundedQuery(route.query.q))
 const validType = (value: unknown) => normalizeSearch({type:value}).type
@@ -42,8 +51,8 @@ useHead({title:'Search | Skillor'})
       <div class="search-results" aria-live="polite" :aria-busy="loading">
         <p v-if="loading" role="status">Finding published content…</p>
         <div v-else-if="error" class="empty-state" role="alert"><h3>Search is unavailable</h3><p>Please try again.</p><button class="search-submit" type="button" @click="refresh()">Retry</button></div>
-        <template v-else-if="results?.status==='ready'"><div v-if="results.items.length" class="result-grid"><NuxtLink v-for="item in results.items" :key="item.url" :to="item.url" class="result-card"><span class="result-type">{{item.type}}</span><h3>{{item.title}}</h3><p>{{item.summary}}</p><span class="result-cta">Explore <SkillorIcon name="arrow" :size="17"/></span></NuxtLink></div><div v-else class="empty-state"><h3>No matching content yet</h3><p>Try a different phrase or choose another content type.</p><button type="button" class="clear-filters" @click="reset">Show all content</button></div></template>
-        <div v-else class="empty-state"><h3>Content search is not connected yet</h3><p>Explore the learning destinations below.</p></div>
+        <template v-else-if="results?.status==='ready'"><div v-if="results.items.length" class="result-grid"><NuxtLink v-for="item in results.items" :key="item.url" :to="item.url" class="result-card"><span class="result-type">{{item.type}}</span><h3>{{item.title}}</h3><p>{{item.summary}}</p><span class="result-cta">{{resultActions[item.type] ?? 'View content'}} <SkillorIcon name="arrow" :size="17"/></span></NuxtLink></div><div v-else class="empty-state"><h3>No matching content yet</h3><p>Try a different phrase or choose another content type.</p><div class="sk-cta-actions"><button type="button" class="sk-button" @click="reset">Show all content</button><NuxtLink class="sk-button sk-button--secondary" to="/learn">Browse courses</NuxtLink></div></div></template>
+        <div v-else class="empty-state"><h3>Content search is not connected yet</h3><p>You can still explore the learning destinations.</p><div class="sk-cta-actions"><NuxtLink class="sk-button" to="/learn">Browse courses</NuxtLink><NuxtLink class="sk-button sk-button--secondary" to="/articles">Explore articles</NuxtLink></div></div>
         <nav v-if="results?.status==='ready'&&results.total>results.pageSize" class="pagination" aria-label="Search result pages"><NuxtLink v-if="results.page>1" :to="{path:'/search',query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:'/search',query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <section v-if="navigationMatches.length" class="matching-destinations" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Related destinations</h2><div class="destination-grid"><NuxtLink v-for="item in navigationMatches" :key="item.path" :to="item.path"><strong>{{item.label}}</strong><span>{{item.description}}</span></NuxtLink></div></section>
       </div>
