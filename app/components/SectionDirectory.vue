@@ -24,20 +24,6 @@ const editorial = {
         "Make time for practice",
         "Choose a concept you can explain, a problem you can solve or a decision you can justify after studying."
       ]
-    ],
-    "links": [
-      [
-        "Read explanations",
-        "/articles"
-      ],
-      [
-        "Try practical projects",
-        "/projects"
-      ],
-      [
-        "Find learning resources",
-        "/resources"
-      ]
     ]
   },
   "articles": {
@@ -58,20 +44,6 @@ const editorial = {
       [
         "Connect it to a decision",
         "Explain what the idea changes about your understanding or what you would investigate next."
-      ]
-    ],
-    "links": [
-      [
-        "Study a complete subject",
-        "/learn"
-      ],
-      [
-        "Test an idea in a project",
-        "/projects"
-      ],
-      [
-        "Explore professional roles",
-        "/careers"
       ]
     ]
   },
@@ -94,20 +66,6 @@ const editorial = {
         "Test your interest",
         "Try a representative exercise and investigate current employer requirements before choosing further education."
       ]
-    ],
-    "links": [
-      [
-        "Explore related courses",
-        "/learn"
-      ],
-      [
-        "Try practical tasks",
-        "/projects"
-      ],
-      [
-        "Understand concepts",
-        "/articles"
-      ]
     ]
   },
   "projects": {
@@ -128,20 +86,6 @@ const editorial = {
       [
         "A usable outcome",
         "Present the deliverable, describe limitations and recommend what to investigate next."
-      ]
-    ],
-    "links": [
-      [
-        "Study foundations",
-        "/learn"
-      ],
-      [
-        "Use templates and guides",
-        "/resources"
-      ],
-      [
-        "Explore career tasks",
-        "/careers"
       ]
     ]
   },
@@ -164,20 +108,6 @@ const editorial = {
         "After",
         "Revisit any available resources, check your understanding and try applying an idea."
       ]
-    ],
-    "links": [
-      [
-        "Read background articles",
-        "/articles"
-      ],
-      [
-        "Explore structured courses",
-        "/learn"
-      ],
-      [
-        "Find supporting resources",
-        "/resources"
-      ]
     ]
   },
   "resources": {
@@ -198,20 +128,6 @@ const editorial = {
       [
         "Review the result",
         "Check calculations, completeness and whether the output answers your original question."
-      ]
-    ],
-    "links": [
-      [
-        "Study a course",
-        "/learn"
-      ],
-      [
-        "Work through a project",
-        "/projects"
-      ],
-      [
-        "Read related concepts",
-        "/articles"
       ]
     ]
   }
@@ -296,15 +212,6 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
     <section class="story-guide" aria-labelledby="guide-title">
       <h2 id="guide-title">{{story.criteriaTitle}}</h2>
       <div class="method-grid"><article v-for="criterion in story.criteria" :key="criterion[0]"><h3>{{criterion[0]}}</h3><p>{{criterion[1]}}</p></article></div>
-      <div class="sk-cta-panel story-next-step">
-        <div>
-          <h3>Continue your learning</h3>
-          <p>Take the next step with material that complements this area.</p>
-        </div>
-        <nav class="sk-cta-actions" aria-label="Continue exploring">
-          <NuxtLink v-for="(link, index) in story.links" :key="link[1]" :to="link[1]" :class="['sk-button', index === 0 ? 'sk-button--prominent' : 'sk-button--secondary']">{{link[0]}} <SkillorIcon v-if="index === 0" name="arrow" :size="18" /></NuxtLink>
-        </nav>
-      </div>
     </section>
   </SkContainer>
 </template>
@@ -322,8 +229,6 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 .method-grid h3 { font-size: 1.2rem; margin: 0 0 .75rem; }
 .method-grid p { line-height: 1.75; color: var(--sk-text-muted); margin: 0; }
 .story-actions { margin-block-start: 1.5rem; }
-.story-next-step { margin-block-start: clamp(2.5rem, 5vw, 4rem); }
-.story-next-step .sk-cta-actions { max-inline-size: 32rem; }
 .reference-notice { color: var(--sk-text-muted); border-left: 3px solid var(--sk-border); padding: .65rem 1rem; line-height: 1.5; }
 @media (min-width: 60rem) { .story-hero { grid-template-columns: 1.2fr 1fr; } }
 @media (max-width: 48rem) { .method-grid { grid-template-columns: 1fr; gap: 1.5rem; } }
