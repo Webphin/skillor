@@ -66,6 +66,29 @@ try{
 
  // Render useful landing content before optional catalogue network requests.
  // Public-only CI uses deterministic fixtures; interference is browser-side only.
+ // A closing CTA is always one titled content block and one prominent action.
+ const assertClosingCta=async expectedHref=>{
+   const facts=await evaluate(`(()=>{
+     const main=document.querySelector('main');
+     const sections=[...main.querySelectorAll('.closing-cta')];
+     const section=sections[0];
+     if(!section)return {count:0};
+     const actions=[...section.querySelectorAll('a,button')];
+     const action=actions[0];
+     let last=true,node=section;
+     while(node&&node!==main){if(node.nextElementSibling)last=false;node=node.parentElement}
+     const href=action?.getAttribute('href')??null;
+     return {count:sections.length,actions:actions.length,title:section.querySelector('h2')?.textContent.trim(),copy:section.querySelector('p')?.textContent.trim(),label:action?.textContent.trim(),height:action?.getBoundingClientRect().height||0,last,href,validFragment:!href?.startsWith('#')||!!document.getElementById(href.slice(1)),prominent:action?.classList.contains('sk-button--prominent')};
+   })()`);
+   assert.equal(facts.count,1,'Exactly one closing CTA');
+   assert.equal(facts.actions,1,'Exactly one closing CTA action');
+   assert.ok(facts.title&&facts.copy&&facts.label,'Closing CTA content and button label');
+   assert.ok(facts.last,'Closing CTA is last in main content before footer');
+   assert.ok(facts.prominent&&facts.height>=44,'Closing CTA prominent usable button');
+   assert.ok(facts.validFragment,'Closing CTA fragment resolves');
+   if(expectedHref!==undefined)assert.equal(facts.href,expectedHref,'Closing CTA destination');
+   return facts;
+ };
  const deferredRoutes=[
   {path:'/',heading:'.new-home h1',grid:'.featured-grid',minWords:150},
   {path:'/learn',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
@@ -88,31 +111,31 @@ try{
      await eventually(()=>evaluate("location.pathname==="+path+" && !!document.querySelector("+selector+") && document.querySelector('main').innerText.trim().split(/\\s+/).length>"+entry.minWords),entry.path+' meaningful page unavailable while catalogue held');
      await eventually(()=>pausedDiscovery.length>0,entry.path+' did not defer discovery to browser');
      assert.equal(await evaluate("document.querySelectorAll("+grid+").length"),0,entry.path+' catalogue present before delayed response');
+     await assertClosingCta(entry.path==='/'||entry.path==='/search'?'/learn':'#directory-title');
    }finally{
      for(const id of pausedDiscovery.splice(0))await send('Fetch.continueRequest',{requestId:id});
      await send('Fetch.disable');
    }
    await eventually(()=>evaluate('!!document.querySelector('+JSON.stringify(entry.grid+' a')+')'),entry.path+' deferred catalogue did not load');
    if(entry.path==='/'){
-     const homeCtas=await evaluate("Array.from(document.querySelectorAll('.hero-actions a,.home-next-step a')).map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()}))");
-     assert.deepEqual(homeCtas.map(a=>a.href),['/learn','/careers','/projects','/resources']);
+     const homeCtas=await evaluate("Array.from(document.querySelectorAll('.hero-actions a')).map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()}))");
+     assert.deepEqual(homeCtas.map(a=>a.href),['/learn','/careers']);
      assert.ok(homeCtas.every(a=>a.label.length>0),'Homepage actions require visible labels');
    }else if(entry.path!=='/search'){
-     const landingCtas=await evaluate("(()=>{const primary=document.querySelector('.story-actions a.sk-button--prominent');const secondary=document.querySelector('.story-actions a.sk-button--secondary');return {primary:primary?.getAttribute('href'),label:primary?.textContent.trim(),secondary:secondary?.getAttribute('href'),target:!!document.querySelector('#directory-title'),guide:!!document.querySelector('#guide-title'),related:[...document.querySelectorAll('.story-next-step a')].map(a=>a.getAttribute('href')),size:primary?.getBoundingClientRect().height||0}})()");
+     const landingCtas=await evaluate("(()=>{const primary=document.querySelector('.story-actions a.sk-button--prominent');const secondary=document.querySelector('.story-actions a.sk-button--secondary');return {primary:primary?.getAttribute('href'),label:primary?.textContent.trim(),secondary:secondary?.getAttribute('href'),target:!!document.querySelector('#directory-title'),guide:!!document.querySelector('#guide-title'),size:primary?.getBoundingClientRect().height||0}})()");
      assert.equal(landingCtas.primary,'#directory-title',entry.path);
      assert.ok(landingCtas.label&&landingCtas.size>=44,entry.path+' actionable CTA');
      assert.equal(landingCtas.secondary,'#guide-title');
      assert.ok(landingCtas.target&&landingCtas.guide,entry.path+' fragment destinations');
-     assert.ok(landingCtas.related.length===3&&landingCtas.related.every(href=>['/learn','/articles','/careers','/projects','/webinars','/resources'].includes(href)),entry.path+' next steps');
      if(entry.path==='/projects'){
-       await evaluate("document.querySelector('.story-actions a.sk-button--prominent').click()");
-       await eventually(()=>evaluate("location.hash==='#directory-title'"),'Projects primary CTA did not navigate to catalogue');
+       await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
+       await eventually(()=>evaluate("location.hash==='#directory-title'"),'Projects closing CTA did not navigate to catalogue');
      }
    }else{
      assert.ok(await evaluate("Array.from(document.querySelectorAll('.result-cta')).every(el=>el.textContent.trim().length>0)"),'Search result actions must be labelled');
    }
  }
- console.log('CTA_ACCEPTANCE',{home:true,landingRoutes:6,fragmentNavigation:true,search:true});
+ console.log('CTA_ACCEPTANCE',{home:true,landingRoutes:6,fragmentNavigation:true,search:true,closing:true});
  console.log('LANDING_DATA_INDEPENDENCE',{routes:deferredRoutes.map(entry=>entry.path),editorialSSR:true,delayedCatalogue:true,recovered:true});
  // Restore homepage for the cumulative navigation test.
  await send('Page.navigate',{url:origin+'/'});
@@ -157,6 +180,7 @@ try{
  for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/search','/about','/guidance','/contact','/privacy','/terms']){
   await send('Page.navigate',{url:origin+path});
   await eventually(()=>evaluate("location.pathname==="+JSON.stringify(path)+" && document.readyState==='complete' && !!document.querySelector('main h1')"),'Route did not render '+path);
+  await assertClosingCta();
   for(const width of [320,768,1024,1280]){
    await viewport(width);await eventually(()=>evaluate('innerWidth==='+width),'Viewport not applied');
    const facts=await evaluate("({scroll:document.documentElement.scrollWidth,main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,header:document.querySelectorAll('.app-header').length,footer:document.querySelectorAll('.app-footer').length})");
@@ -173,11 +197,16 @@ try{
  await evaluate("document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]').click()");
  await eventually(()=>evaluate("location.pathname.includes('cash-flow-worksheet') && !![...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download'))"),'Resource detail or guest prompt missing');
  const resourcePath=await evaluate('location.pathname');
+ const guestResourceCta=await assertClosingCta();
+ assert.equal(new URL(guestResourceCta.href,origin).pathname,'/sign-in');
+ assert.equal(new URL(guestResourceCta.href,origin).searchParams.get('returnTo'),resourcePath);
  const downloadPath='/api/v1/review-download?id=00000009-9d04-4a17-8b01-54d001d00401';
  assert.equal((await fetch(origin+downloadPath)).status,401);
  await evaluate("[...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download')).click()");
  await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Sign in page did not open');
+ await assertClosingCta('/learn');
  await eventually(async()=>{const current=await evaluate("location.pathname");if(current==='/sign-in')await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(resourcePath)+" && !!document.querySelector('main a[href*=\"review-download\"]')");},'Sign-in return or download action failed');
+ await assertClosingCta(downloadPath);
  const downloaded=await evaluate("(async()=>{const r=await fetch("+JSON.stringify(downloadPath)+");return {status:r.status,text:await r.text(),disposition:r.headers.get('content-disposition')}})()");
  assert.equal(downloaded.status,200);assert.match(downloaded.text,/Opening cash/);assert.match(downloaded.disposition,/attachment/);
  await eventually(()=>evaluate("!!document.querySelector('.profile-toggle svg') && !document.querySelector('.account-link')"),'Signed-in profile icon missing');
@@ -202,6 +231,7 @@ try{
  await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Protected classroom sign-in prompt missing');
  await eventually(async()=>{if(await evaluate("location.pathname==='/sign-in'"))await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(lessonUrl)+" && !!document.querySelector('.classroom-sidebar') && document.querySelectorAll('.practice-question').length===3");},'D005 classroom or three practice types unavailable');
  assert.equal(await evaluate("document.querySelectorAll('.classroom-sidebar a[aria-current=page]').length"),1);
+ await assertClosingCta();
  const practiceResult=await evaluate("(async()=>{const r=await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json','x-skillor-review-action':'1'},body:JSON.stringify({publicId:"+JSON.stringify(lessonId)+",questionId:'cash-three',response:['8000']})});return {status:r.status,body:await r.json()}})()");
  assert.equal(practiceResult.status,200);assert.equal(practiceResult.body.correct,true);
  assert.equal(await evaluate("(async()=> (await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status)()"),403);
@@ -217,6 +247,22 @@ try{
  await eventually(()=>evaluate("document.querySelector('.profile-toggle').getAttribute('aria-expanded')==='true' && document.activeElement.classList.contains('account-action')"),'D005 classroom profile disclosure/focus failed');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await eventually(()=>evaluate("!document.querySelector('#profile-panel')"),'D005 classroom profile did not close');
+ // Verify the closing band on all six content detail types while signed in.
+ const catalog=await fetch(origin+'/api/v1/discovery').then(r=>r.json());
+ for(const type of ['course','article','career','project','webinar','resource']){
+  const item=catalog.items.find(item=>item.type===type);assert.ok(item,'Missing '+type+' review record');
+  await send('Page.navigate',{url:origin+item.url});
+  await eventually(()=>evaluate("location.pathname==="+JSON.stringify(item.url)+" && document.readyState==='complete' && !!document.querySelector('.detail-main')"),'Detail did not render '+type);
+  const details=await assertClosingCta();
+  if(type==='course')assert.match(details.href,/\/lessons\//,'Course closing CTA should open a lesson');
+  if(type==='resource')assert.ok(details.href.startsWith('/api/v1/review-download')||details.href==='/projects','Resource action uses available access');
+ }
+ await send('Page.navigate',{url:origin+'/not-a-page'});
+ await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('#error-title')"),'Error page did not render');
+ await assertClosingCta(null);
+ await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
+ await eventually(()=>evaluate("location.pathname==='/' && !!document.querySelector('.new-home h1')"),'Error recovery CTA did not return home');
+ console.log('CLOSING_CTA_ACCEPTANCE',{staticRoutes:13,detailTypes:6,lesson:true,signIn:true,errorRecovery:true,singleAction:true,lastBeforeFooter:true});
  console.log('D005_CLASSROOM_ACCEPTANCE',{practice:practiceResult.status,feedback:true,csrf:403,mobile:true,profile:true});
  console.log('D004_FUNCTIONAL_ACCEPTANCE',{resourceDownload:200,guestDownload:401,signInReturn:true,signOut:true,protectedLesson:true});
  console.log('D004_STATIC_ROUTE_REFLOW',48);
