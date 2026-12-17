@@ -61,3 +61,14 @@ img,video { max-inline-size:100%; height:auto; }
 html { scroll-padding-block-start:calc(var(--sk-header-height) + var(--sk-space-4)); }
 .sk-skip { z-index:30; }
 @media(max-width:40rem) { html { scroll-padding-block-start:calc(var(--sk-header-height) * 2 + var(--sk-space-4)); } }
+
+/* Shared call-to-action layout: links use the existing button variants. */
+.sk-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-space-3); min-inline-size: 0; }
+.sk-cta-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--sk-space-6); padding: clamp(1.5rem, 4vw, 3rem); background: var(--sk-surface-selected); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-feature); min-inline-size: 0; }
+.sk-cta-panel h2, .sk-cta-panel h3 { margin: 0 0 var(--sk-space-2); }
+.sk-cta-panel p { color: var(--sk-text-muted); margin: 0; line-height: 1.6; }
+.sk-cta-panel .sk-cta-actions { align-self: center; }
+@media (min-width: 64rem) {
+  .sk-cta-panel { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+  .sk-cta-panel .sk-cta-actions { justify-content: flex-end; }
+}
