@@ -56,10 +56,7 @@ export function enqueueUserSync(user: Auth0User): boolean {
     nextRetryAt: Date.now() + INITIAL_RETRY_DELAY,
   });
 
-  console.info("[USER_SYNC_QUEUE] Job added", {
-    auth0Id: user.sub,
-    queueSize: state.jobs.size,
-  });
+  console.info("[USER_SYNC_QUEUE] Job added", { queueSize: state.jobs.size });
 
   return true;
 }
@@ -90,11 +87,8 @@ export async function processUserSyncQueue(): Promise<void> {
 
         state.jobs.delete(auth0Id);
 
-        console.info("[USER_SYNC_QUEUE] Job completed", {
-          auth0Id,
-          remaining: state.jobs.size,
-        });
-      } catch (error) {
+        console.info("[USER_SYNC_QUEUE] Job completed", { remaining: state.jobs.size });
+      } catch {
         job.attempts++;
 
         const exponentialDelay = Math.min(
@@ -107,11 +101,10 @@ export async function processUserSyncQueue(): Promise<void> {
 
         job.nextRetryAt = Date.now() + exponentialDelay + jitter;
 
+        // Never emit authentication subjects, profile data or raw database errors.
         console.error("[USER_SYNC_QUEUE] Job failed", {
-          auth0Id,
           attempts: job.attempts,
           nextRetryAt: new Date(job.nextRetryAt).toISOString(),
-          error,
         });
       }
     }
