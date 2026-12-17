@@ -83,7 +83,7 @@ watch(() => route.fullPath, () => closePanels())
         <BrandLogo />
         <nav class="desktop-nav" aria-label="Primary navigation">
           <div class="learn-entry">
-            <button ref="learnButton" class="learn-toggle" type="button" :class="{'is-active':active('/learn')||active('/resources')}" aria-controls="learn-panel" :aria-expanded="learnOpen" @click="toggleLearn"><span>Learn</span><SkillorIcon name="expand" :size="18"/></button>
+            <button ref="learnButton" class="learn-toggle" type="button" :class="{'is-active':active('/learn')||active('/resources')}"  :aria-controls="learnOpen ? 'learn-panel' : undefined" :aria-expanded="learnOpen" @click="toggleLearn"><span>Learn</span><SkillorIcon name="expand" :size="18"/></button>
             <div v-if="learnOpen" id="learn-panel" class="learn-panel">
               <NuxtLink to="/learn" :aria-current="route.path==='/learn'?'page':active('/learn')?'location':undefined">Learn</NuxtLink>
               <NuxtLink to="/resources" :aria-current="route.path==='/resources'?'page':active('/resources')?'location':undefined">Resources</NuxtLink>
@@ -92,7 +92,7 @@ watch(() => route.fullPath, () => closePanels())
           <NuxtLink v-for="item in primary.slice(1)" :key="item.key" :to="item.path" :aria-current="route.path===item.path ? 'page' : active(item.path) ? 'location' : undefined">{{ item.label }}</NuxtLink>
         </nav>
         <div class="header-actions">
-          <button ref="searchButton" class="header-control search-toggle" type="button" aria-label="Search Skillor" aria-controls="header-search" :aria-expanded="searchOpen" @click="toggleSearch"><SkillorIcon name="search" :size="24"/><span>Search</span></button>
+          <button ref="searchButton" class="header-control search-toggle" type="button" aria-label="Search Skillor"  :aria-controls="searchOpen ? 'header-search' : undefined" :aria-expanded="searchOpen" @click="toggleSearch"><SkillorIcon name="search" :size="24"/><span>Search</span></button>
           <div v-if="account" class="profile-entry" @focusout="onProfileFocusOut">
             <button ref="profileButton" class="header-control profile-toggle" type="button" aria-label="Account profile" :aria-expanded="profileOpen" :aria-controls="profileOpen?'profile-panel':undefined" @click="toggleProfile"><SkillorIcon name="profile" :size="28" weight="regular"/></button>
             <div v-if="profileOpen" id="profile-panel" ref="profilePanel" class="profile-panel" role="group" aria-label="Account options">
@@ -104,7 +104,7 @@ watch(() => route.fullPath, () => closePanels())
           </div>
           <a v-else-if="!config.public.reviewPublicOnly" class="account-link" :href="loginLink">Sign in</a>
           <NuxtLink v-else class="account-link" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in</NuxtLink>
-          <button ref="menuButton" class="header-control menu-toggle" type="button" aria-label="Menu" aria-controls="mobile-navigation" :aria-expanded="menuOpen" @click="toggleMenu"><SkillorIcon :name="menuOpen ? 'close' : 'menu'" :size="24"/></button>
+          <button ref="menuButton" class="header-control menu-toggle" type="button" aria-label="Menu"  :aria-controls="menuOpen ? 'mobile-navigation' : undefined" :aria-expanded="menuOpen" @click="toggleMenu"><SkillorIcon :name="menuOpen ? 'close' : 'menu'" :size="24"/></button>
         </div>
       </div>
       <form v-if="searchOpen" id="header-search" role="search" class="header-search" @submit.prevent="submitSearch">
