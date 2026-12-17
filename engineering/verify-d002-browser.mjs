@@ -93,7 +93,26 @@ try{
      await send('Fetch.disable');
    }
    await eventually(()=>evaluate('!!document.querySelector('+JSON.stringify(entry.grid+' a')+')'),entry.path+' deferred catalogue did not load');
+   if(entry.path==='/'){
+     const homeCtas=await evaluate("Array.from(document.querySelectorAll('.hero-actions a,.home-next-step a')).map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()}))");
+     assert.deepEqual(homeCtas.map(a=>a.href),['/learn','/careers','/projects','/resources']);
+     assert.ok(homeCtas.every(a=>a.label.length>0),'Homepage actions require visible labels');
+   }else if(entry.path!=='/search'){
+     const landingCtas=await evaluate("(()=>{const primary=document.querySelector('.story-actions a.sk-button--prominent');const secondary=document.querySelector('.story-actions a.sk-button--secondary');return {primary:primary?.getAttribute('href'),label:primary?.textContent.trim(),secondary:secondary?.getAttribute('href'),target:!!document.querySelector('#directory-title'),guide:!!document.querySelector('#guide-title'),related:[...document.querySelectorAll('.story-next-step a')].map(a=>a.getAttribute('href')),size:primary?.getBoundingClientRect().height||0}})()");
+     assert.equal(landingCtas.primary,'#directory-title',entry.path);
+     assert.ok(landingCtas.label&&landingCtas.size>=44,entry.path+' actionable CTA');
+     assert.equal(landingCtas.secondary,'#guide-title');
+     assert.ok(landingCtas.target&&landingCtas.guide,entry.path+' fragment destinations');
+     assert.ok(landingCtas.related.length===3&&landingCtas.related.every(href=>['/learn','/articles','/careers','/projects','/webinars','/resources'].includes(href)),entry.path+' next steps');
+     if(entry.path==='/projects'){
+       await evaluate("document.querySelector('.story-actions a.sk-button--prominent').click()");
+       await eventually(()=>evaluate("location.hash==='#directory-title'"),'Projects primary CTA did not navigate to catalogue');
+     }
+   }else{
+     assert.ok(await evaluate("Array.from(document.querySelectorAll('.result-cta')).every(el=>el.textContent.trim().length>0)"),'Search result actions must be labelled');
+   }
  }
+ console.log('CTA_ACCEPTANCE',{home:true,landingRoutes:6,fragmentNavigation:true,search:true});
  console.log('LANDING_DATA_INDEPENDENCE',{routes:deferredRoutes.map(entry=>entry.path),editorialSSR:true,delayedCatalogue:true,recovered:true});
  // Restore homepage for the cumulative navigation test.
  await send('Page.navigate',{url:origin+'/'});
