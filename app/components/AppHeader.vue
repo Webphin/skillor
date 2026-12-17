@@ -9,15 +9,15 @@ const searchFocused = ref(false)
 const searchInput = ref<HTMLInputElement|null>(null)
 const searchPanel = ref<HTMLElement|null>(null)
 const searchRequest = computed(() => ({q: boundedQuery(searchQuery.value),page:1}))
-const {data:searchResults,status:searchStatus} = await useFetch('/api/v1/discovery',{query:searchRequest,immediate:false,watch:false})
+const {data:searchResults,status:searchStatus,refresh:refreshSuggestions} = await useFetch('/api/v1/discovery',{query:searchRequest,immediate:false,watch:false,key:'header-search-suggestions'})
 const suggestions = computed(() => searchResults.value?.status==='ready' ? searchResults.value.items.slice(0,5) : [])
 let searchDelay: ReturnType<typeof setTimeout> | undefined
 watch(searchQuery, () => {
   if(searchDelay) clearTimeout(searchDelay)
   if(boundedQuery(searchQuery.value).length>=2) searchDelay=setTimeout(()=>refreshSuggestions(),220)
 })
-const {refresh:refreshSuggestions} = await useFetch('/api/v1/discovery',{query:searchRequest,immediate:false,watch:false,key:'header-search-suggestions'})
 function closeSearch(){searchFocused.value=false}
+function onSearchBlur(){setTimeout(()=>closeSearch(),180)}
 async function submitSearch(){ const q=boundedQuery(searchQuery.value);closeSearch();await navigateTo({path:'/search',query:q?{q}:{}}) }
 function onSearchKeydown(event:KeyboardEvent){if(event.key==='Escape'){closeSearch();searchInput.value?.blur()} }
 const menuOpen = ref(false)
@@ -104,7 +104,7 @@ watch(() => route.fullPath, () => {closePanels();closeSearch()})
           <form class="header-search" role="search" @submit.prevent="submitSearch" @keydown="onSearchKeydown">
             <label class="sr-only" for="global-search">Search Skillor</label>
             <SkillorIcon name="search" :size="20"/>
-            <input id="global-search" ref="searchInput" v-model="searchQuery" type="search" autocomplete="off" maxlength="120" placeholder="What would you like to learn?" aria-autocomplete="list" :aria-expanded="searchFocused && searchQuery.trim().length>=2" aria-controls="header-search-suggestions" @focus="searchFocused=true" @blur="setTimeout(()=>closeSearch(),180)"/>
+            <input id="global-search" ref="searchInput" v-model="searchQuery" type="search" autocomplete="off" maxlength="120" placeholder="What would you like to learn?" aria-autocomplete="list" :aria-expanded="searchFocused && searchQuery.trim().length>=2" aria-controls="header-search-suggestions" @focus="searchFocused=true" @blur="onSearchBlur"/>
             <button type="submit" class="search-submit">Search</button>
             <div v-if="searchFocused && searchQuery.trim().length>=2" id="header-search-suggestions" class="search-suggestions">
               <p class="suggestion-label">Search suggestions</p>
