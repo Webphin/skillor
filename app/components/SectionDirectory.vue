@@ -217,6 +217,14 @@ const editorial = {
   }
 } as const
 const story = computed(() => editorial[props.section])
+const catalogueAction = {
+  learn: 'Browse courses',
+  articles: 'Find articles',
+  careers: 'Explore career paths',
+  projects: 'Find a project',
+  webinars: 'View sessions',
+  resources: 'Browse resources',
+} as const
 const route = useRoute()
 const data = computed(() => sectionFor(props.section))
 const query = ref(normalizeSearch(route.query,props.section).q)
@@ -235,7 +243,14 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
   <SkContainer :class="'d005-section-'+section">
     <section class="section-story" aria-labelledby="story-title">
       <div class="story-hero">
-        <div><h1 id="story-title">{{story.headline}}</h1><p class="story-intro">{{story.intro}}</p><a class="story-link" href="#directory-title">Browse {{data.label.toLowerCase()}} <SkillorIcon name="arrow" :size="18"/></a></div>
+        <div>
+          <h1 id="story-title">{{story.headline}}</h1>
+          <p class="story-intro">{{story.intro}}</p>
+          <div class="sk-cta-actions story-actions">
+            <a class="sk-button sk-button--prominent" href="#directory-title">{{catalogueAction[section]}} <SkillorIcon name="arrow" :size="18"/></a>
+            <a class="sk-button sk-button--secondary" href="#guide-title">How to choose</a>
+          </div>
+        </div>
         <aside class="story-example" aria-labelledby="example-title"><h2 id="example-title">{{story.exampleTitle}}</h2><p>{{story.example}}</p></aside>
       </div>
     </section>
@@ -268,7 +283,10 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
         <p v-if="route.query.q">Search within {{data.label}}: <strong>{{boundedQuery(route.query.q)}}</strong></p>
         <p v-if="loading" role="status">Loading published content…</p>
         <template v-else-if="error"><p role="alert">Please try again.</p><SkButton @click="refresh()">Retry</SkButton></template>
-        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><div v-else class="catalogue-grid"><SkCard v-for="item in results.items" :key="item.url"><p v-if="results.directoryDetails?.[item.url]?.format" class="content-kind">{{results.directoryDetails[item.url]?.format}}</p><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><p v-if="section==='learn'&&results.directoryDetails?.[item.url]" class="sk-caption">{{results.directoryDetails[item.url]?.lessons}} lessons · {{results.directoryDetails[item.url]?.modules}} modules<span v-if="results.directoryDetails[item.url]?.level"> · {{results.directoryDetails[item.url]?.level}}</span></p><p v-if="section==='webinars'&&results.directoryDetails?.[item.url]?.startsAt" class="sk-caption">{{results.directoryDetails[item.url]?.cancelled?'Cancelled':results.directoryDetails[item.url]?.eventStatus==='upcoming'?'Upcoming':'Previous'}} · {{formatSchedule(results.directoryDetails[item.url]?.startsAt,results.directoryDetails[item.url]?.timeZone)}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':section==='learn'?'View course':section==='articles'?'Read article':section==='careers'?'Explore career':section==='projects'?'View project':'View webinar'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></template>
+        <template v-else-if="results?.status==='ready'"><div v-if="!results.items.length" class="sk-cta-panel">
+          <p>No matching published content. Try removing the current search and filters.</p>
+          <div class="sk-cta-actions"><SkButton @click="reset">Clear filters</SkButton><NuxtLink class="sk-button sk-button--secondary" to="/search">Search all content</NuxtLink></div>
+        </div><div v-else class="catalogue-grid"><SkCard v-for="item in results.items" :key="item.url"><p v-if="results.directoryDetails?.[item.url]?.format" class="content-kind">{{results.directoryDetails[item.url]?.format}}</p><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><p v-if="section==='learn'&&results.directoryDetails?.[item.url]" class="sk-caption">{{results.directoryDetails[item.url]?.lessons}} lessons · {{results.directoryDetails[item.url]?.modules}} modules<span v-if="results.directoryDetails[item.url]?.level"> · {{results.directoryDetails[item.url]?.level}}</span></p><p v-if="section==='webinars'&&results.directoryDetails?.[item.url]?.startsAt" class="sk-caption">{{results.directoryDetails[item.url]?.cancelled?'Cancelled':results.directoryDetails[item.url]?.eventStatus==='upcoming'?'Upcoming':'Previous'}} · {{formatSchedule(results.directoryDetails[item.url]?.startsAt,results.directoryDetails[item.url]?.timeZone)}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':section==='learn'?'View course':section==='articles'?'Read article':section==='careers'?'Explore career':section==='projects'?'View project':'View webinar'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></template>
         <p v-else>Published {{data.label.toLowerCase()}} content will appear here when its content service is connected. No sample records are represented as published content.</p>
         <nav v-if="results?.status==='ready'&&results.total>results.pageSize" aria-label="Catalogue pages"><NuxtLink v-if="results.page>1" :to="{path:data.path,query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:data.path,query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <NuxtLink v-if="section==='learn'" class="sk-button sk-button--secondary" to="/resources">Explore resources</NuxtLink>
@@ -278,7 +296,15 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
     <section class="story-guide" aria-labelledby="guide-title">
       <h2 id="guide-title">{{story.criteriaTitle}}</h2>
       <div class="method-grid"><article v-for="criterion in story.criteria" :key="criterion[0]"><h3>{{criterion[0]}}</h3><p>{{criterion[1]}}</p></article></div>
-      <nav class="story-connections" aria-label="Continue exploring"><NuxtLink v-for="link in story.links" :key="link[1]" :to="link[1]">{{link[0]}} <SkillorIcon name="arrow" :size="16"/></NuxtLink></nav>
+      <div class="sk-cta-panel story-next-step">
+        <div>
+          <h3>Continue your learning</h3>
+          <p>Take the next step with material that complements this area.</p>
+        </div>
+        <nav class="sk-cta-actions" aria-label="Continue exploring">
+          <NuxtLink v-for="(link, index) in story.links" :key="link[1]" :to="link[1]" :class="['sk-button', index === 0 ? 'sk-button--prominent' : 'sk-button--secondary']">{{link[0]}} <SkillorIcon v-if="index === 0" name="arrow" :size="18" /></NuxtLink>
+        </nav>
+      </div>
     </section>
   </SkContainer>
 </template>
@@ -295,9 +321,9 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 .method-grid article { border-top: 1px solid var(--sk-border); padding-top: 1.5rem; }
 .method-grid h3 { font-size: 1.2rem; margin: 0 0 .75rem; }
 .method-grid p { line-height: 1.75; color: var(--sk-text-muted); margin: 0; }
-.story-connections { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 2rem; }
-.story-connections a, .story-link { display: inline-flex; align-items: center; gap: .4rem; color: var(--sk-action); text-decoration: none; font-weight: 700; }
-.story-link { margin-top: .5rem; }
+.story-actions { margin-block-start: 1.5rem; }
+.story-next-step { margin-block-start: clamp(2.5rem, 5vw, 4rem); }
+.story-next-step .sk-cta-actions { max-inline-size: 32rem; }
 .reference-notice { color: var(--sk-text-muted); border-left: 3px solid var(--sk-border); padding: .65rem 1rem; line-height: 1.5; }
 @media (min-width: 60rem) { .story-hero { grid-template-columns: 1.2fr 1fr; } }
 @media (max-width: 48rem) { .method-grid { grid-template-columns: 1fr; gap: 1.5rem; } }
