@@ -4,7 +4,7 @@ import { sections } from '~~/shared/site/navigation'
 useHead({ title: 'Skillor | Understand Business. Build Practical Skills.' })
 const { data, status, error, refresh } = await useFetch('/api/v1/discovery', { query: { page: 1 } })
 const featured = computed(() => data.value?.status === 'ready' ? data.value.items.slice(0, 8) : [])
-const learning = sections.find(section => section.key === 'learn')!
+const learningPath = '/learn'
 const spotlight = sections.filter(section => section.key !== 'learn')
 </script>
 
@@ -56,7 +56,7 @@ const spotlight = sections.filter(section => section.key !== 'learn')
             <div class="featured-copy"><span class="card-label">Explore and learn</span><h3>{{ item.title }}</h3><p>{{ item.summary }}</p><span class="card-action">Explore content <SkillorIcon name="arrow" :size="16" /></span></div>
           </NuxtLink>
         </div>
-        <div v-else class="empty-content"><h3>Start with a learning destination</h3><p>Published content will appear here when available. Meanwhile, explore courses, articles, careers and more.</p><NuxtLink class="sk-button sk-button--secondary" :to="learning.path">Browse courses</NuxtLink></div>
+        <div v-else class="empty-content"><h3>Start with a learning destination</h3><p>Published content will appear here when available. Meanwhile, explore courses, articles, careers and more.</p><NuxtLink class="sk-button sk-button--secondary" :to="learningPath">Browse courses</NuxtLink></div>
       </SkContainer>
     </section>
 
