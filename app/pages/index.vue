@@ -117,16 +117,6 @@ const subjects = [
             <div><dt>Make something of your own.</dt><dd>Try a project, compare your reasoning with another approach and note what you need to revisit.</dd></div>
           </dl>
         </div>
-        <div class="sk-cta-panel home-next-step" aria-labelledby="apply-heading">
-          <div>
-            <h2 id="apply-heading">Put your knowledge to work</h2>
-            <p>Choose a practical problem or find a resource to help you develop your own approach.</p>
-          </div>
-          <div class="sk-cta-actions">
-            <NuxtLink class="sk-button sk-button--prominent" to="/projects">Find a project <SkillorIcon name="arrow" :size="20" /></NuxtLink>
-            <NuxtLink class="sk-button sk-button--secondary" to="/resources">Browse resources</NuxtLink>
-          </div>
-        </div>
       </SkContainer>
     </section>
   </div>
@@ -180,5 +170,4 @@ const subjects = [
 @media (max-width: 25rem) { .case-metrics { grid-template-columns: 1fr; } }
 .destination-arrow { display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; }
 .destination-arrow svg { flex-shrink: 0; }
-.home-next-step { margin-block-start: clamp(2.5rem, 5vw, 4.5rem); }
 </style>
