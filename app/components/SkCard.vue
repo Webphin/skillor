@@ -1,5 +1,6 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ highlight?: boolean; compact?: boolean }>(), { highlight: false, compact: false })
+import type { CardProps } from '../../types/ui'
+withDefaults(defineProps<CardProps>(), { highlight: false, compact: false })
 </script>
 <template>
   <article :class="['sk-card', { 'sk-card--highlight': highlight, 'sk-compact': compact }]">

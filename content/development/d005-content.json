@@ -1,0 +1,482 @@
+{
+  "articles": [
+    {
+      "id": "019b25d0-0000-7006-8000-000000000005",
+      "type": "article",
+      "publicId": "00000004-9d04-4a17-8b01-54d001d00401",
+      "slug": "profit-versus-cash",
+      "title": "Why profit and cash are different",
+      "summary": "Understand the distinction using a simple business case.",
+      "classification": [
+        "Finance"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Profit and cash measure different things\n\nProfit reflects economic performance during a period, while cash flow reflects the timing of receipts and payments.\n\nA retailer may show a positive margin while cash is tied up in unsold inventory. Evaluate both statements before deciding whether the business can afford expansion.\n\n## Worked example\n\nConsider a retailer that invoices ₹100,000, pays ₹75,000 in expenses and collects ₹60,000. Under these simplifying assumptions, profit is ₹25,000 and the net cash movement is negative ₹15,000.\n\n| Measure | Amount (₹) |\n| --- | --- |\n| Revenue | 100,000 |\n| Expenses | 75,000 |\n| Profit | 25,000 |\n| Cash receipts | 60,000 |\n| Net cash movement | −15,000 |\n\n## Questions to consider\n\nWhat could improve cash flow without increasing revenue? Which costs must be paid before customers settle their invoices?\n\n## Decision checklist\n\n- Identify the accounting period and the cash collection period.\n- Separate operating costs from payments for assets.\n- Explain the assumptions and the limits of your cash estimate."
+    },
+    {
+      "id": "019b25d0-0000-7007-8000-000000000005",
+      "type": "article",
+      "publicId": "00000005-9d04-4a17-8b01-54d001d00401",
+      "slug": "customer-segments",
+      "title": "Understanding customer segments",
+      "summary": "Explore how segmentation supports business decisions.",
+      "classification": [
+        "Marketing"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## What segmentation means\n\nA segment groups customers with similar needs or behaviours. Useful segmentation helps a business choose a relevant product, message and distribution channel.\n\nConsider a training provider serving working professionals and full-time students. Compare their scheduling needs and evaluate how the service might respond.\n\n## Apply the concept\n\nCompare two groups using needs, purchasing context and the cost of reaching them. Avoid assuming that age alone explains behaviour."
+    },
+    {
+      "id": "019b25d0-0000-7018-8000-000000000005",
+      "type": "article",
+      "publicId": "00000017-9d04-4a17-8b01-54d001d00401",
+      "slug": "process-bottlenecks",
+      "title": "Recognizing a process bottleneck",
+      "summary": "Use capacity and work queues to understand delays.",
+      "classification": [
+        "Operations"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Recognizing a process bottleneck\n\nConsider a hypothetical service with two stages. The first handles ten requests each hour and the second handles six. If arrivals exceed six per hour, unfinished work can accumulate.\n\nChanging the first stage alone will not remove the constraint. Compare changes to capacity, process quality and arrival patterns."
+    }
+  ],
+  "courses": [
+    {
+      "id": "019b25d0-0000-7001-8000-000000000005",
+      "type": "course",
+      "publicId": "00000001-9d04-4a17-8b01-54d001d00401",
+      "slug": "business-finance",
+      "title": "Business finance essentials",
+      "summary": "Learn to distinguish revenue, profit and cash flow.",
+      "classification": [
+        "Finance"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Business finance essentials\n\nA business can earn a profit without collecting cash immediately. This course introduces the income statement, cash-flow timing and decisions about working capital.\n\nStart with the introductory lesson, then compare cash collections and payment obligations in the practice lesson.",
+      "language": "English",
+      "level": "Foundational",
+      "modules": [
+        {
+          "id": "019b25d0-0000-7002-8000-000000000005",
+          "title": "Financial statements and cash timing",
+          "publication": "published",
+          "lessons": [
+            {
+              "id": "019b25d0-0000-7003-8000-000000000005",
+              "type": "lesson",
+              "publicId": "00000002-9d04-4a17-8b01-54d001d00401",
+              "slug": "profit-and-cash-flow",
+              "title": "Profit and cash flow",
+              "summary": "Compare accounting profit with actual cash movements.",
+              "classification": [
+                "Finance"
+              ],
+              "publication": "published",
+              "visibility": "development",
+              "access": "open",
+              "markdown": "## Profit and cash flow\n\nA credit sale increases revenue but may not increase cash until the customer pays. Profit measures revenue less expenses; cash flow measures money moving in and out.\n\nExample: a business invoices ₹100,000 and pays ₹75,000 in costs. If it collects ₹60,000 this month, profit is ₹25,000, but these cash flows produce a ₹15,000 shortfall. Explain why a profitable business may still need working capital.",
+              "practice": [
+                {
+                  "id": "cash-one",
+                  "kind": "single",
+                  "prompt": "A sale is invoiced for ₹10,000 but the customer has not paid. What has increased?",
+                  "options": [
+                    "Cash collected",
+                    "Revenue",
+                    "Both cash collected and revenue"
+                  ],
+                  "answer": [
+                    "1"
+                  ],
+                  "explanation": "Revenue is recognized on the sale; cash has not yet been collected."
+                }
+              ],
+              "notesMarkdown": "**Remember:** Profit measures revenue less expenses. Cash flow measures cash received and paid.\n\nUse a timeline to distinguish invoice dates from cash collection dates."
+            }
+          ]
+        },
+        {
+          "id": "019b25d0-0000-7004-8000-000000000005",
+          "title": "Working capital and decisions",
+          "publication": "published",
+          "lessons": [
+            {
+              "id": "019b25d0-0000-7005-8000-000000000005",
+              "type": "lesson",
+              "publicId": "00000003-9d04-4a17-8b01-54d001d00401",
+              "slug": "working-capital-practice",
+              "title": "Working capital practice",
+              "summary": "Apply cash timing to a practical business decision.",
+              "classification": [
+                "Finance"
+              ],
+              "publication": "published",
+              "visibility": "development",
+              "access": "authenticated",
+              "markdown": "## Working capital practice\n\nAssume opening cash of ₹20,000, customer receipts of ₹60,000, supplier payments of ₹50,000 and salaries of ₹25,000. Calculate ending cash and identify a timing risk.\n\nEnding cash is ₹5,000. Consider whether delaying a discretionary purchase or improving collections would provide a safer buffer. Explain the trade-offs rather than assuming one correct response.",
+              "practice": [
+                {
+                  "id": "cash-one",
+                  "kind": "single",
+                  "prompt": "A sale is invoiced for ₹10,000 but the customer has not paid. What has increased?",
+                  "options": [
+                    "Cash collected",
+                    "Revenue",
+                    "Both cash collected and revenue"
+                  ],
+                  "answer": [
+                    "1"
+                  ],
+                  "explanation": "Revenue is recognized on the sale; cash has not yet been collected."
+                },
+                {
+                  "id": "cash-two",
+                  "kind": "multiple",
+                  "stimulus": "A business has ₹20,000 in cash, ₹8,000 in receivables and ₹12,000 due to suppliers.",
+                  "prompt": "Which actions improve immediate available cash?",
+                  "options": [
+                    "Collect receivables",
+                    "Pay suppliers immediately",
+                    "Reduce discretionary cash spending"
+                  ],
+                  "answer": [
+                    "0",
+                    "2"
+                  ],
+                  "explanation": "Collections and lower discretionary expenditure preserve or increase cash."
+                },
+                {
+                  "id": "cash-three",
+                  "kind": "numeric",
+                  "prompt": "With ₹20,000 cash and ₹12,000 immediate payments, how much cash remains (in rupees)?",
+                  "answer": [
+                    "8000"
+                  ],
+                  "explanation": "₹20,000 minus ₹12,000 = ₹8,000."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "019b25d0-0000-7012-8000-000000000005",
+      "type": "course",
+      "publicId": "00000013-9d04-4a17-8b01-54d001d00401",
+      "slug": "customer-research",
+      "title": "Customer research fundamentals",
+      "summary": "Learn how to collect and interpret evidence about customer needs.",
+      "classification": [
+        "Marketing"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Customer research fundamentals\n\nThis course uses a hypothetical small-business decision to introduce customer research, interviews and synthesis.\n\nThe aim is to distinguish observations from assumptions and decide what evidence would reduce uncertainty.",
+      "language": "English",
+      "level": "Foundational",
+      "modules": [
+        {
+          "id": "019b25d0-0000-7013-8000-000000000005",
+          "title": "Questions and evidence",
+          "publication": "published",
+          "lessons": [
+            {
+              "id": "019b25d0-0000-7014-8000-000000000005",
+              "type": "lesson",
+              "publicId": "00000014-9d04-4a17-8b01-54d001d00401",
+              "slug": "research-questions",
+              "title": "Framing research questions",
+              "summary": "Turn an uncertain business decision into researchable questions.",
+              "classification": [
+                "Marketing"
+              ],
+              "publication": "published",
+              "visibility": "development",
+              "access": "open",
+              "markdown": "## Framing research questions\n\nA useful research question connects evidence to a decision. For a new learning product, ask what tasks learners are trying to complete and which constraints affect participation.\n\nCompare open questions with questions that suggest an answer. Describe why a neutral prompt provides more useful evidence."
+            },
+            {
+              "id": "019b25d0-0000-7015-8000-000000000005",
+              "type": "lesson",
+              "publicId": "00000015-9d04-4a17-8b01-54d001d00401",
+              "slug": "interview-evidence",
+              "title": "Interpreting interview evidence",
+              "summary": "Separate direct observations from interpretation.",
+              "classification": [
+                "Marketing"
+              ],
+              "publication": "published",
+              "visibility": "development",
+              "access": "authenticated",
+              "markdown": "## Interpreting interview evidence\n\nImagine four hypothetical interviews with students. Two describe difficulty scheduling study; one describes confusion about course choices; one mentions internet access.\n\nGroup observations by theme, retain minority views and explain why four interviews cannot establish population percentages."
+            }
+          ]
+        },
+        {
+          "id": "019b25d0-0000-7016-8000-000000000005",
+          "title": "Decision-making",
+          "publication": "published",
+          "lessons": [
+            {
+              "id": "019b25d0-0000-7017-8000-000000000005",
+              "type": "lesson",
+              "publicId": "00000016-9d04-4a17-8b01-54d001d00401",
+              "slug": "research-decisions",
+              "title": "From evidence to decisions",
+              "summary": "Compare possible responses and identify further evidence.",
+              "classification": [
+                "Marketing"
+              ],
+              "publication": "published",
+              "visibility": "development",
+              "access": "authenticated",
+              "markdown": "## From evidence to decisions\n\nCreate three options for a study-support product: a shorter lesson, clearer course navigation and downloadable notes.\n\nFor each option, write the evidence supporting it, the most important uncertainty and a low-cost way to test the assumption."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "careers": [
+    {
+      "id": "019b25d0-0000-7008-8000-000000000005",
+      "type": "career",
+      "publicId": "00000006-9d04-4a17-8b01-54d001d00401",
+      "slug": "financial-analyst",
+      "title": "Financial analyst",
+      "summary": "Explore typical analysis tasks and skills.",
+      "classification": [
+        "Finance"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Financial analyst\n\nFinancial analysts interpret financial statements, build models and communicate findings. A role may involve forecasting, budgeting or evaluating business performance.\n\nPractice interpreting a simple profit and loss statement. Explain the assumptions behind your conclusions, and communicate uncertainty clearly."
+    },
+    {
+      "id": "019b25d0-0000-7011-8000-000000000005",
+      "type": "career",
+      "publicId": "00000012-9d04-4a17-8b01-54d001d00401",
+      "slug": "marketing-specialist",
+      "title": "Marketing specialist",
+      "summary": "Explore customer research and campaign measurement.",
+      "classification": [
+        "Marketing"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Marketing specialist\n\nMarketing specialists research audiences, support campaigns and measure results. They need communication, analytical and planning skills.\n\nCompare two campaigns with different costs and outcomes. Explain which metrics matter for the campaign objective."
+    },
+    {
+      "id": "019b25d0-0000-7019-8000-000000000005",
+      "type": "career",
+      "publicId": "00000018-9d04-4a17-8b01-54d001d00401",
+      "slug": "operations-analyst",
+      "title": "Operations analyst",
+      "summary": "Explore process analysis, capacity planning and practical skills.",
+      "classification": [
+        "Operations"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Operations analyst\n\nAn operations analyst investigates how work moves through an organization. Typical tasks may include tracking delays, measuring capacity and comparing improvement options.\n\nPractise mapping a service process and explaining where extra information would improve a recommendation."
+    }
+  ],
+  "projects": [
+    {
+      "id": "019b25d0-0000-7009-8000-000000000005",
+      "type": "project",
+      "publicId": "00000007-9d04-4a17-8b01-54d001d00401",
+      "slug": "monthly-budget",
+      "title": "Build a monthly business budget",
+      "summary": "Practise estimating revenue, costs and cash requirements.",
+      "classification": [
+        "Finance"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "authenticated",
+      "markdown": "## Instructions\n\nCreate a monthly budget with expected revenue, variable costs and fixed costs. Compare the base case against a 10% reduction in sales.\n\nDeliver a table with assumptions and a short explanation of which expenses are flexible. Discuss the difference between profitability and cash availability.\n\n## Deliverables\n\nA base-case budget, a downside scenario, a cash-flow estimate and a short written recommendation. State every assumption.",
+      "practice": [
+        {
+          "id": "budget-one",
+          "kind": "numeric",
+          "prompt": "Planned revenue is ₹50,000 and total costs ₹35,000. What is the planned surplus in rupees?",
+          "answer": [
+            "15000"
+          ],
+          "explanation": "Subtract planned costs from planned revenue."
+        }
+      ],
+      "solutionMarkdown": "Begin with a monthly revenue and expense budget, then estimate cash collection and payment timing.\n\n- Compare expected and downside scenarios.\n- Identify assumptions and the evidence needed to check them.\n- Recommend actions only after explaining the trade-offs."
+    },
+    {
+      "id": "019b25d0-0000-701a-8000-000000000005",
+      "type": "project",
+      "publicId": "00000019-9d04-4a17-8b01-54d001d00401",
+      "slug": "service-capacity",
+      "title": "Analyse service capacity",
+      "summary": "Build a small capacity and queue analysis.",
+      "classification": [
+        "Operations"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "authenticated",
+      "markdown": "## Analyse service capacity\n\nCreate a hypothetical two-stage process with hourly demand and capacity. Identify which stage constrains throughput and estimate unfinished work over four hours.\n\nPrepare a table, state simplifying assumptions and compare a capacity improvement with a reduction in avoidable rework."
+    }
+  ],
+  "webinars": [
+    {
+      "id": "019b25d0-0000-700a-8000-000000000005",
+      "type": "webinar",
+      "publicId": "00000008-9d04-4a17-8b01-54d001d00401",
+      "slug": "business-decisions",
+      "title": "Business decision-making workshop",
+      "summary": "Explore the structure of a learning workshop.",
+      "classification": [
+        "Management"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Session overview\n\nReference workshop outline: identify a business problem, examine relevant evidence, compare alternatives and communicate a recommendation.\n\nThis is a reference schedule for testing only, not a real event.\n\n## Participation\n\nThis is a simulated development session. A test registration demonstrates eligibility; no actual meeting link or recording exists.",
+      "startsAt": "2027-01-15T10:00:00+05:30",
+      "endsAt": "2027-01-15T11:00:00+05:30",
+      "timeZone": "Asia/Kolkata"
+    },
+    {
+      "id": "019b25d0-0000-701b-8000-000000000005",
+      "type": "webinar",
+      "publicId": "00000020-9d04-4a17-8b01-54d001d00401",
+      "slug": "customer-research-workshop",
+      "title": "Customer research workshop",
+      "summary": "Reference workshop for practicing interview design.",
+      "classification": [
+        "Marketing"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Customer research workshop\n\nThis simulated reference session demonstrates the structure of an educational workshop, not an actual advertised event.\n\nDraft a neutral question, discuss the evidence it could collect and compare different interpretations.\n\n## Reference materials\n\nUse the downloadable practice sheet to separate observations from interpretations. No recording or real meeting exists for this development example.",
+      "assetId": "019b25d0-0000-701c-8000-000000000005",
+      "startsAt": "2026-11-20T10:00:00+05:30",
+      "endsAt": "2026-11-20T11:00:00+05:30",
+      "timeZone": "Asia/Kolkata"
+    }
+  ],
+  "resources": [
+    {
+      "id": "019b25d0-0000-700b-8000-000000000005",
+      "type": "resource",
+      "publicId": "00000009-9d04-4a17-8b01-54d001d00401",
+      "slug": "cash-flow-worksheet",
+      "title": "Cash flow worksheet",
+      "summary": "A practical CSV worksheet for tracking receipts and payments.",
+      "classification": [
+        "Finance"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Cash flow worksheet\n\nUse this worksheet to estimate cash movements. Enter opening cash, receipts and payments; ending cash equals opening cash plus receipts minus payments.\n\nThe example figures are illustrative. Replace them with your own assumptions and compare different scenarios.",
+      "assetId": "019b25d0-0000-700c-8000-000000000005",
+      "format": "CSV worksheet"
+    },
+    {
+      "id": "019b25d0-0000-700d-8000-000000000005",
+      "type": "resource",
+      "publicId": "00000010-9d04-4a17-8b01-54d001d00401",
+      "slug": "budget-template",
+      "title": "Monthly budget template",
+      "summary": "A CSV starting point for a simple business budget.",
+      "classification": [
+        "Finance"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Monthly budget template\n\nList expected revenue and expenses. Separate fixed costs from costs that change with sales.\n\nUse the difference between revenue and total expenses as a first estimate of profit, and prepare a separate cash forecast.",
+      "assetId": "019b25d0-0000-700e-8000-000000000005",
+      "format": "CSV worksheet"
+    },
+    {
+      "id": "019b25d0-0000-700f-8000-000000000005",
+      "type": "resource",
+      "publicId": "00000011-9d04-4a17-8b01-54d001d00401",
+      "slug": "customer-interview-guide",
+      "title": "Customer interview guide",
+      "summary": "A structured guide for exploring customer needs.",
+      "classification": [
+        "Marketing"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Customer interview guide\n\nAsk open questions about current behaviour, unmet needs and the context in which the problem occurs. Avoid leading questions.\n\nRecord observations separately from interpretations. Look for patterns before drawing conclusions.",
+      "assetId": "019b25d0-0000-7010-8000-000000000005",
+      "format": "CSV worksheet"
+    },
+    {
+      "id": "019b25d0-0000-701d-8000-000000000005",
+      "type": "resource",
+      "publicId": "00000021-9d04-4a17-8b01-54d001d00401",
+      "slug": "process-mapping-template",
+      "title": "Process mapping template",
+      "summary": "A CSV worksheet to document process steps and capacity.",
+      "classification": [
+        "Operations"
+      ],
+      "publication": "published",
+      "visibility": "development",
+      "access": "open",
+      "markdown": "## Process mapping template\n\nList each step in a hypothetical service process, its capacity, dependencies and observed delays. Use the table to identify questions for further investigation.",
+      "assetId": "019b25d0-0000-701e-8000-000000000005",
+      "format": "CSV worksheet"
+    }
+  ],
+  "assets": [
+    {
+      "id": "019b25d0-0000-700c-8000-000000000005",
+      "filename": "cash-flow-worksheet.csv",
+      "mime": "text/csv",
+      "text": "Month,Opening cash,Receipts,Payments,Ending cash\nJanuary,20000,60000,75000,5000\nFebruary,5000,90000,65000,30000\n"
+    },
+    {
+      "id": "019b25d0-0000-700e-8000-000000000005",
+      "filename": "budget-template.csv",
+      "mime": "text/csv",
+      "text": "Item,Planned amount,Actual amount\nRevenue,100000,\nVariable costs,40000,\nFixed costs,35000,\n"
+    },
+    {
+      "id": "019b25d0-0000-7010-8000-000000000005",
+      "filename": "customer-interview-guide.csv",
+      "mime": "text/csv",
+      "text": "Question,Notes\nWhat problem are you trying to solve?,\nHow do you solve it today?,\nWhat works well?,\nWhat is difficult?,\n"
+    },
+    {
+      "id": "019b25d0-0000-701c-8000-000000000005",
+      "filename": "customer-research-workshop.csv",
+      "mime": "text/csv",
+      "text": "Activity,Notes\nResearch question,\nObservation,\nInterpretation,\nNext evidence,\n"
+    },
+    {
+      "id": "019b25d0-0000-701e-8000-000000000005",
+      "filename": "process-mapping-template.csv",
+      "mime": "text/csv",
+      "text": "Step,Capacity per hour,Observed delay,Notes\nIntake,,,\nReview,,,\nCompletion,,,\n"
+    }
+  ]
+}

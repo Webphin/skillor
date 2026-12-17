@@ -1,23 +1,10 @@
 import { setInterval } from 'node:timers';
-import { syncUser, type Auth0User } from "../services/user-sync.service";
+import { syncUser } from "../services/user-sync.service";
 import { markUserSynced } from "./user-sync-cache";
 
-interface QueueJob {
-  user: Auth0User;
-  attempts: number;
-  nextRetryAt: number;
-}
+import type { Auth0User, QueueJob, UserSyncQueueState, UserSyncQueueGlobal } from '../../types/server/auth.ts';
 
-interface UserSyncQueueState {
-  jobs: Map<string, QueueJob>;
-  workerStarted: boolean;
-  processing: boolean;
-  timer?: ReturnType<typeof setInterval>;
-}
-
-const globalForQueue = globalThis as typeof globalThis & {
-  userSyncQueueState?: UserSyncQueueState;
-};
+const globalForQueue = globalThis as typeof globalThis & UserSyncQueueGlobal;
 
 const state: UserSyncQueueState = (globalForQueue.userSyncQueueState ??= {
   jobs: new Map<string, QueueJob>(),

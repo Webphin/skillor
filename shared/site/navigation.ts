@@ -1,4 +1,5 @@
 // Public navigation and route contracts. No published content records live here.
+import type { SectionKey, SocialPlatform } from '../../types/navigation.ts'
 export const sections = [
   {
     "key": "learn",
@@ -83,12 +84,20 @@ export const supporting = [
 ] as const
 export const primary = sections.filter(section => section.key !== 'resources')
 // Footer membership is defined by stable route keys, not array positions.
-const footerSection = (key: typeof sections[number]['key']) => sections.find(item => item.key === key)!
-const footerSupporting = (key: typeof supporting[number]['key']) => supporting.find(item => item.key === key)!
+export function sectionFor(key: SectionKey) {
+  const entry = sections.find(item => item.key === key)
+  if (!entry) throw new Error('Unknown section key')
+  return entry
+}
+export function supportingFor(key: typeof supporting[number]['key']) {
+  const entry = supporting.find(item => item.key === key)
+  if (!entry) throw new Error('Unknown supporting page key')
+  return entry
+}
 export const footerGroups = [
   { label: 'Explore', links: primary },
-  { label: 'Learning Support', links: [footerSection('resources'), footerSupporting('guidance'), footerSupporting('contact')] },
-  { label: 'About Skillor', links: [footerSupporting('about'), footerSupporting('privacy'), footerSupporting('terms')] }
+  { label: 'Learning Support', links: [sectionFor('resources'), supportingFor('guidance'), supportingFor('contact')] },
+  { label: 'About Skillor', links: [supportingFor('about'), supportingFor('privacy'), supportingFor('terms')] }
 ] as const
 export const publicRoutePatterns = [
   "/",
@@ -113,11 +122,9 @@ export const publicRoutePatterns = [
   "/search"
 ] as const
 export const searchTypes = ['course','lesson','article','career','project','webinar','resource'] as const
-export type SearchType = typeof searchTypes[number]
-export type SectionKey = typeof sections[number]['key']
 export const socialPlatforms = ['YouTube','Instagram','Facebook','LinkedIn'] as const
 // Genuine verified URLs only. Unknown accounts are intentionally absent.
-export const socialLinks: Partial<Record<typeof socialPlatforms[number], string>> = {}
+export const socialLinks: Partial<Record<SocialPlatform, string>> = {}
 export const isPublicId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 export const isSlug = (value: unknown): value is string => typeof value === 'string' && value.length <= 160 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
 export function contentPath(section: SectionKey, id: string, slug: string) {

@@ -4,8 +4,8 @@ export const developmentConnection = 'Skillor-Development-Users'
 // A subject prefix filters providers; it does NOT prove which database was used.
 // Auth0's application/connection allowlist is the native connection boundary.
 export function isDatabaseSubject(user: unknown): boolean {
-  if (!user || typeof user !== 'object') return false
-  const sub = (user as Record<string, unknown>).sub
+  if (!user || typeof user !== 'object' || !('sub' in user)) return false
+  const sub = user.sub
   return typeof sub === 'string' && /^auth0\|[^\s|]+$/.test(sub)
 }
 export function reviewLoginOptions(returnTo: string, origin: string) {
@@ -51,6 +51,7 @@ export function consistentDatabasePair(env: Record<string, string | undefined>):
     return /^[a-z0-9.-]+\.neon\.tech$/.test(host) && !host.includes('-pooler.') &&
       ['postgres:', 'postgresql:'].includes(direct.protocol) &&
       ['postgres:', 'postgresql:'].includes(pooled.protocol) &&
+      direct.searchParams.getAll('sslmode').length === 1 && pooled.searchParams.getAll('sslmode').length === 1 &&
       normalized === host && direct.pathname === pooled.pathname &&
       direct.username.length > 0 && direct.username === pooled.username && direct.pathname.length > 1 &&
       direct.password.length > 0 && pooled.password.length > 0 &&
@@ -63,8 +64,10 @@ export function consistentDatabasePair(env: Record<string, string | undefined>):
 // No passwords, full connection strings or session secrets are returned.
 export function reviewTarget(env: Record<string, string | undefined>) {
   const origin = assertReviewEnvironment(env)
-  const direct = new URL(env.DIRECT_URL!)
-  return { origin, domain: env.NUXT_AUTH0_DOMAIN!, clientId: env.NUXT_AUTH0_CLIENT_ID!,
+  const { DIRECT_URL, NUXT_AUTH0_DOMAIN, NUXT_AUTH0_CLIENT_ID } = env
+  if (!DIRECT_URL || !NUXT_AUTH0_DOMAIN || !NUXT_AUTH0_CLIENT_ID) throw new Error('Incomplete review target')
+  const direct = new URL(DIRECT_URL)
+  return { origin, domain: NUXT_AUTH0_DOMAIN, clientId: NUXT_AUTH0_CLIENT_ID,
     databaseHost: direct.hostname, database: direct.pathname.slice(1), role: direct.username }
 }
 export function reviewTargetConfirmed(env: Record<string, string | undefined>): boolean {

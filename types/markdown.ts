@@ -1,0 +1,14 @@
+export type ReferenceBlock =
+  | { kind: 'heading'; text: string; id: string }
+  | { kind: 'paragraph'; text: string }
+  | { kind: 'list'; items: string[]; ordered?: boolean }
+  | { kind: 'code'; text: string; language: string }
+  | { kind: 'callout'; text: string }
+  | { kind: 'equation'; text: string }
+  | { kind: 'table'; headers: string[]; rows: string[][] }
+
+export interface InlineToken {
+  kind: 'text' | 'strong' | 'emphasis' | 'code' | 'link' | 'equation'
+  text: string
+  url?: string
+}

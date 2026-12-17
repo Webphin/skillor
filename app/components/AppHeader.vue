@@ -7,6 +7,7 @@ const config = useRuntimeConfig()
 const menuOpen = ref(false)
 const learnOpen = ref(false)
 const profileOpen = ref(false)
+let profileOpenedOnDesktop: boolean | undefined
 const profileButton = ref<HTMLButtonElement|null>(null)
 const profilePanel = ref<HTMLElement|null>(null)
 const signingOut = ref(false)
@@ -32,6 +33,7 @@ function closePanels(restore = false) {
 function toggleProfile(){
   const next=!profileOpen.value
   closePanels();profileOpen.value=next;signOutError.value=false
+  profileOpenedOnDesktop=next?desktop?.matches:undefined
   nextTick(()=>{if(next)profilePanel.value?.querySelector<HTMLElement>('a,button')?.focus();else profileButton.value?.focus()})
 }
 function onProfileFocusOut(event:FocusEvent){
@@ -48,7 +50,13 @@ function toggleLearn() {
   nextTick(() => { if (next) document.querySelector<HTMLElement>('#learn-panel a')?.focus(); else learnButton.value?.focus() })
 }
 function onOutside(event: PointerEvent) { if (event.target instanceof Node && !root.value?.contains(event.target)) closePanels() }
-function onBreakpoint() { closePanels() }
+function onBreakpoint() {
+  // A queued media-query change may arrive after the newly visible toggle
+  // has opened. Only close the panel that no longer fits the current layout.
+  if (desktop?.matches) menuOpen.value = false
+  else learnOpen.value = false
+  if (profileOpen.value && profileOpenedOnDesktop !== desktop?.matches) profileOpen.value = false
+}
 onMounted(() => {
   desktop = window.matchMedia('(min-width: 64rem)')
   desktop.addEventListener('change', onBreakpoint)
@@ -121,10 +129,6 @@ watch(() => route.fullPath, () => closePanels())
 .mobile-nav a,.desktop-nav a { color:var(--sk-heading); text-decoration:none; display:flex; align-items:center; min-block-size:var(--sk-control-standard); padding:var(--sk-space-2); font-weight:600; border-radius:var(--sk-radius-small); }
 .mobile-nav a:hover,.desktop-nav a:hover { color:var(--sk-action); background:var(--sk-surface); }
 .mobile-nav [aria-current],.desktop-nav [aria-current],.learn-toggle.is-active,.learn-toggle[aria-expanded=true] { color:var(--sk-action); background:var(--sk-surface); text-decoration:none; }
-.header-search { display:grid; gap:var(--sk-space-2); padding-block:var(--sk-space-3) var(--sk-space-4); }
-.header-search label { font-weight:600; }
-.search-row { display:flex; flex-wrap:wrap; align-items:center; gap:var(--sk-space-2); }
-.search-row input { flex:1 1 12rem; min-inline-size:0; max-inline-size:100%; min-block-size:var(--sk-control-standard); border:1px solid var(--sk-control-border); border-radius:var(--sk-radius-control); padding:var(--sk-space-2) var(--sk-space-3); }
 @media(min-width:64rem) { .header-row { gap:var(--sk-space-4); flex-wrap:nowrap; } .desktop-nav { display:flex; align-items:center; gap:var(--sk-space-1); } .menu-toggle,.mobile-nav { display:none; } .learn-entry { position:relative; gap:0; } .learn-toggle { padding:var(--sk-space-2); gap:var(--sk-space-2); min-inline-size:var(--sk-control-standard); border-radius:var(--sk-radius-small); font:inherit; font-weight:600; } .learn-toggle svg { flex:none; } .learn-toggle[aria-expanded=true] svg { transform:rotate(180deg); } .learn-panel { position:absolute; inset-block-start:100%; inset-inline-start:0; min-inline-size:13rem; padding:var(--sk-space-2); background:var(--sk-canvas); border:1px solid var(--sk-border); box-shadow:var(--sk-shadow-overlay); border-radius:var(--sk-radius-card); } }
 @media(min-width:80rem) { .desktop-nav { gap:var(--sk-space-3); } .search-toggle span { display:inline; } }
 @media(max-width:23rem) { .header-row { gap:0; } .header-actions { gap:0; } .account-link { font-size:var(--sk-type-secondary); } }

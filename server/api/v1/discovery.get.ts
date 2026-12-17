@@ -1,6 +1,8 @@
 import { discoveryFor } from '../../utils/discovery-for'
-import { sections, type SectionKey } from '../../../shared/site/navigation'
-export default defineEventHandler(async event => {
+import { sections } from '../../../shared/site/navigation'
+import type { SectionKey } from '../../../types/navigation.ts'
+import type { DiscoverySearchResponse } from '../../../types/discovery.ts'
+export default defineEventHandler(async (event):Promise<DiscoverySearchResponse> => {
   setResponseHeader(event,'Cache-Control','no-store')
   const query = getQuery(event)
   const scope = query.scope
