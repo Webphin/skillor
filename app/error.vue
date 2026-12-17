@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const props=defineProps<{error:{statusCode?:number;statusMessage?:string}}>()
+import type { ErrorPageProps } from '../types/ui'
+const props=defineProps<ErrorPageProps>()
 const notFound=computed(()=>props.error.statusCode===404)
 </script>
 <template>

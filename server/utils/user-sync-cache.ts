@@ -1,25 +1,34 @@
-const globalForCache = globalThis as typeof globalThis & {
-  userSyncCache?: Map<string, number>;
-};
+import type { UserSyncCacheGlobal } from "../../types/server/auth.ts";
 
-const cache = (globalForCache.userSyncCache ??= new Map());
+const state = globalThis as typeof globalThis & UserSyncCacheGlobal;
+const cache = (state.userSyncCache ??= new Map<string, number>());
+const TTL = 60_000;
+const CAPACITY = 10_000;
 
-const CACHE_TTL = 60_000;
-
-export function isUserSyncRequired(auth0Id: string): boolean {
-  const lastSyncedAt = cache.get(auth0Id);
-
-  if (!lastSyncedAt) {
-    return true;
+// Refreshes move to the end, so the first valid timestamp ends the sweep.
+export function pruneUserSyncCache(now = Date.now()) {
+  for (const [key, at] of cache) {
+    if (now - at < TTL) break;
+    cache.delete(key);
   }
-
-  return Date.now() - lastSyncedAt >= CACHE_TTL;
 }
 
-export function markUserSynced(auth0Id: string): void {
-  cache.set(auth0Id, Date.now());
+export function isUserSyncRequired(id: string): boolean {
+  pruneUserSyncCache();
+  return !cache.has(id);
 }
 
-export function invalidateUserSyncCache(auth0Id: string): void {
-  cache.delete(auth0Id);
+export function markUserSynced(id: string): void {
+  const now = Date.now();
+  pruneUserSyncCache(now);
+  cache.delete(id);
+  if (cache.size >= CAPACITY) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
+  cache.set(id, now);
+}
+
+export function invalidateUserSyncCache(id: string): void {
+  cache.delete(id);
 }

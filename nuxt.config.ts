@@ -1,4 +1,5 @@
 import process from 'node:process';
+import type { ReviewAuthModuleEntry } from './types/server/auth.ts';
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { assertReviewEnvironment } from './shared/site/auth-review';
 const reviewPublicOnly = process.env.SKILLOR_REVIEW_PUBLIC_ONLY === "1";
@@ -6,10 +7,12 @@ const reviewAuth = process.env.SKILLOR_REVIEW_AUTH === "1";
 if (reviewPublicOnly && reviewAuth) throw new Error('Review modes are mutually exclusive');
 if (reviewAuth) process.env.NUXT_AUTH0_APP_BASE_URL = assertReviewEnvironment(process.env);
 
+const reviewModule: ReviewAuthModuleEntry = ["@auth0/auth0-nuxt", { ssrUser: false, hydrateUser: false }];
+
 export default defineNuxtConfig({
   css: ["~/assets/scss/main.scss"],
   // A deliberately separate preview build: no synthetic Auth0 tenant, credentials or session.
-  modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : [reviewAuth ? ["@auth0/auth0-nuxt", { ssrUser: false, hydrateUser: false }] as [string, { ssrUser: boolean; hydrateUser: boolean }] : "@auth0/auth0-nuxt"])],
+  modules: ["@nuxt/image", "@comark/vue/nuxt", ...(reviewPublicOnly ? [] : [reviewAuth ? reviewModule : "@auth0/auth0-nuxt"])],
   ...(reviewPublicOnly ? {
     ignore: ["**/server/middleware/user-sync.ts", "**/server/plugins/user-sync-worker.ts"],
     // The production-only handlers are separately checked in the standard build.

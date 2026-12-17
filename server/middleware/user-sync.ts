@@ -1,7 +1,7 @@
 import { assertReviewEnvironment, isDatabaseSubject, reviewLoginOptions, reviewTargetConfirmed } from "../../shared/site/auth-review";
 import { safeReturnTo } from "../../shared/site/navigation";
 import { syncUser } from "../services/user-sync.service";
-import { enqueueUserSync } from "../utils/user-sync-queue";
+import { scheduleUserSync } from "../utils/user-sync-queue";
 import {
   isUserSyncRequired,
   markUserSynced,
@@ -73,19 +73,17 @@ export default defineEventHandler(async (event) => {
     return;
   }
 
+  if (!config.reviewAuth) {
+    await scheduleUserSync(user);
+    return;
+  }
+
+  // Keep review writes scoped to this validated request. A later visit can retry.
   try {
     await syncUser(user);
-
     markUserSynced(user.sub);
-  } catch (error) {
+  } catch {
     invalidateUserSyncCache(user.sub);
-
-    // Preview requests may retry on a subsequent visit; never start a
-    // background preview worker that can outlive the validated request context.
-    if (!config.reviewAuth) enqueueUserSync(user);
-
-    if (config.reviewAuth) console.error("[USER_SYNC] Development synchronization failed");
-    else console.error("[USER_SYNC] Synchronization failed", { auth0Id: user.sub, error });
+    console.error("[USER_SYNC] Development synchronization failed");
   }
 });
-

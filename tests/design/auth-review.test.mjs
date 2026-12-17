@@ -31,6 +31,7 @@ const databaseEnv={DIRECT_URL:'postgresql://test:pw@ep-test.us-east-2.aws.neon.t
 const reviewEnv={...databaseEnv,NUXT_AUTH0_DOMAIN:'skillor-us-prod.us.auth0.com',NUXT_AUTH0_CLIENT_ID:'development-client',NUXT_AUTH0_CLIENT_SECRET:'not-a-real-secret',NUXT_AUTH0_SESSION_SECRET:'a'.repeat(64),CODESPACE_NAME:'sample',GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:'app.github.dev'}
 test('Neon URL pair rejects absent or differing endpoints, users, database or TLS',()=>{
   assert.equal(consistentDatabasePair(databaseEnv),true)
+  for (const key of ['DATABASE_URL','DIRECT_URL']) assert.equal(consistentDatabasePair({...databaseEnv,[key]:databaseEnv[key]+'&sslmode=disable'}),false)
   for(const override of [{DIRECT_URL:''},{DIRECT_URL:databaseEnv.DIRECT_URL.replace('ep-test','ep-prod')},{DATABASE_URL:databaseEnv.DATABASE_URL.replace('/db?','/other?')},{DATABASE_URL:databaseEnv.DATABASE_URL.replace('test:pw','other:pw')},{DATABASE_URL:databaseEnv.DATABASE_URL.replace('require','disable')},{DIRECT_URL:databaseEnv.DIRECT_URL.replace('aws.neon.tech','evil.example')}])assert.equal(consistentDatabasePair({...databaseEnv,...override}),false)
 })
 test('authenticated build accepts only six existing secrets plus native Codespace metadata',()=>{

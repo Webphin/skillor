@@ -1,6 +1,7 @@
 <script setup lang="ts">
-const props = defineProps<{ state: 'loading' | 'empty' | 'error' | 'success'; message: string }>()
-const emit = defineEmits<{ retry: [] }>()
+import type { FeedbackProps, FeedbackEvents } from '../../types/ui'
+const props = defineProps<FeedbackProps>()
+const emit = defineEmits<FeedbackEvents>()
 const title = computed(() => ({ loading: 'Loading', empty: 'No results', error: 'Unable to load', success: 'Ready' })[props.state])
 const icon = computed(() => props.state === 'error' ? 'error' : props.state === 'success' ? 'success' : 'information')
 </script>

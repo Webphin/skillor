@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { footerGroups, socialPlatforms, socialLinks } from '~~/shared/site/navigation'
 const year = new Date().getFullYear()
-const activeSocials = socialPlatforms.flatMap(platform => socialLinks[platform] ? [{platform,url:socialLinks[platform]!}] : [])
+const activeSocials = socialPlatforms.flatMap(platform => {
+  const url = socialLinks[platform]
+  return url ? [{ platform, url }] : []
+})
 </script>
 <template>
   <footer class="app-footer">

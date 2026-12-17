@@ -1,16 +1,17 @@
 <script setup lang="ts">
+import type { DialogHandle, FeedbackState, Topic } from '../../types/ui'
 const topics = [
   { name: 'Finance', description: 'Explore how revenue, costs and margins shape a business decision.', icon: 'finance', tone: 'teal' },
   { name: 'Marketing', description: 'Understand how a business connects with the people it serves.', icon: 'marketing', tone: 'amber' },
   { name: 'Technology', description: 'Explore how digital tools help solve practical business problems.', icon: 'technology', tone: 'violet' }
-] as const
+] as const satisfies readonly Topic[]
 const selectedTopic = ref<string>('Finance')
 const compact = ref(false)
 const name = ref('')
 const submitted = ref(false)
 const invalid = computed(() => submitted.value && !name.value.trim())
-const dialog = ref<{ open: () => void; close: () => void } | null>(null)
-const feedback = ref<'loading' | 'empty' | 'error' | 'success'>('success')
+const dialog = ref<DialogHandle | null>(null)
+const feedback = ref<FeedbackState>('success')
 const states = ['loading', 'empty', 'error', 'success'] as const
 const message = computed(() => ({
   loading: 'Retrieving example content.',
