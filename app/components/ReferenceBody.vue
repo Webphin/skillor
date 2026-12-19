@@ -14,6 +14,12 @@ const imageViewer=ref<HTMLDialogElement|null>(null)
 const figureTrigger=ref<HTMLElement|null>(null)
 const selectedFigure=ref<ArticleFigure|null>(null)
 const figureZoom=ref(1)
+const copiedCodeIndex=ref<number|null>(null)
+const codeCopyMessage=ref('')
+async function copyCode(text:string,index:number){
+ try{await navigator.clipboard.writeText(text);copiedCodeIndex.value=index;codeCopyMessage.value='Code copied'}
+ catch{copiedCodeIndex.value=null;codeCopyMessage.value='Copy unavailable. Select the code to copy it.'}
+}
 function openFigure(figure:ArticleFigure){
  figureTrigger.value=document.activeElement instanceof HTMLElement?document.activeElement:null
  selectedFigure.value=figure
@@ -62,13 +68,13 @@ onUnmounted(()=>{
 </script>
 <template>
   <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><div class="reference-contents-heading"><h2>In this article</h2><button v-if="mobileContentsOpen" type="button" class="reference-contents-close" aria-label="Close article contents" @click="dismissContents(true)">Close</button></div><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
-  <div class="reference-body">
+  <div class="reference-body"><p class="visually-hidden" role="status">{{codeCopyMessage}}</p>
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
       <h3 v-else-if="b.kind==='heading'&&b.level===3" :id="anchor(b.id)">{{b.text}}</h3>
       <p v-else-if="b.kind==='paragraph'"><ReferenceInline :text="b.text"/></p>
       <figure v-else-if="b.kind==='image'" class="reference-figure"><button type="button" class="reference-figure-open" :aria-label="'Enlarge image: '+b.alt" @click="openFigure(b)"><img :src="b.src" :alt="b.alt" loading="lazy" decoding="async"/></button><figcaption v-if="b.caption">{{b.caption}}</figcaption></figure>
-      <pre v-else-if="b.kind==='code'"><code>{{b.text}}</code></pre>
+      <div v-else-if="b.kind==='code'" class="reference-code-example"><div class="reference-code-header"><span>{{b.language||'Code example'}}</span><button type="button" :aria-label="'Copy code example '+(i+1)" @click="copyCode(b.text,i)">{{copiedCodeIndex===i?'Copied':'Copy code'}}</button></div><pre><code>{{b.text}}</code></pre></div>
       <blockquote v-else-if="b.kind==='callout'"><ReferenceInline :text="b.text"/></blockquote>
       <p v-else-if="b.kind==='equation'" class="equation"><code>{{b.text}}</code></p>
       <ol v-else-if="b.kind==='list'&&b.ordered"><li v-for="(item,j) in b.items" :key="j"><ReferenceInline :text="item"/></li></ol>
@@ -132,4 +138,11 @@ pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-rad
 .reference-image-actions button:disabled{opacity:.45;cursor:not-allowed}
 .reference-image-scroll{max-height:70vh;overflow:auto;overscroll-behavior:contain;margin-block:1rem}
 .reference-image-scroll img{display:block;height:auto}
+
+.reference-code-example{margin:1.25rem 0;border:1px solid var(--sk-border);border-radius:.65rem;overflow:hidden}
+.reference-code-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem .75rem;background:var(--sk-surface);font-size:.85rem}
+.reference-code-header button{padding:.25rem .65rem;border:1px solid var(--sk-border);border-radius:.35rem;background:transparent;color:inherit;cursor:pointer}
+.reference-code-header button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.reference-code-example pre{margin:0;padding:1rem;overflow-x:auto}
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
