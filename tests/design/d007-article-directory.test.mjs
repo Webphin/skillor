@@ -60,6 +60,8 @@ test('D007 article directory metadata is derived from its own published record',
  assert.deepEqual(detail.categories,['Finance','Accounting'])
  assert.equal(detail.readingMinutes,1)
  assert.equal(detail.publishedAt,record.publishedAt)
+ assert.equal(result.categoryCounts.Finance,1)
+ assert.equal(result.categoryCounts.Accounting,1)
  assert.match(directory,/categories\?\.join/)
  assert.match(directory,/readingMinutes/)
 })
