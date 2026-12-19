@@ -20,3 +20,10 @@ test('D007 article navigation supports mobile disclosure and unique accessible c
  assert.match(body,/:id="contentsId"/)
  assert.match(body,/@click="mobileContentsOpen=false"/)
 })
+
+test('D007 category overview uses available categories and real filtered navigation',()=>{
+ assert.match(directory,/section==='articles'&&categories\.length/)
+ assert.match(directory,/v-for="c in categories"/)
+ assert.match(directory,/query:\{category:c\}/)
+ assert.match(directory,/article-category-grid/)
+})
