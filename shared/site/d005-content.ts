@@ -1,6 +1,7 @@
-import { publicResult, searchRecords } from './discovery.ts'
+import { discoverable, publicResult, searchRecords } from './discovery.ts'
+import { sections } from './navigation.ts'
 import { d005Limits as limits } from './d005-limits.ts'
-import type { SearchRequest, DirectoryDetail, ScopedSearchPage, ReviewDetailPayload, WebinarStatus } from '../../types/discovery.ts'
+import type { SearchRequest, DirectoryDetail, ScopedSearchPage, ReviewDetailPayload, WebinarStatus, PublicResult } from '../../types/discovery.ts'
 import type { PracticeQuestion, PracticeFeedback } from '../../types/practice.ts'
 import type { ContentRecord, ContentPackage, PracticeDefinition } from '../../types/server/content.ts'
 export function webinarState(endsAt:string,now=Date.now()):WebinarStatus{return Date.parse(endsAt)>now?'upcoming':'previous'}
@@ -13,6 +14,31 @@ export function flatten(pkg:ContentPackage):ContentRecord[]{
 export function metadata(rows:readonly ContentRecord[]):ContentRecord[]{
  return rows.filter(r=>r.publication==='published'&&r.visibility==='development').map(({type,publicId,slug,title,summary,classification,publication,visibility,access,coursePublicId,modulePosition,lessonPosition,moduleTitle,eventStatus,language,level,format,startsAt,endsAt,timeZone,publishedAt,cancelled})=>({type,publicId,slug,title,summary,classification,publication,visibility,access,coursePublicId,modulePosition,lessonPosition,moduleTitle,eventStatus,language,level,format,startsAt,endsAt,timeZone,publishedAt,cancelled}))
 }
+/** D006 homepage selection: at most one eligible record per independent system.
+ * Prefer upcoming sessions, then recent publication. Stable UUIDs break ties.
+ * Never include lesson bodies, asset URLs, practice definitions or cancelled events.
+ */
+export function featuredRecords(rows: readonly ContentRecord[]): PublicResult[] {
+  const result: PublicResult[] = []
+  const publicationTime = (record: ContentRecord) => {
+    const value = Date.parse(record.publishedAt ?? '')
+    return Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY
+  }
+  const rank = (record: ContentRecord) => record.type === 'webinar' && record.eventStatus === 'upcoming' ? 1 : 0
+  for (const section of sections) {
+    const candidates = rows.filter(record =>
+      record.type === section.type && discoverable(record, true) && !(record.type === 'webinar' && record.cancelled)
+    )
+    candidates.sort((a, b) => rank(b) - rank(a) || publicationTime(b) - publicationTime(a) || a.publicId.localeCompare(b.publicId))
+    const selected = candidates[0]
+    if (selected) {
+      const item = publicResult(selected, rows, true)
+      if (item) result.push(item)
+    }
+  }
+  return result
+}
+
 export function scopedSearch(rows: readonly ContentRecord[], req: SearchRequest): ScopedSearchPage {
   const results = searchRecords(rows, req.scope === 'learn' ? { ...req, type: 'course' } : req, true)
   const directoryDetails: Record<string, DirectoryDetail> = {}
@@ -26,12 +52,20 @@ export function scopedSearch(rows: readonly ContentRecord[], req: SearchRequest)
     const result = publicResult(row, rows, true)
     if (result && wanted.has(result.url) && !byUrl.has(result.url)) byUrl.set(result.url, row)
   }
+  const courseLessons = new Map<string, ContentRecord[]>()
+  if (itemTypes.has('course')) {
+    for (const row of rows) {
+      if (row.type !== 'lesson' || !row.coursePublicId || !discoverable(row, true)) continue
+      const key = row.coursePublicId.toLowerCase()
+      const group = courseLessons.get(key)
+      if (group) group.push(row)
+      else courseLessons.set(key, [row])
+    }
+  }
   for (const item of results.items) {
     const row = byUrl.get(item.url)
     if (!row) continue
-    const lessons = row.type === 'course'
-      ? rows.filter(lesson => lesson.type === 'lesson' && lesson.coursePublicId === row.publicId && lesson.publication === 'published')
-      : []
+    const lessons = row.type === 'course' ? courseLessons.get(row.publicId.toLowerCase()) ?? [] : []
     directoryDetails[item.url] = {
       language: row.language,
       level: row.level,

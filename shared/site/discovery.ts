@@ -28,25 +28,54 @@ function parentOf(r: PublicRecord, records: readonly PublicRecord[], allowDevelo
   if (!isPublicId(id)) return undefined
   return records.find(p=>p.type==='course' && p.publicId.toLowerCase()===id.toLowerCase() && discoverable(p,allowDevelopment))
 }
-export function publicResult(r: PublicRecord, records: readonly PublicRecord[], allowDevelopment=false): PublicResult | null {
-  if (!discoverable(r,allowDevelopment)) return null
-  let url:string
-  if (r.type==='lesson') {
-    const parent=parentOf(r,records,allowDevelopment)
-    if(!parent) return null
-    url=lessonPath(parent.publicId,parent.slug,r.publicId,r.slug)
-  } else url=contentPath(sectionByType[r.type],r.publicId,r.slug)
-  return {type:r.type,title:r.title.slice(0,240),summary:r.summary.slice(0,320),url}
+function projectRecord(record: PublicRecord, parent?: PublicRecord): PublicResult | null {
+  let url: string
+  if (record.type === 'lesson') {
+    if (!parent) return null
+    url = lessonPath(parent.publicId, parent.slug, record.publicId, record.slug)
+  } else {
+    url = contentPath(sectionByType[record.type], record.publicId, record.slug)
+  }
+  return { type: record.type, title: record.title.slice(0, 240), summary: record.summary.slice(0, 320), url }
 }
-export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment=false): SearchPage {
-  const q=req.q.toLowerCase()
-  const matching=records.filter(r=>discoverable(r,allowDevelopment) && (!req.scope||sectionByType[r.type]===req.scope) &&
-    (!req.type||r.type===req.type) && (!req.category||r.classification.includes(req.category)) && (!req.eventStatus||r.eventStatus===req.eventStatus) && (!q||[r.title,r.summary,...r.classification].some(v=>v.toLowerCase().includes(q))))
-  const results=matching.map(r=>publicResult(r,records,allowDevelopment)).filter((r):r is PublicResult=>r!==null)
-  results.sort((a,b)=>Number(b.title.toLowerCase().includes(q))-Number(a.title.toLowerCase().includes(q))||a.title.localeCompare(b.title)||a.url.localeCompare(b.url))
-  const start=(req.page-1)*PAGE_SIZE
-  const categories=[...new Set(records.filter(r=>discoverable(r,allowDevelopment)&&(!req.scope||sectionByType[r.type]===req.scope)&&(!req.type||r.type===req.type)).flatMap(r=>r.classification))].sort()
-  return {items:results.slice(start,start+PAGE_SIZE),total:results.length,page:req.page,pageSize:PAGE_SIZE,categories}
+
+export function publicResult(record: PublicRecord, records: readonly PublicRecord[], allowDevelopment = false): PublicResult | null {
+  if (!discoverable(record, allowDevelopment)) return null
+  return projectRecord(record, record.type === 'lesson' ? parentOf(record, records, allowDevelopment) : undefined)
+}
+
+export function searchRecords(records: readonly PublicRecord[], req: SearchRequest, allowDevelopment = false): SearchPage {
+  const q = req.q.toLowerCase()
+  const published = records.filter(record => discoverable(record, allowDevelopment))
+  // Build the published parent index once, including courses outside the requested scope.
+  const parents = new Map<string, PublicRecord>()
+  for (const record of published) {
+    const key = record.publicId.toLowerCase()
+    if (record.type === 'course' && !parents.has(key)) parents.set(key, record)
+  }
+
+  const categories = new Set<string>()
+  const results: PublicResult[] = []
+  for (const record of published) {
+    if ((req.scope && sectionByType[record.type] !== req.scope) || (req.type && req.type !== record.type)) continue
+    const parent = record.type === 'lesson' && isPublicId(record.coursePublicId)
+      ? parents.get(record.coursePublicId.toLowerCase())
+      : undefined
+    // A lesson without a discoverable parent is neither a result nor a facet source.
+    if (record.type === 'lesson' && !parent) continue
+    for (const category of record.classification) categories.add(category)
+    if (req.category && !record.classification.includes(req.category)) continue
+    if (req.eventStatus && record.eventStatus !== req.eventStatus) continue
+    if (q && ![record.title, record.summary, ...record.classification].some(value => value.toLowerCase().includes(q))) continue
+    const result = projectRecord(record, parent)
+    if (result) results.push(result)
+  }
+
+  results.sort((a, b) => Number(b.title.toLowerCase().includes(q)) - Number(a.title.toLowerCase().includes(q)) || a.title.localeCompare(b.title) || a.url.localeCompare(b.url))
+  const lastPage = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
+  const page = Math.min(Number.isInteger(req.page) && req.page > 0 ? req.page : 1, lastPage)
+  const start = (page - 1) * PAGE_SIZE
+  return { items: results.slice(start, start + PAGE_SIZE), total: results.length, page, pageSize: PAGE_SIZE, categories: [...categories].sort() }
 }
 export function resolveDetail(records: readonly PublicRecord[], req: DetailRequest, authenticated=false, allowDevelopment=false): DetailResolution {
   const missing={status:'not-found' as const}

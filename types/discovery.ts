@@ -66,6 +66,11 @@ export type DiscoverySearchResponse =
   | { status: 'unavailable'; request: SearchRequest }
   | (ScopedSearchPage & { status: 'ready'; request: SearchRequest })
 
+/** One bounded public preview per independent homepage destination. */
+export type FeaturedDiscoveryResponse =
+  | { status: 'unavailable' }
+  | { status: 'ready'; items: PublicResult[] }
+
 export interface DetailRequest {
   section: SectionKey
   publicId: string
