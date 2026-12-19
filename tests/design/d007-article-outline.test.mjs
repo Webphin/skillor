@@ -28,3 +28,10 @@ test('D007 shared educational renderer retains semantic H2 and H3 structure',()=
   {text:'Section',level:2},{text:'Detail',level:3}
  ])
 })
+
+test('D007 editorial figures preserve alt text, safe URLs and captions',()=>{
+ const valid=referenceBlocks('![A process diagram](/figures/process.svg) *Diagram by the editorial team*')
+ assert.deepEqual(valid,[{kind:'image',alt:'A process diagram',src:'/figures/process.svg',caption:'Diagram by the editorial team'}])
+ assert.deepEqual(referenceBlocks('![bad](javascript:alert(1))').filter(b=>b.kind==='image'),[])
+ assert.deepEqual(referenceBlocks('![bad](//evil.example/pixel)').filter(b=>b.kind==='image'),[])
+})
