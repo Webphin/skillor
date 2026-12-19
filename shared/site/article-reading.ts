@@ -19,5 +19,5 @@ export function articleReadingMinutes(markdown: string, wordsPerMinute = 225): n
     .replace(/<[^>]*>/g, ' ')
     .replace(/[#*_~|>\[\]{}()]/g, ' ')
   const words = readable.match(/[\p{L}\p{M}\p{N}]+(?:['’.-][\p{L}\p{M}\p{N}]+)*/gu)?.length ?? 0
-  return words === 0 ? 0 : Math.max(1, Math.ceil(words / rate))
+  return Math.max(1, Math.ceil(words / rate))
 }
