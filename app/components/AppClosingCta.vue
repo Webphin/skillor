@@ -94,6 +94,11 @@ const pages: Record<string, ClosingCtaContent> = {
   },
 }
 
+async function recoverHome(){
+ await clearError({redirect:'/'})
+ if(import.meta.client&&window.location.pathname!=='/')window.location.assign('/')
+}
+
 const recovery: ClosingCtaContent = {
   title: 'Let’s get you back on track.',
   description: 'Return to the homepage to find learning, career and practical study destinations.',
@@ -113,9 +118,9 @@ const content = computed(() => error.value
       <div class="closing-cta-content">
         <h2 id="closing-cta-title">{{ content.title }}</h2>
         <p>{{ content.description }}</p>
-        <a v-if="error" href="/" class="sk-button sk-button--prominent closing-cta-button">
+        <SkButton v-if="error" size="prominent" class="closing-cta-button" @click="recoverHome">
           {{ content.label }} <SkillorIcon name="arrow" :size="20" />
-        </a>
+        </SkButton>
         <a v-else-if="content.to.startsWith('#') || content.to.startsWith('/api/')" :href="content.to" class="sk-button sk-button--prominent closing-cta-button">
           {{ content.label }} <SkillorIcon name="arrow" :size="20" />
         </a>
