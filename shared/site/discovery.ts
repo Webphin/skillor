@@ -56,6 +56,7 @@ export function searchRecords(records: readonly PublicRecord[], req: SearchReque
   }
 
   const categories = new Set<string>()
+  const categoryCounts:Record<string,number>={}
   const results: PublicResult[] = []
   for (const record of published) {
     if ((req.scope && sectionByType[record.type] !== req.scope) || (req.type && req.type !== record.type)) continue
@@ -64,7 +65,7 @@ export function searchRecords(records: readonly PublicRecord[], req: SearchReque
       : undefined
     // A lesson without a discoverable parent is neither a result nor a facet source.
     if (record.type === 'lesson' && !parent) continue
-    for (const category of record.classification) categories.add(category)
+    for (const category of new Set(record.classification)) {categories.add(category);categoryCounts[category]=(categoryCounts[category]??0)+1}
     if (req.category && !record.classification.includes(req.category)) continue
     if (req.eventStatus && record.eventStatus !== req.eventStatus) continue
     if (q && ![record.title, record.summary, ...record.classification].some(value => value.toLowerCase().includes(q))) continue
@@ -88,7 +89,7 @@ export function searchRecords(records: readonly PublicRecord[], req: SearchReque
   const lastPage = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
   const page = Math.min(Number.isInteger(req.page) && req.page > 0 ? req.page : 1, lastPage)
   const start = (page - 1) * PAGE_SIZE
-  return { items: results.slice(start, start + PAGE_SIZE), total: results.length, page, pageSize: PAGE_SIZE, categories: [...categories].sort() }
+  return { items: results.slice(start, start + PAGE_SIZE), total: results.length, page, pageSize: PAGE_SIZE, categories: [...categories].sort(),categoryCounts }
 }
 export function resolveDetail(records: readonly PublicRecord[], req: DetailRequest, authenticated=false, allowDevelopment=false): DetailResolution {
   const missing={status:'not-found' as const}
