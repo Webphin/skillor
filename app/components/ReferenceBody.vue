@@ -19,7 +19,7 @@ function dismissContents(restoreFocus=false){
 function handleEscape(event:KeyboardEvent){
  if(event.key==='Escape'&&mobileContentsOpen.value)dismissContents(true)
  if(event.key==='Tab'&&mobileContentsOpen.value){
-  const links=[...(mobilePanel.value?.querySelectorAll('a,button')??[])]
+  const links=[...(mobilePanel.value?.querySelectorAll<HTMLElement>('a,button')??[])]
   if(!links.length)return
   const first=links[0],last=links[links.length-1]
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus({preventScroll:true})}
