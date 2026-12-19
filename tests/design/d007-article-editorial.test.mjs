@@ -42,3 +42,14 @@ test('D007 code examples are not validated as live links',()=>{
  assert.deepEqual(validateArticleEditorialMarkdown('## Demo\n\`\`\`md\n[Example](javascript:example)\n\`\`\`\nA paragraph'),[])
  assert.ok(validateArticleEditorialMarkdown('~~~md\nexample').includes('Unclosed fenced code block'))
 })
+
+test('D007 published articles require real classification and editorial summary',()=>{
+ const p=structuredClone(pkg)
+ p.articles[0].classification=[]
+ assert.throws(()=>validate(p),/requires at least one category/)
+ p.articles[0].classification=['Finance']
+ p.articles[0].summary=''
+ assert.throws(()=>validate(p),/requires an editorial summary/)
+ p.articles[0].publication='draft'
+ assert.equal(validate(p),p)
+})
