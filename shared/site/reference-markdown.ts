@@ -22,7 +22,12 @@ export function referenceBlocks(source:string):ReferenceBlock[]{
    i++
    while(i<lines.length){
     const candidate=at(i).trim()
-    if(candidate.startsWith(marker[0]??'`')&&candidate.length>=marker.length&&new RegExp('^'+(marker[0]??'`')+'{'+marker.length+',}\\s*
+    if(candidate.length>=marker.length && candidate.split('').every(c=>c===marker[0]))break
+    body.push(at(i++))
+   }
+   if(i<lines.length)i++
+   blocks.push({kind:'code',text:body.join('\n'),language});continue
+  }
   if(line.startsWith('> ')){const body:string[]=[];while(i<lines.length&&at(i).trim().startsWith('> '))body.push(at(i++).trim().slice(2));blocks.push({kind:'callout',text:body.join(' ')});continue}
   if(line.startsWith('$$')&&line.endsWith('$$')&&line.length>4){blocks.push({kind:'equation',text:line.slice(2,-2)});i++;continue}
   if(/^#{1,3}\s+/.test(line)){blocks.push({kind:'heading',text:line.replace(/^#{1,3}\s+/,''),id:'reference-section-'+(blocks.length+1),level:line.startsWith('###')?3:2});i++;continue}
