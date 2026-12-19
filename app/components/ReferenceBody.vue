@@ -53,6 +53,7 @@ onUnmounted(()=>{
       <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
       <h3 v-else-if="b.kind==='heading'&&b.level===3" :id="anchor(b.id)">{{b.text}}</h3>
       <p v-else-if="b.kind==='paragraph'"><ReferenceInline :text="b.text"/></p>
+      <figure v-else-if="b.kind==='image'" class="reference-figure"><img :src="b.src" :alt="b.alt" loading="lazy" decoding="async"/><figcaption v-if="b.caption">{{b.caption}}</figcaption></figure>
       <pre v-else-if="b.kind==='code'"><code>{{b.text}}</code></pre>
       <blockquote v-else-if="b.kind==='callout'"><ReferenceInline :text="b.text"/></blockquote>
       <p v-else-if="b.kind==='equation'" class="equation"><code>{{b.text}}</code></p>
@@ -91,4 +92,8 @@ pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-rad
 }
 
 .reference-contents a[aria-current="location"]{font-weight:700;color:var(--sk-action);border-inline-start:2px solid currentColor;padding-inline-start:.5rem}
+
+.reference-figure{margin:1.5rem 0;max-width:100%}
+.reference-figure img{display:block;max-width:100%;height:auto;object-fit:contain;border-radius:.5rem}
+.reference-figure figcaption{margin-block-start:.6rem;color:var(--sk-text-muted);font-size:.875rem;line-height:1.5}
 </style>
