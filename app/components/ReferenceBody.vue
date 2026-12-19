@@ -9,6 +9,16 @@ const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
 const mobileContentsOpen=ref(false)
 const contentsId=useId()
 const activeHeading=ref('')
+const imageViewer=ref<HTMLDialogElement|null>(null)
+const selectedFigure=ref<{src:string;alt:string;caption?:string}|null>(null)
+const figureZoom=ref(1)
+function openFigure(figure:{src:string;alt:string;caption?:string}){
+ selectedFigure.value=figure
+ figureZoom.value=1
+ nextTick(()=>imageViewer.value?.showModal())
+}
+function closeFigure(){imageViewer.value?.close();selectedFigure.value=null;figureZoom.value=1}
+function zoomFigure(delta:number){figureZoom.value=Math.min(3,Math.max(1,Math.round((figureZoom.value+delta)*10)/10))}
 const mobileTrigger=ref<HTMLButtonElement|null>(null)
 const mobilePanel=ref<HTMLElement|null>(null)
 watch(mobileContentsOpen,async open=>{if(open){await nextTick();mobilePanel.value?.querySelector('a')?.focus({preventScroll:true})}})
@@ -53,7 +63,7 @@ onUnmounted(()=>{
       <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
       <h3 v-else-if="b.kind==='heading'&&b.level===3" :id="anchor(b.id)">{{b.text}}</h3>
       <p v-else-if="b.kind==='paragraph'"><ReferenceInline :text="b.text"/></p>
-      <figure v-else-if="b.kind==='image'" class="reference-figure"><img :src="b.src" :alt="b.alt" loading="lazy" decoding="async"/><figcaption v-if="b.caption">{{b.caption}}</figcaption></figure>
+      <figure v-else-if="b.kind==='image'" class="reference-figure"><button type="button" class="reference-figure-open" :aria-label="'Enlarge image: '+b.alt" @click="openFigure(b)"><img :src="b.src" :alt="b.alt" loading="lazy" decoding="async"/></button><figcaption v-if="b.caption">{{b.caption}}</figcaption></figure>
       <pre v-else-if="b.kind==='code'"><code>{{b.text}}</code></pre>
       <blockquote v-else-if="b.kind==='callout'"><ReferenceInline :text="b.text"/></blockquote>
       <p v-else-if="b.kind==='equation'" class="equation"><code>{{b.text}}</code></p>
@@ -62,6 +72,13 @@ onUnmounted(()=>{
       <div v-else-if="b.kind==='table'" class="sk-table-scroll" tabindex="0" role="region" aria-label="Reference data table"><table class="sk-tabular"><thead><tr><th v-for="(cell,j) in b.headers" :key="j" scope="col">{{cell}}</th></tr></thead><tbody><tr v-for="(row,j) in b.rows" :key="j"><td v-for="(cell,k) in row" :key="k">{{cell}}</td></tr></tbody></table></div>
     </template>
   </div>
+  <dialog ref="imageViewer" class="reference-image-viewer" aria-label="Article image viewer" @close="closeFigure">
+    <div v-if="selectedFigure" class="reference-image-viewer-inner">
+      <div class="reference-image-toolbar"><span>Image detail</span><div class="reference-image-actions"><button type="button" :disabled="figureZoom<=1" aria-label="Zoom out" @click="zoomFigure(-.5)">−</button><span aria-live="polite">{{Math.round(figureZoom*100)}}%</span><button type="button" :disabled="figureZoom>=3" aria-label="Zoom in" @click="zoomFigure(.5)">+</button><button type="button" @click="closeFigure">Close</button></div></div>
+      <div class="reference-image-scroll"><img :src="selectedFigure.src" :alt="selectedFigure.alt" :style="{width:(figureZoom*100)+'%',maxWidth:'none'}"/></div>
+      <p v-if="selectedFigure.caption" class="sk-caption">{{selectedFigure.caption}}</p>
+    </div>
+  </dialog>
 </template>
 <style scoped>
 .reference-mobile-trigger{display:none}
@@ -101,4 +118,14 @@ pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-rad
 .reference-contents-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem}
 .reference-contents-close{border:1px solid var(--sk-border);border-radius:.5rem;background:var(--sk-surface);color:var(--sk-text);padding:.3rem .6rem;cursor:pointer}
 .reference-contents-close:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+.reference-figure-open{display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:zoom-in}
+.reference-figure-open:focus-visible{outline:3px solid var(--sk-action);outline-offset:4px}
+.reference-image-viewer{width:min(94vw,70rem);max-width:94vw;max-height:90vh;border:1px solid var(--sk-border);border-radius:1rem;background:var(--sk-surface);color:var(--sk-text);padding:1rem}
+.reference-image-viewer::backdrop{background:rgb(0 0 0 / .76)}
+.reference-image-toolbar,.reference-image-actions{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.reference-image-actions button{padding:.4rem .75rem;border:1px solid var(--sk-border);border-radius:.4rem;background:var(--sk-surface);color:var(--sk-text);cursor:pointer}
+.reference-image-actions button:disabled{opacity:.45;cursor:not-allowed}
+.reference-image-scroll{max-height:70vh;overflow:auto;overscroll-behavior:contain;margin-block:1rem}
+.reference-image-scroll img{display:block;height:auto}
 </style>
