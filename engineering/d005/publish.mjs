@@ -50,6 +50,9 @@ export function validate(pkg){
   // A published educational article must have a real body; empty drafts are allowed.
   if(type==='article'&&r.publication==='published'){
    if(!r.markdown.trim())fail('Published article requires non-empty Markdown')
+   if(!r.classification.length)fail('Published article requires at least one category')
+   if(!r.summary.trim())fail('Published article requires an editorial summary')
+   if(!r.markdown.replace(/^﻿/, '').trim())fail('Published article requires readable Markdown')
    const editorialProblems=validateArticleEditorialMarkdown(r.markdown)
    if(editorialProblems.length)fail('Invalid published article: '+editorialProblems.join('; '))
   }
