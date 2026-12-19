@@ -5,6 +5,7 @@ import {scopedSearch} from '../../shared/site/d005-content.ts'
 import {searchRecords,normalizeSearch} from '../../shared/site/discovery.ts'
 
 const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
+const closingCta=readFileSync(new URL('../../app/components/AppClosingCta.vue',import.meta.url),'utf8')
 const body=readFileSync(new URL('../../app/components/ReferenceBody.vue',import.meta.url),'utf8')
 
 test('D007 featured article is sourced from published search, not a hardcoded mock',()=>{
@@ -104,4 +105,9 @@ test('D007 reading progress is bounded, accessible and respects reduced motion',
  assert.match(body,/window\.addEventListener\('resize',updateReadingProgress\)/)
  assert.match(body,/window\.removeEventListener\('resize',updateReadingProgress\)/)
  assert.match(body,/@media\(prefers-reduced-motion:reduce\)/)
+})
+
+test('D007 cumulative browser error recovery uses reliable native homepage navigation',()=>{
+ assert.match(closingCta,/<a v-if="error" href="\/" class="sk-button sk-button--prominent closing-cta-button"/)
+ assert.doesNotMatch(closingCta,/@click="clearError/)
 })
