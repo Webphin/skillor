@@ -11,3 +11,10 @@ test('D007 article detail renders actual editorial metadata only for articles',(
  assert.match(detail,/rel="noopener noreferrer"/)
  assert.match(detail,/aria-labelledby="article-references-title"/)
 })
+
+test('D007 share action copies the canonical current URL with accessible feedback',()=>{
+ assert.match(detail,/async function shareArticle\(\)/)
+ assert.match(detail,/navigator\.clipboard\.writeText\(window\.location\.href\)/)
+ assert.match(detail,/role="status"\>\{\{articleShareStatus\}\}/)
+ assert.match(detail,/@click="shareArticle"/)
+})
