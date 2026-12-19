@@ -1,5 +1,6 @@
 import { discoverable, publicResult, searchRecords } from './discovery.ts'
 import { sections } from './navigation.ts'
+import { articleReadingMinutes } from './article-reading.ts'
 import { d005Limits as limits } from './d005-limits.ts'
 import type { SearchRequest, DirectoryDetail, ScopedSearchPage, ReviewDetailPayload, WebinarStatus, PublicResult } from '../../types/discovery.ts'
 import type { PracticeQuestion, PracticeFeedback } from '../../types/practice.ts'
@@ -101,5 +102,5 @@ export function detailPayload(rows:ContentRecord[],record:ContentRecord,authenti
  const categories=new Set(record.classification)
  const same=rows.filter(r=>r.type===record.type&&r.publicId!==record.publicId&&discoverable(r,true)&&r.classification.some(c=>categories.has(c)))
  const related=publicItems(same.sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||'')||a.publicId.localeCompare(b.publicId))).slice(0,4)
- return {markdown:record.markdown||'',body:[] as string[],related,modules,previous:i>0?siblings[i-1]||null:null,next:i>=0?siblings[i+1]||null:null,download:!!record.assetId,eventStatus:record.eventStatus||null,startsAt:record.startsAt||null,endsAt:record.endsAt||null,timeZone:record.timeZone||null,language:record.language||null,level:record.level||null,format:record.format||null,cancelled:!!record.cancelled,hasSolution:!!record.solutionMarkdown,solutionMarkdown:authenticated?record.solutionMarkdown||'':'',notesMarkdown:record.notesMarkdown||'',hasPractice:!!record.practice?.length,questions:authenticated?practiceQuestions(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
+ return {markdown:record.markdown||'',readingMinutes:record.type==='article'&&record.markdown?.trim()?articleReadingMinutes(record.markdown):null,body:[] as string[],related,modules,previous:i>0?siblings[i-1]||null:null,next:i>=0?siblings[i+1]||null:null,download:!!record.assetId,eventStatus:record.eventStatus||null,startsAt:record.startsAt||null,endsAt:record.endsAt||null,timeZone:record.timeZone||null,language:record.language||null,level:record.level||null,format:record.format||null,cancelled:!!record.cancelled,hasSolution:!!record.solutionMarkdown,solutionMarkdown:authenticated?record.solutionMarkdown||'':'',notesMarkdown:record.notesMarkdown||'',hasPractice:!!record.practice?.length,questions:authenticated?practiceQuestions(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
 }
