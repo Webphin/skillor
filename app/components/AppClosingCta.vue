@@ -113,9 +113,9 @@ const content = computed(() => error.value
       <div class="closing-cta-content">
         <h2 id="closing-cta-title">{{ content.title }}</h2>
         <p>{{ content.description }}</p>
-        <SkButton v-if="error" size="prominent" class="closing-cta-button" @click="clearError({ redirect: '/' })">
+        <a v-if="error" href="/" class="sk-button sk-button--prominent closing-cta-button">
           {{ content.label }} <SkillorIcon name="arrow" :size="20" />
-        </SkButton>
+        </a>
         <a v-else-if="content.to.startsWith('#') || content.to.startsWith('/api/')" :href="content.to" class="sk-button sk-button--prominent closing-cta-button">
           {{ content.label }} <SkillorIcon name="arrow" :size="20" />
         </a>
