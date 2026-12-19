@@ -111,7 +111,13 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
     return new Response(null,{status:302,headers:{location:permanent+'/learn','set-cookie':'session=opaque; Path=/; Secure; HttpOnly'}});
    }
    if(p==='/auth/logout')return new Response(null,{status:302,headers:{location:'https://skillor-us-prod.us.auth0.com/oidc/logout?client_id='+client+'&post_logout_redirect_uri='+encodeURIComponent(permanent),'set-cookie':'session=; Path=/; Max-Age=0'}});
-   if(p==='/'&&new Headers(opt.headers).get('accept')==='text/html')return new Response('<!doctype html><html><div id="__nuxt">Skillor</div></html>',{status:200,headers:{'content-type':'text/html'}});
+   const accept=new Headers(opt.headers).get('accept');
+   if(p==='/api/echo'||p==='/_nuxt/asset.js'||m==='POST')return new Response(accept);
+   if(p==='/'||p==='/learn'){
+    // The forwarding service can report 200 for its own HTML page.
+    const html=accept==='application/json'?'<div id="__nuxt">Skillor</div>':'<p>GitHub Codespaces</p>';
+    return new Response('<!doctype html><html>'+html+'</html>',{status:200,headers:{'content-type':'text/html'}});
+   }
    return new Response('application '+c.name,{status:200});
   }
   assert.equal(u.hostname,'api.github.com');
@@ -159,7 +165,9 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   clientHash=savedFingerprint;const ready=await open();assert.equal(ready.status,200);assert.equal((await ready.json()).sha,base);
   env.REVIEW_SMOKE_REVISION=base;env.REVIEW_SMOKE_EXPIRES=String(Date.now()+600000);
   const smoke=()=>d.fetch(new Request('https://review.internal/smoke',{method:'POST'}));
+  const beforeSmoke=calls.length;
   const sm=await (await smoke()).json();assert.equal(sm.status,200);assert.equal(sm.done,true);
+  assert.equal(calls.slice(beforeSmoke).filter(([,host,path])=>host.endsWith('.app.github.dev')&&path==='/').length,1);
   const before=calls.length;assert.equal((await (await smoke()).json()).done,true);assert.equal(calls.length,before);
   env.REVIEW_SMOKE_EXPIRES=String(Date.now()+601000);
   assert.equal((await (await smoke()).json()).status,200);
@@ -174,6 +182,14 @@ test('private lifecycle, revision-bound OAuth relay, cookie isolation, and clean
   const specific='https://pr-12-review.skillor.in';
   assert.equal((await browse(specific+'/',authCombined)).status,403);
   const website=await browse(specific+'/',authSpecific);assert.equal(website.status,200);assert.equal(await website.text(),'<!doctype html><html><div id="__nuxt">Skillor</div></html>');
+  const navigation={accept:'text/html,application/xhtml+xml,*/*;q=0.8','sec-fetch-dest':'document'};
+  const deepLink=await browse(specific+'/learn',authSpecific,navigation);
+  assert.match(await deepLink.text(),/id="__nuxt"/);
+  assert.equal(deepLink.headers.get('content-type'),'text/html');
+  assert.equal(await (await browse(specific+'/api/echo',authSpecific,navigation)).text(),navigation.accept);
+  assert.equal(await (await browse(specific+'/_nuxt/asset.js',authSpecific,{accept:'*/*'})).text(),'*/*');
+  const posted=await gateway.fetch(new Request(specific+'/learn',{method:'POST',headers:{'cf-access-jwt-assertion':authSpecific,accept:'text/html'}}),env);
+  assert.equal(await posted.text(),'text/html');
   loginClient='unapproved-client';assert.equal((await browse(specific+'/auth/login',authSpecific)).status,503);loginClient=client;
   const login=await browse(specific+'/auth/login',authSpecific);assert.equal(login.status,302);assert.equal(login.headers.get('location'),authUrl.href);assert.ok(!login.headers.get('set-cookie').includes('Domain='));
   const query='?code=not-a-real-code&state='+state;

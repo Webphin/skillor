@@ -119,8 +119,7 @@ export async function authorizationTargetChecks(location,status,hasCookie,client
  return checks.join(',')||'ok';
 }
 // Inspect only fixed boolean markers, never log private HTML or query strings.
-// Compare both Accept variants to distinguish a forwarding-service HTML page
-// from the app's own HTML without treating HTTP 200 alone as success.
+// A forwarding-service HTML page can also have HTTP status 200.
 export function homeDocumentChecks(status,type,html){
  const checks={
   html:type.toLowerCase().includes('text/html'),
@@ -132,17 +131,17 @@ export function homeDocumentChecks(status,type,html){
  };
  return {verified:status===200&&checks.html&&checks.document&&checks.nuxt&&checks.brand&&!checks.gateway&&!checks.forwarding,markers:Object.entries(checks).map(([k,v])=>k+'='+Number(v)).join(',')};
 }
-async function inspectHomeDocument(env,name,sha){
- for(const accept of ['text/html','application/json']){
-  try{
-   const r=await fetch(privateUrl(name,'/'),{headers:{'X-Github-Token':env.GITHUB_REVIEW_TOKEN,'X-Forwarded-Host':new URL(FIXED_ORIGIN).host,'X-Forwarded-Proto':'https',accept},redirect:'manual',signal:AbortSignal.timeout(15000),cache:'no-store'});
-   const html=await r.text(),type=r.headers.get('content-type')||'';
-   const result=homeDocumentChecks(r.status,type,html);
-   console.info('Review home document',sha.slice(0,12),accept,r.status,result.verified?'nuxt-skillor-html':'unverified-document',result.markers);
-   if(result.verified)return true;
-  }catch(e){console.warn('Review home document',sha.slice(0,12),accept,networkKind(e));}
- }
- return false;
+async function inspectHomeDocument(env,route){
+ const {slot,sha}=route;
+ try{
+  // Exercise the exact proxy used for a document navigation. A separate
+  // fallback request could pass even if browsers get a forwarding page.
+  const req=new Request(originForSlot(slot)+'/',{headers:{accept:'text/html,application/xhtml+xml,*/*;q=0.8','sec-fetch-dest':'document'}});
+  const r=await proxy(req,env,route,slot,null,AbortSignal.timeout(15000));
+  const result=homeDocumentChecks(r.status,r.headers.get('content-type')||'',await r.text());
+  console.info('Review home document',sha.slice(0,12),'proxy',r.status,result.verified?'nuxt-skillor-html':'unverified-document',result.markers);
+  return result.verified;
+ }catch(e){console.warn('Review home document',sha.slice(0,12),'proxy',networkKind(e));return false;}
 }
 async function inspectAuthorizationTarget(env,name,sha,client){
  try{
@@ -328,7 +327,7 @@ export class ReviewCoordinator{
   try{
    const result=await this.open('combined',expected);
    status=result.status;
-   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);const verified=await inspectHomeDocument(this.env,route.name,expected);if(!verified){status=503;detail='private application HTML is not verified';}else{const auth=await inspectAuthorizationTarget(this.env,route.name,expected,route.client);detail='exact revision and private application HTML verified; Auth0 '+auth+'; database '+route.database;if(auth!=='provider-login'||route.database!=='ok')status=503;}}
+   if(status===200){const route=await result.json();if(route.sha!==expected)throw new ReviewError('Smoke revision mismatch.',409);const verified=await inspectHomeDocument(this.env,route);if(!verified){status=503;detail='private application HTML is not verified';}else{const auth=await inspectAuthorizationTarget(this.env,route.name,expected,route.client);detail='exact revision and private application HTML verified; Auth0 '+auth+'; database '+route.database;if(auth!=='provider-login'||route.database!=='ok')status=503;}}
    else if(status===202){
     const body=await result.text();
     const match=body.match(/Current startup phase: ([A-Za-z0-9 :()_-]{1,120})\./);
@@ -533,7 +532,7 @@ async function unwrapAuthResponse(response){
  for(const cookie of v.cookies)h.append('set-cookie',cookie);
  return new Response(null,{status:v.status,headers:h});
 }
-async function proxy(req,env,route,slot,callback=null){
+async function proxy(req,env,route,slot,callback=null,signal){
  const u=new URL(req.url),publicOrigin=originForSlot(slot);
  // Auth0 echoes the gateway-only routing state. SDK 1.17.0 expects no
  // state for its PKCE-only transaction, so strip only our own verified state.
@@ -541,7 +540,15 @@ async function proxy(req,env,route,slot,callback=null){
  const origin=privateUrl(route.name,u.pathname+u.search);
  const opts={method:req.method,headers:applicationHeaders(req,env,publicOrigin),redirect:'manual',cache:'no-store'};
  const authRoute=['/auth/login','/auth/callback','/auth/logout'].includes(u.pathname);
- if(authRoute){opts.headers.set('X-Skillor-Review-Auth-Envelope','1');opts.headers.set('accept','application/json');}
+ if(authRoute)opts.headers.set('X-Skillor-Review-Auth-Envelope','1');
+ // The authenticated Codespaces transport can return its own HTML for a
+ // browser Accept header. Use the same server-to-server mode as the health
+ // probe for page reads only. Preserve the app's response type and cookies.
+ const pageRead=(req.method==='GET'||req.method==='HEAD')&&
+  !/^\/(?:api|_nuxt|_ipx)(?:\/|$)/.test(u.pathname)&&
+  (u.pathname==='/'||req.headers.get('sec-fetch-dest')==='document'||/\btext\/html\b/i.test(req.headers.get('accept')||''));
+ if(authRoute||pageRead)opts.headers.set('accept','application/json');
+ if(signal)opts.signal=signal;
  if(!['GET','HEAD'].includes(req.method)){opts.body=req.body;opts.duplex='half';}
  let upstream;
  try{upstream=await fetch(origin,opts);if(authRoute)upstream=await unwrapAuthResponse(upstream);}catch(e){if(e instanceof ReviewError)throw e;throw new ReviewError('The private application connection was interrupted. Reopen the review URL.',503);}
