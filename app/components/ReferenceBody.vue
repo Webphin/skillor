@@ -6,13 +6,54 @@ const anchorPrefix=useId()
 const anchor=(id:string)=>anchorPrefix+'-'+id
 const blocks=computed(()=>referenceBlocks(props.markdown))
 const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
+const mobileContentsOpen=ref(false)
+const contentsId=useId()
+const activeHeading=ref('')
+const mobileTrigger=ref<HTMLButtonElement|null>(null)
+const mobilePanel=ref<HTMLElement|null>(null)
+watch(mobileContentsOpen,async open=>{if(open){await nextTick();mobilePanel.value?.querySelector('a')?.focus({preventScroll:true})}})
+function dismissContents(restoreFocus=false){
+ mobileContentsOpen.value=false
+ if(restoreFocus)nextTick(()=>mobileTrigger.value?.focus())
+}
+function handleEscape(event:KeyboardEvent){
+ if(event.key==='Escape'&&mobileContentsOpen.value)dismissContents(true)
+ if(event.key==='Tab'&&mobileContentsOpen.value){
+  const links=[...(mobilePanel.value?.querySelectorAll<HTMLElement>('a,button')??[])]
+  if(!links.length)return
+  const first=links[0],last=links[links.length-1]
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus({preventScroll:true})}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus({preventScroll:true})}
+ }
+}
+function updateActiveHeading(){
+ if(!props.showContents||!headings.value.length)return
+ const threshold=140
+ let active=headings.value[0]?.id??''
+ for(const heading of headings.value){
+  const node=document.getElementById(anchor(heading.id))
+  if(node&&node.getBoundingClientRect().top<=threshold)active=heading.id
+ }
+ activeHeading.value=active
+}
+onMounted(()=>{
+ window.addEventListener('keydown',handleEscape)
+ window.addEventListener('scroll',updateActiveHeading,{passive:true})
+ updateActiveHeading()
+})
+onUnmounted(()=>{
+ window.removeEventListener('keydown',handleEscape)
+ window.removeEventListener('scroll',updateActiveHeading)
+})
 </script>
 <template>
-  <nav v-if="showContents&&headings.length>1" class="reference-contents" aria-label="On this page"><h2>On this page</h2><ul><li v-for="h in headings" :key="h.id"><a :href="'#'+anchor(h.id)">{{h.text}}</a></li></ul></nav>
+  <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><div class="reference-contents-heading"><h2>In this article</h2><button v-if="mobileContentsOpen" type="button" class="reference-contents-close" aria-label="Close article contents" @click="dismissContents(true)">Close</button></div><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
-      <h2 v-if="b.kind==='heading'" :id="anchor(b.id)">{{b.text}}</h2>
+      <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
+      <h3 v-else-if="b.kind==='heading'&&b.level===3" :id="anchor(b.id)">{{b.text}}</h3>
       <p v-else-if="b.kind==='paragraph'"><ReferenceInline :text="b.text"/></p>
+      <figure v-else-if="b.kind==='image'" class="reference-figure"><img :src="b.src" :alt="b.alt" loading="lazy" decoding="async"/><figcaption v-if="b.caption">{{b.caption}}</figcaption></figure>
       <pre v-else-if="b.kind==='code'"><code>{{b.text}}</code></pre>
       <blockquote v-else-if="b.kind==='callout'"><ReferenceInline :text="b.text"/></blockquote>
       <p v-else-if="b.kind==='equation'" class="equation"><code>{{b.text}}</code></p>
@@ -23,9 +64,41 @@ const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
   </div>
 </template>
 <style scoped>
+.reference-mobile-trigger{display:none}
+@media(max-width:63.999rem){:global(.sk-editorial) .reference-mobile-trigger{display:flex;position:fixed;z-index:35;bottom:1.25rem;right:1.25rem;gap:.75rem;align-items:center;padding:.85rem 1rem;border:1px solid var(--sk-border);border-radius:2rem;background:var(--sk-surface);color:var(--sk-text);box-shadow:0 .5rem 1.5rem rgb(0 0 0 / .15);cursor:pointer}:global(.sk-editorial) .reference-contents{display:none}:global(.sk-editorial) .reference-contents--open{display:block;position:fixed;z-index:34;bottom:4.75rem;right:1.25rem;left:1.25rem;max-height:60vh;overflow:auto;box-shadow:0 .5rem 2rem rgb(0 0 0 / .2)}}
+
 .reference-contents{margin-block-end:var(--sk-space-6);padding:var(--sk-space-4);background:var(--sk-surface);border-radius:var(--sk-radius-card)}
 .reference-contents h2{font-size:var(--sk-type-body);margin-block-start:0}
+@media(min-width:64rem){
+  :global(.sk-editorial) .reference-contents{position:sticky;top:calc(var(--sk-header-height) + 1rem);float:left;width:clamp(12rem,19vw,16rem);margin-inline-start:calc(-1 * clamp(13rem,20vw,17rem));max-height:calc(100vh - var(--sk-header-height) - 2rem);overflow:auto}
+}
+@media(max-width:63.999rem){
+  :global(.sk-editorial) .reference-contents:not(.reference-contents--open){display:none}
+  :global(.sk-editorial) .reference-contents--open{position:fixed;max-width:calc(100vw - 2.5rem);overflow-wrap:anywhere}
+}
 .reference-body h2{scroll-margin-block-start:calc(var(--sk-header-height) + 2rem)}
 .reference-body table{width:100%}
 .reference-body .sk-table-scroll{border:1px solid var(--sk-border);border-radius:var(--sk-radius-control)}
-pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-radius:var(--sk-radius-control)}blockquote{border-inline-start:3px solid var(--sk-border);padding-inline-start:1rem;margin-inline:0}</style>
+pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-radius:var(--sk-radius-control)}blockquote{border-inline-start:3px solid var(--sk-border);padding-inline-start:1rem;margin-inline:0}
+.reference-contents-subheading{padding-inline-start:1rem;font-size:.93em}
+.reference-body h3{scroll-margin-block-start:6rem;font-size:clamp(1.12rem,1.7vw,1.35rem)}
+.reference-body h2{scroll-margin-block-start:6rem}
+.reference-mobile-trigger:focus-visible,.reference-contents a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.reference-body{scroll-behavior:auto}}
+
+.reference-mobile-backdrop{display:none}
+@media(max-width:63.999rem){
+:global(.sk-editorial) .reference-mobile-backdrop{display:block;position:fixed;inset:0;z-index:33;background:rgb(0 0 0 / .32);border:0;cursor:pointer}
+:global(.sk-editorial) .reference-contents--open{background:var(--sk-surface);border:1px solid var(--sk-border);border-radius:1rem;padding:1rem}
+}
+
+.reference-contents a[aria-current="location"]{font-weight:700;color:var(--sk-action);border-inline-start:2px solid currentColor;padding-inline-start:.5rem}
+
+.reference-figure{margin:1.5rem 0;max-width:100%}
+.reference-figure img{display:block;max-width:100%;height:auto;object-fit:contain;border-radius:.5rem}
+.reference-figure figcaption{margin-block-start:.6rem;color:var(--sk-text-muted);font-size:.875rem;line-height:1.5}
+
+.reference-contents-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.reference-contents-close{border:1px solid var(--sk-border);border-radius:.5rem;background:var(--sk-surface);color:var(--sk-text);padding:.3rem .6rem;cursor:pointer}
+.reference-contents-close:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+</style>

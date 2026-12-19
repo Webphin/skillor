@@ -5,6 +5,7 @@ import {uuidv7} from '../../shared/site/reference-package.ts'
 import {isPublicId,isSlug} from '../../shared/site/navigation.ts'
 import {consistentDatabasePair} from '../../shared/site/auth-review.ts'
 import {referenceBlocks} from '../../shared/site/reference-markdown.ts'
+import {validateArticleEditorialMarkdown} from '../../shared/site/article-editorial.ts'
 import {d005ContentGroups as groups,d005Limits as limits} from '../../shared/site/d005-limits.ts'
 const states=['draft','published','archived'],id7=/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const fail=m=>{throw Error(m)}
@@ -19,7 +20,7 @@ const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{
 export function validate(pkg){
  if(!object(pkg)||!allowedFields(pkg,[...Object.keys(groups),'assets'])||!Array.isArray(pkg.assets)||Object.keys(groups).some(g=>!Array.isArray(pkg[g])))fail('Expected six independent content arrays and assets')
  if(pkg.assets.length>limits.assets)fail('Asset limit exceeded')
- const ids=new Set(),pubs=new Set(),assets=new Set();let moduleCount=0
+ const ids=new Set(),pubs=new Set(),assets=new Set(),articleSlugs=new Set();let moduleCount=0
  function internal(id){if(typeof id!=='string'||!id7.test(id)||ids.has(id))fail('Invalid or duplicated internal identity');ids.add(id)}
  for(const a of pkg.assets){
   if(!object(a)||!allowedFields(a,['id','filename','mime','text']))fail('Invalid reference asset')
@@ -42,6 +43,19 @@ export function validate(pkg){
   if(!object(r)||!allowedFields(r,[...baseFields,...sectionFields[type]]))fail('Invalid '+type+' fields')
   internal(r.id)
   if(r.type!==type||!canonicalPublicId(r.publicId)||pubs.has(r.publicId)||!isSlug(r.slug)||!text(r.title,240,true)||!text(r.summary,320)||!text(r.markdown,limits.markdown)||!states.includes(r.publication)||r.visibility!=='development'||!['open','authenticated'].includes(r.access)||!Array.isArray(r.classification)||r.classification.length>limits.classificationCount||new Set(r.classification).size!==r.classification.length||r.classification.some(c=>!text(c,limits.classificationLength,true)||c!==c.trim())||(r.assetId!==undefined&&!assets.has(r.assetId)))fail('Invalid '+type+' '+r.publicId)
+  if(type==='article'){
+   if(articleSlugs.has(r.slug))fail('Duplicate article slug')
+   articleSlugs.add(r.slug)
+  }
+  // A published educational article must have a real body; empty drafts are allowed.
+  if(type==='article'&&r.publication==='published'){
+   if(!r.markdown.trim())fail('Published article requires non-empty Markdown')
+   if(!r.classification.length)fail('Published article requires at least one category')
+   if(!r.summary.trim())fail('Published article requires an editorial summary')
+   if(!r.markdown.replace(/^﻿/, '').trim())fail('Published article requires readable Markdown')
+   const editorialProblems=validateArticleEditorialMarkdown(r.markdown)
+   if(editorialProblems.length)fail('Invalid published article: '+editorialProblems.join('; '))
+  }
   pubs.add(r.publicId)
   if(pubs.size>limits.records)fail('Dataset limit exceeded')
   for(const field of ['solutionMarkdown','notesMarkdown'])if(!optional(r,field,limits.markdown))fail('Invalid optional content section')
@@ -68,7 +82,7 @@ export function validate(pkg){
 }
 const all=p=>Object.keys(groups).flatMap(g=>p[g].flatMap(r=>r.type==='course'?[r,...r.modules.flatMap(m=>m.lessons)]:[r]))
 export function statusChange(pkg,id,state){if(!states.includes(state))fail('Invalid status');const r=all(pkg).find(x=>x.publicId===id)||pkg.courses.flatMap(c=>c.modules).find(m=>m.id===id);if(!r)fail('Unknown identity');r.publication=state;return pkg}
-export function createRecord(pkg,group,title,slug){if(!Object.hasOwn(groups,group)||!text(title,240,true)||!isSlug(slug))fail('Provide group, title and valid slug');const r={id:uuidv7(),publicId:randomUUID(),type:groups[group],title,slug,summary:'',markdown:'',classification:[],publication:'draft',visibility:'development',access:'open'};if(group==='courses')r.modules=[];if(group==='webinars')fail('Create webinar draft in package with explicit start/end/time zone');pkg[group].push(r);return r}
+export function createRecord(pkg,group,title,slug){if(!Object.hasOwn(groups,group)||!text(title,240,true)||!isSlug(slug))fail('Provide group, title and valid slug');if(group==='articles'&&pkg.articles.some(article=>article.slug===slug))fail('Duplicate article slug');const r={id:uuidv7(),publicId:randomUUID(),type:groups[group],title,slug,summary:'',markdown:'',classification:[],publication:'draft',visibility:'development',access:'open'};if(group==='webinars')fail('Create webinar draft in package with explicit start/end/time zone');if(group==='courses')r.modules=[];pkg[group].push(r);return r}
 async function apply(pkg){
  if(!consistentDatabasePair(process.env)||process.env.SKILLOR_D005_PUBLISH_CONFIRM!=='development'||new URL(process.env.DIRECT_URL).hostname!==process.env.SKILLOR_D005_DEVELOPMENT_HOST)fail('Refusing write: verified matching development database URLs and explicit environment confirmation required')
  const {PrismaClient}=await import('@prisma/client');const db=new PrismaClient()

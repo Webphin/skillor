@@ -1,5 +1,7 @@
 import type { SearchType, SectionKey } from './navigation.ts'
 import type { PracticeQuestion } from './practice.ts'
+import type { ArticleOutlineHeading } from './article.ts'
+import type { ArticleReference } from './article-reference.ts'
 
 export type PublicationStatus = 'draft' | 'published' | 'archived'
 export type ContentVisibility = 'reviewed' | 'development'
@@ -19,6 +21,7 @@ export interface PublicRecord {
   access: ContentAccess
   coursePublicId?: string
   eventStatus?: WebinarStatus
+  publishedAt?: string
 }
 
 export interface SearchRequest {
@@ -28,6 +31,7 @@ export interface SearchRequest {
   page: number
   category?: string
   eventStatus?: WebinarStatus
+  sort?: 'latest' | 'title'
 }
 
 export interface PublicResult {
@@ -43,9 +47,13 @@ export interface SearchPage {
   page: number
   pageSize: number
   categories: string[]
+  categoryCounts: Record<string,number>
 }
 
 export interface DirectoryDetail {
+  categories?: string[]
+  readingMinutes?: number
+  publishedAt?: string
   language?: string
   level?: string
   format?: string
@@ -104,6 +112,9 @@ export interface PublishedModule {
 /** Public detail projection. Protected content/feedback is included only after server authorization. */
 export interface ReviewDetailPayload {
   markdown: string
+  readingMinutes: number | null
+  articleOutline: ArticleOutlineHeading[]
+  articleReferences: ArticleReference[]
   body: string[]
   related: PublicResult[]
   modules: PublishedModule[]

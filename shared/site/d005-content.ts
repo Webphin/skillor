@@ -1,5 +1,8 @@
+import {articleReferences} from './article-references.ts'
+import {articleOutline} from './article-outline.ts'
 import { discoverable, publicResult, searchRecords } from './discovery.ts'
 import { sections } from './navigation.ts'
+import { articleReadingMinutes } from './article-reading.ts'
 import { d005Limits as limits } from './d005-limits.ts'
 import type { SearchRequest, DirectoryDetail, ScopedSearchPage, ReviewDetailPayload, WebinarStatus, PublicResult } from '../../types/discovery.ts'
 import type { PracticeQuestion, PracticeFeedback } from '../../types/practice.ts'
@@ -67,6 +70,7 @@ export function scopedSearch(rows: readonly ContentRecord[], req: SearchRequest)
     if (!row) continue
     const lessons = row.type === 'course' ? courseLessons.get(row.publicId.toLowerCase()) ?? [] : []
     directoryDetails[item.url] = {
+      ...(row.type==='article'?{categories:[...row.classification],readingMinutes:row.markdown?.trim()?articleReadingMinutes(row.markdown):undefined,publishedAt:row.publishedAt}:{}),
       language: row.language,
       level: row.level,
       format: row.format,
@@ -98,7 +102,8 @@ export function detailPayload(rows:ContentRecord[],record:ContentRecord,authenti
  const currentUrl=publicResult(record,rows,true)?.url
  const i=currentUrl?siblings.findIndex(r=>r.url===currentUrl):-1
  const modules=[...new Set(lessons.map(r=>r.modulePosition))].map(position=>({title:lessons.find(r=>r.modulePosition===position)?.moduleTitle||'Module',lessons:publicItems(lessons.filter(r=>r.modulePosition===position))}))
- const same=rows.filter(r=>r.type===record.type&&r.publicId!==record.publicId)
- const related=publicItems(same.sort((a,b)=>Number(b.classification.some(c=>record.classification.includes(c)))-Number(a.classification.some(c=>record.classification.includes(c)))||(b.publishedAt||'').localeCompare(a.publishedAt||''))).slice(0,4)
- return {markdown:record.markdown||'',body:[] as string[],related,modules,previous:i>0?siblings[i-1]||null:null,next:i>=0?siblings[i+1]||null:null,download:!!record.assetId,eventStatus:record.eventStatus||null,startsAt:record.startsAt||null,endsAt:record.endsAt||null,timeZone:record.timeZone||null,language:record.language||null,level:record.level||null,format:record.format||null,cancelled:!!record.cancelled,hasSolution:!!record.solutionMarkdown,solutionMarkdown:authenticated?record.solutionMarkdown||'':'',notesMarkdown:record.notesMarkdown||'',hasPractice:!!record.practice?.length,questions:authenticated?practiceQuestions(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
+ const categories=new Set(record.classification)
+ const same=rows.filter(r=>r.type===record.type&&r.publicId!==record.publicId&&discoverable(r,true)&&r.classification.some(c=>categories.has(c)))
+ const related=publicItems(same.sort((a,b)=>b.classification.filter(c=>categories.has(c)).length-a.classification.filter(c=>categories.has(c)).length||(b.publishedAt||'').localeCompare(a.publishedAt||'')||a.publicId.localeCompare(b.publicId))).slice(0,4)
+ return {markdown:record.markdown||'',readingMinutes:record.type==='article'&&record.markdown?.trim()?articleReadingMinutes(record.markdown):null,articleOutline:record.type==='article'?articleOutline(record.markdown||''):[],articleReferences:record.type==='article'?articleReferences(record.markdown||''):[],body:[] as string[],related,modules,previous:i>0?siblings[i-1]||null:null,next:i>=0?siblings[i+1]||null:null,download:!!record.assetId,eventStatus:record.eventStatus||null,startsAt:record.startsAt||null,endsAt:record.endsAt||null,timeZone:record.timeZone||null,language:record.language||null,level:record.level||null,format:record.format||null,cancelled:!!record.cancelled,hasSolution:!!record.solutionMarkdown,solutionMarkdown:authenticated?record.solutionMarkdown||'':'',notesMarkdown:record.notesMarkdown||'',hasPractice:!!record.practice?.length,questions:authenticated?practiceQuestions(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
 }

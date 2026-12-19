@@ -146,16 +146,20 @@ const route = useRoute()
 const data = computed(() => sectionFor(props.section))
 const query = ref(normalizeSearch(route.query,props.section).q)
 const category=ref(normalizeSearch(route.query,props.section).category||'')
+const articleSort=ref<'latest'|'title'>(normalizeSearch(route.query,props.section).sort||'latest')
 const eventStatus=ref<WebinarStatus | ''>(normalizeSearch(route.query,props.section).eventStatus||'')
-watch(() => route.fullPath, () => { query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'';eventStatus.value=normalizeSearch(route.query,props.section).eventStatus||'' })
+watch(() => route.fullPath, () => { articleSort.value=normalizeSearch(route.query,props.section).sort||'latest';query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'';eventStatus.value=normalizeSearch(route.query,props.section).eventStatus||'' })
 const request = computed(() => ({...normalizeSearch(route.query,props.section),scope:props.section}))
 const { data:results, status, error, refresh } = await useLazyFetch('/api/v1/discovery', { query: request, server: false })
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
+const articleFeatured = computed(() => props.section==='articles' && !request.value.q && !request.value.category && request.value.page===1 && results.value?.status==='ready' && results.value.items.length>1 ? results.value.items[0] : null)
+const directoryItems = computed(() => results.value?.status==='ready' ? (articleFeatured.value ? results.value.items.slice(1) : results.value.items) : [])
+
 const categories = computed(() => [...new Set([...(results.value?.status === 'ready' ? results.value.categories : []), ...(category.value ? [category.value] : [])])])
 function formatSchedule(start?:string,zone?:string){if(!start||!zone)return '';return new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(start))+' ('+zone+')'}
 useHead(() => ({ title: data.value.title + ' | Skillor' }))
-async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{}),...(props.section==='webinars'&&eventStatus.value?{eventStatus:eventStatus.value}:{})}}) }
-async function reset() { query.value=''; category.value=''; eventStatus.value=''; await navigateTo(data.value.path) }
+async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{}),...(props.section==='articles'&&articleSort.value==='title'?{sort:'title'}:{}),...(props.section==='webinars'&&eventStatus.value?{eventStatus:eventStatus.value}:{})}}) }
+async function reset() { query.value=''; category.value=''; eventStatus.value='';articleSort.value='latest'; await navigateTo(data.value.path) }
 </script>
 <template>
   <SkContainer :class="'d005-section-'+section">
@@ -174,6 +178,7 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
     </section>
     <SkSection heading-level="h2" heading-id="directory-title" :title="data.title" :description="data.description">
       <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference material for review, not a production catalogue<span v-if="section==='webinars'"> or live event listing</span>.</p>
+      <section v-if="section==='articles'&&categories.length" class="article-category-overview" aria-label="Explore article categories"><h2>Explore by subject</h2><div class="article-category-grid"><NuxtLink v-for="c in categories" :key="c" :to="{path:data.path,query:{category:c}}" class="article-category-tile"><SkillorIcon name="learning" :size="21"/><span>{{c}} <small v-if="results?.status==='ready'">({{results.categoryCounts[c]??0}})</small></span><SkillorIcon name="arrow" :size="16"/></NuxtLink></div></section>
       <div class="directory-discovery">
         <DiscoverySearchField
           id="section-query"
@@ -202,6 +207,13 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
               <option value="previous">Previous</option>
             </select>
           </label>
+          <label v-if="section==='articles'" class="directory-filter">
+            <span>Sort articles</span>
+            <select id="article-sort" v-model="articleSort" @change="search()">
+              <option value="latest">Latest first</option>
+              <option value="title">Title A–Z</option>
+            </select>
+          </label>
           <button v-if="query||category||eventStatus" class="reset-filters" type="button" @click="reset">Clear filters</button>
         </div>
       </div>
@@ -217,7 +229,12 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
         <template v-else-if="results?.status==='ready'"><div v-if="!results.items.length" class="sk-cta-panel">
           <p>No matching published content. Try removing the current search and filters.</p>
           <div class="sk-cta-actions"><SkButton @click="reset">Clear filters</SkButton><NuxtLink class="sk-button sk-button--secondary" to="/search">Search all content</NuxtLink></div>
-        </div><div v-else class="catalogue-grid"><SkCard v-for="item in results.items" :key="item.url"><p v-if="results.directoryDetails?.[item.url]?.format" class="content-kind">{{results.directoryDetails[item.url]?.format}}</p><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><p v-if="section==='learn'&&results.directoryDetails?.[item.url]" class="sk-caption">{{results.directoryDetails[item.url]?.lessons}} lessons · {{results.directoryDetails[item.url]?.modules}} modules<span v-if="results.directoryDetails[item.url]?.level"> · {{results.directoryDetails[item.url]?.level}}</span></p><p v-if="section==='webinars'&&results.directoryDetails?.[item.url]?.startsAt" class="sk-caption">{{results.directoryDetails[item.url]?.cancelled?'Cancelled':results.directoryDetails[item.url]?.eventStatus==='upcoming'?'Upcoming':'Previous'}} · {{formatSchedule(results.directoryDetails[item.url]?.startsAt,results.directoryDetails[item.url]?.timeZone)}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':section==='learn'?'View course':section==='articles'?'Read article':section==='careers'?'Explore career':section==='projects'?'View project':'View webinar'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></template>
+        </div><div v-else class="catalogue-collection">
+          <article v-if="articleFeatured" class="article-featured" aria-label="Featured article">
+            <div class="article-featured-art" aria-hidden="true"><SkillorIcon name="learning" :size="44"/></div>
+            <div class="article-featured-content"><p class="content-kind">Featured article</p><h3><NuxtLink :to="articleFeatured.url">{{articleFeatured.title}}</NuxtLink></h3><p>{{articleFeatured.summary}}</p><p v-if="results.directoryDetails?.[articleFeatured.url]" class="sk-caption"><span v-if="results.directoryDetails[articleFeatured.url]?.categories?.length">{{results.directoryDetails[articleFeatured.url]?.categories?.join(' · ')}}</span><span v-if="results.directoryDetails[articleFeatured.url]?.readingMinutes"> · {{results.directoryDetails[articleFeatured.url]?.readingMinutes}} min read</span></p><NuxtLink class="sk-button sk-button--secondary" :to="articleFeatured.url">Read article <SkillorIcon name="arrow" :size="18"/></NuxtLink></div>
+          </article>
+          <div class="catalogue-grid"><SkCard v-for="item in directoryItems" :key="item.url"><div v-if="section==='articles'" class="article-card-art" aria-hidden="true"><SkillorIcon name="learning" :size="28"/></div><p v-if="section==='articles'&&results.directoryDetails?.[item.url]?.categories?.length" class="content-kind">{{results.directoryDetails[item.url]?.categories?.join(' · ')}}</p><p v-if="results.directoryDetails?.[item.url]?.format" class="content-kind">{{results.directoryDetails[item.url]?.format}}</p><h3><NuxtLink :to="item.url">{{item.title}}</NuxtLink></h3><p>{{item.summary}}</p><p v-if="section==='articles'&&results.directoryDetails?.[item.url]?.readingMinutes" class="sk-caption">{{results.directoryDetails[item.url]?.readingMinutes}} min read</p><p v-if="section==='learn'&&results.directoryDetails?.[item.url]" class="sk-caption">{{results.directoryDetails[item.url]?.lessons}} lessons · {{results.directoryDetails[item.url]?.modules}} modules<span v-if="results.directoryDetails[item.url]?.level"> · {{results.directoryDetails[item.url]?.level}}</span></p><p v-if="section==='webinars'&&results.directoryDetails?.[item.url]?.startsAt" class="sk-caption">{{results.directoryDetails[item.url]?.cancelled?'Cancelled':results.directoryDetails[item.url]?.eventStatus==='upcoming'?'Upcoming':'Previous'}} · {{formatSchedule(results.directoryDetails[item.url]?.startsAt,results.directoryDetails[item.url]?.timeZone)}}</p><NuxtLink class="sk-button sk-button--secondary" :to="item.url">{{section==='resources'?'View resource':section==='learn'?'View course':section==='articles'?'Read article':section==='careers'?'Explore career':section==='projects'?'View project':'View webinar'}} <SkillorIcon name="arrow" :size="18"/></NuxtLink></SkCard></div></div></template>
         <p v-else>Published {{data.label.toLowerCase()}} content will appear here when its content service is connected. No sample records are represented as published content.</p>
         <nav v-if="results?.status==='ready'&&results.total>results.pageSize" aria-label="Catalogue pages"><NuxtLink v-if="results.page>1" :to="{path:data.path,query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:data.path,query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <NuxtLink v-if="section==='learn'" class="sk-button sk-button--secondary" to="/resources">Explore resources</NuxtLink>
@@ -267,4 +284,38 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 .content-kind { align-self:flex-start; background:var(--sk-surface-selected); color:var(--sk-action)!important; font-size:.75rem; font-weight:800; letter-spacing:.04em; padding:.35rem .65rem; border-radius:999px; margin:0; }
 .catalogue-status > nav { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding-block:1.5rem; }
 @media(prefers-reduced-motion:reduce) { .catalogue-grid .sk-card { transition:none; } }
+
+/* D007 featured article is real published content, never a fabricated placeholder. */
+.d005-section-articles .section-story{padding-block:clamp(1.5rem,3vw,3rem)}
+.d005-section-articles .story-hero{background:#fff3e3;border-radius:1.2rem;padding:clamp(1.25rem,3vw,2.5rem)}
+.d005-section-articles .story-example{background:rgba(255,255,255,.7);border-color:rgba(180,83,9,.16)}
+.article-featured{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);border:1px solid var(--sk-border);border-radius:1rem;overflow:hidden;margin-block:1.5rem 2.5rem;background:var(--sk-canvas)}
+.article-featured-art{display:grid;place-items:center;min-height:13rem;background:#fff3e3;color:#b45309}
+.article-featured-content{padding:clamp(1.25rem,3vw,2.5rem);display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;min-width:0}
+.article-featured-content h3{font-size:clamp(1.4rem,2.6vw,2rem);line-height:1.25;margin:0}
+.article-featured-content h3 a{color:var(--sk-heading);text-decoration:none}
+.article-featured-content h3 a:hover{color:var(--sk-action)}
+.article-featured-content>p:not(.content-kind){color:var(--sk-text-muted);line-height:1.6;margin:0}
+.article-featured-content .sk-button{margin-top:auto}
+@media(max-width:40rem){.article-featured{grid-template-columns:minmax(0,1fr)}.article-featured-art{min-height:7rem}.article-featured-content{padding:1.25rem}.d005-section-articles .story-hero{padding:1.25rem}}
+
+.d005-section-articles .article-card-art{display:grid;place-items:center;min-height:7.5rem;border-radius:.75rem;background:#fff3e3;color:#b45309;margin-bottom:.65rem}
+@media(max-width:40rem){
+.d005-section-articles .catalogue-grid{grid-template-columns:minmax(0,1fr);gap:.75rem}
+.d005-section-articles .catalogue-grid .sk-card{display:grid;grid-template-columns:4rem minmax(0,1fr) auto;column-gap:1rem;align-items:center;padding:1rem}
+.d005-section-articles .article-card-art{grid-row:1 / span 4;grid-column:1;min-height:4rem;margin:0}
+.d005-section-articles .catalogue-grid .sk-card h3{grid-column:2;grid-row:2;font-size:1.05rem}
+.d005-section-articles .catalogue-grid .sk-card>p{grid-column:2;margin:.1rem 0}
+.d005-section-articles .catalogue-grid .sk-card>p:not(.content-kind){display:none}
+.d005-section-articles .catalogue-grid .sk-card>.sk-button{grid-column:3;grid-row:1 / span 4;padding:.65rem;font-size:0;min-width:2.75rem;min-height:2.75rem;align-self:center}
+}
+
+.article-category-overview{margin-block:1.5rem 2rem}
+.article-category-overview h2{font-size:clamp(1.25rem,2vw,1.6rem);margin:0 0 1rem}
+.article-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.article-category-tile{display:flex;align-items:center;gap:.85rem;padding:1rem 1.2rem;border:1px solid var(--sk-border);border-radius:.8rem;background:var(--sk-canvas);color:var(--sk-heading);text-decoration:none;min-width:0}
+.article-category-tile>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.article-category-tile:hover,.article-category-tile:focus-visible{border-color:var(--sk-action)}
+.article-category-tile :first-child{color:#b45309}
+@media(max-width:40rem){.article-category-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
