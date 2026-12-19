@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
+const contentService=readFileSync(new URL('../../shared/site/d005-content.ts',import.meta.url),'utf8')
 const detail = readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
 
 test('D007 article detail renders actual editorial metadata only for articles',()=>{
@@ -30,4 +31,10 @@ test('D007 reader displays publication date, genuine subjects and source provena
  assert.match(detail,/resolved\.articleCategories\.join\(' · '\)/)
  assert.match(detail,/publishedDate\(resolved\.articlePublishedAt\)/)
  assert.match(detail,/sourceHostname\(reference\.url\)/)
+})
+
+test('D007 related articles are capped at three genuine same-category records',()=>{
+ assert.match(contentService,/r\.type===record\.type&&r\.publicId!==record\.publicId/)
+ assert.match(contentService,/r\.classification\.some\(c=>categories\.has\(c\)\)/)
+ assert.match(contentService,/\.slice\(0,3\)/)
 })
