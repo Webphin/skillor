@@ -73,7 +73,8 @@ onUnmounted(()=>{
   :global(.sk-editorial) .reference-contents{position:sticky;top:calc(var(--sk-header-height) + 1rem);float:left;width:clamp(12rem,19vw,16rem);margin-inline-start:calc(-1 * clamp(13rem,20vw,17rem));max-height:calc(100vh - var(--sk-header-height) - 2rem);overflow:auto}
 }
 @media(max-width:63.999rem){
-  :global(.sk-editorial) .reference-contents{position:relative;max-width:100%;overflow-wrap:anywhere}
+  :global(.sk-editorial) .reference-contents:not(.reference-contents--open){display:none}
+  :global(.sk-editorial) .reference-contents--open{position:fixed;max-width:calc(100vw - 2.5rem);overflow-wrap:anywhere}
 }
 .reference-body h2{scroll-margin-block-start:calc(var(--sk-header-height) + 2rem)}
 .reference-body table{width:100%}
