@@ -14,6 +14,10 @@ export function validateArticleEditorialMarkdown(markdown: string): string[] {
     if (!fence) readable.push(line)
   }
   if (fence) problems.push('Unclosed fenced code block')
+  for (const line of readable) {
+    const figure = /^\s*!\[([^\]\n]*)\]\(([^\s)]+)\)/.exec(line)
+    if (figure && !(figure[1]??'').trim()) problems.push('Educational image requires descriptive alt text')
+  }
   const links = /!?\[[^\]\n]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g
   for (const match of readable.join('\n').matchAll(links)) {
     const destination = (match[1] ?? '').trim()
