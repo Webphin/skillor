@@ -7,6 +7,6 @@ export function estimateReadingMinutes(markdown: string, wordsPerMinute = 225): 
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]*>/g, ' ')
     .replace(/[#*_~|>\[\]{}()]/g, ' ')
-  const words = readable.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu)?.length ?? 0
+  const words = readable.match(/[\p{L}\p{M}\p{N}]+(?:['’.-][\p{L}\p{M}\p{N}]+)*/gu)?.length ?? 0
   return Math.max(1, Math.ceil(words / rate))
 }
