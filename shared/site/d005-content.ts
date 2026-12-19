@@ -70,6 +70,7 @@ export function scopedSearch(rows: readonly ContentRecord[], req: SearchRequest)
     if (!row) continue
     const lessons = row.type === 'course' ? courseLessons.get(row.publicId.toLowerCase()) ?? [] : []
     directoryDetails[item.url] = {
+      ...(row.type==='article'?{categories:[...row.classification],readingMinutes:row.markdown?.trim()?articleReadingMinutes(row.markdown):undefined,publishedAt:row.publishedAt}:{}),
       language: row.language,
       level: row.level,
       format: row.format,
