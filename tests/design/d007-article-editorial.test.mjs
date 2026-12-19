@@ -31,3 +31,8 @@ test('D007 article URLs remain unique even when public identities differ',()=>{
  clone.slug='distinct-article-url'
  assert.equal(validate(p),p)
 })
+
+test('D007 editorial validation rejects credentialed external links',()=>{
+ assert.ok(validateArticleEditorialMarkdown('[Source](https://user:pass@example.org/study)').length>0)
+ assert.deepEqual(validateArticleEditorialMarkdown('[Source](https://example.org/study)'),[])
+})
