@@ -25,3 +25,9 @@ test('D007 reading time is projected only for articles with body text',()=>{
  assert.equal(detailPayload(safe,other,false).readingMinutes,null)
  assert.equal(detailPayload(safe,{...article,markdown:''},false).readingMinutes,null)
 })
+
+test('D007 reading estimate excludes tilde fences and handles empty drafts',()=>{
+ assert.equal(articleReadingMinutes('~~~js\n'+Array(300).fill('hidden').join(' ')+'\n~~~\nVisible words'),1)
+ assert.equal(articleReadingMinutes('~~~js\n'+Array(300).fill('hidden').join(' ')+'\n~~~'),0)
+ assert.equal(articleReadingMinutes(''),0)
+})
