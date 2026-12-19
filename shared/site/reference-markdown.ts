@@ -51,6 +51,8 @@ export function referenceBlocks(source:string):ReferenceBlock[]{
 export function inlineTokens(text:string):InlineToken[]{
  const tokens:InlineToken[]=[];let at=0
  const pattern=/\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)|\$([^$\n]+)\$/g
- for(const m of text.matchAll(pattern)){const index=m.index??0;if(index>at)tokens.push({kind:'text',text:text.slice(at,index)});if(m[1])tokens.push({kind:'strong',text:m[1]});else if(m[2])tokens.push({kind:'emphasis',text:m[2]});else if(m[3])tokens.push({kind:'code',text:m[3]});else if(m[4]&&m[5]){const url=m[5];if(/^https:\/\/[^\s]+$/.test(url)||/^\/(?!\/)[a-zA-Z0-9/._?=&%#-]+$/.test(url))tokens.push({kind:'link',text:m[4],url});else tokens.push({kind:'text',text:m[4]})}else if(m[6])tokens.push({kind:'equation',text:m[6]});at=index+m[0].length}
+ for(const m of text.matchAll(pattern)){const index=m.index??0;if(index>at)tokens.push({kind:'text',text:text.slice(at,index)});if(m[1])tokens.push({kind:'strong',text:m[1]});else if(m[2])tokens.push({kind:'emphasis',text:m[2]});else if(m[3])tokens.push({kind:'code',text:m[3]});else if(m[4]&&m[5]){const url=m[5];let safe=/^\/(?!\/)[a-zA-Z0-9/._?=&%#-]+$/.test(url)
+   if(/^https:\/\//i.test(url)){try{const parsed=new URL(url);safe=parsed.protocol==='https:'&&!!parsed.hostname&&!parsed.username&&!parsed.password&&!/[\x00-\x1f\x7f]/.test(url)}catch{safe=false}}
+   if(safe)tokens.push({kind:'link',text:m[4],url});else tokens.push({kind:'text',text:m[4]})}else if(m[6])tokens.push({kind:'equation',text:m[6]});at=index+m[0].length}
  if(at<text.length)tokens.push({kind:'text',text:text.slice(at)});return tokens
 }
