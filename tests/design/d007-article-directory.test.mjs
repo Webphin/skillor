@@ -18,7 +18,7 @@ test('D007 article navigation supports mobile disclosure and unique accessible c
  assert.match(body,/:aria-expanded="mobileContentsOpen"/)
  assert.match(body,/:aria-controls="contentsId"/)
  assert.match(body,/:id="contentsId"/)
- assert.match(body,/@click="mobileContentsOpen=false"/)
+ assert.match(body,/@click="dismissContents\(\)"/)
 })
 
 test('D007 category overview uses available categories and real filtered navigation',()=>{
@@ -26,4 +26,12 @@ test('D007 category overview uses available categories and real filtered navigat
  assert.match(directory,/v-for="c in categories"/)
  assert.match(directory,/query:\{category:c\}/)
  assert.match(directory,/article-category-grid/)
+})
+
+test('D007 outline preserves nested headings and accessible mobile dismissal',()=>{
+ assert.match(body,/b\.level===3/)
+ assert.match(body,/reference-contents-subheading/)
+ assert.match(body,/event\.key==='Escape'/)
+ assert.match(body,/mobileTrigger\.value\?\.focus\(\)/)
+ assert.match(body,/reference-mobile-backdrop/)
 })
