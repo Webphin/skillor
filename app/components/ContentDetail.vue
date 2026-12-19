@@ -112,6 +112,9 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .detail-main :deep(h2) { font-size:clamp(1.35rem,2.3vw,1.85rem); letter-spacing:-.03em; margin-block:2.5rem 1.25rem; }
 .detail-main :deep(p) { line-height:1.75; }
 .detail-main li { margin-block:.65rem; }
+@media(min-width:64rem) { .sk-editorial { display:grid;grid-template-columns:minmax(11rem,14rem) minmax(0,1fr);gap:clamp(1.5rem,3vw,3rem);align-items:start; } }
+.sk-editorial :deep(.reference-body) { max-inline-size:49rem;min-inline-size:0; }
+
 .reference-illustration { max-width:26rem; margin:0 auto 2rem; text-align:center; }
 .reference-illustration figcaption { font-size:var(--sk-type-secondary); color:var(--sk-text-muted); }
 .curriculum-heading { border-block-start:1px solid var(--sk-border); padding-block-start:2rem; }
