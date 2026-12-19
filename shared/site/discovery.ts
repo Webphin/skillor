@@ -16,8 +16,9 @@ export function normalizeSearch(input: Record<string, unknown>, scope: SectionKe
   const type = isType(input.type) && (!scope || sectionByType[input.type]===scope) ? input.type : ''
   const page = typeof input.page==='string' && /^[1-9][0-9]{0,3}$/.test(input.page) ? Math.min(Number(input.page),100) : 1
   const category=typeof input.category==='string'?input.category.trim().slice(0,120):''
+  const sort=scope==='articles'&&(input.sort==='latest'||input.sort==='title')?input.sort:undefined
   const eventStatus=scope==='webinars'&&(input.eventStatus==='upcoming'||input.eventStatus==='previous')?input.eventStatus:undefined
-  return { q:boundedQuery(input.q), type, scope, page,...(category?{category}:{}),...(eventStatus?{eventStatus}:{}) }
+  return { q:boundedQuery(input.q), type, scope, page,...(category?{category}:{}),...(eventStatus?{eventStatus}:{}),...(sort?{sort}:{}) }
 }
 export function discoverable(r: PublicRecord, allowDevelopment=false): boolean {
   return r.publication==='published' && (r.visibility==='reviewed'||allowDevelopment&&r.visibility==='development') && isType(r.type) &&
@@ -71,7 +72,19 @@ export function searchRecords(records: readonly PublicRecord[], req: SearchReque
     if (result) results.push(result)
   }
 
-  results.sort((a, b) => Number(b.title.toLowerCase().includes(q)) - Number(a.title.toLowerCase().includes(q)) || a.title.localeCompare(b.title) || a.url.localeCompare(b.url))
+  if(req.scope==='articles'&&req.sort!=='title'&&!q){
+    const publishedByUrl=new Map<string,number>()
+    for(const record of published){
+      if(record.type!=='article')continue
+      const projected=projectRecord(record)
+      if(!projected)continue
+      const time=Date.parse(record.publishedAt??'')
+      publishedByUrl.set(projected.url,Number.isFinite(time)?time:0)
+    }
+    results.sort((a,b)=>(publishedByUrl.get(b.url)??0)-(publishedByUrl.get(a.url)??0)||a.title.localeCompare(b.title)||a.url.localeCompare(b.url))
+  }else{
+    results.sort((a, b) => Number(b.title.toLowerCase().includes(q)) - Number(a.title.toLowerCase().includes(q)) || a.title.localeCompare(b.title) || a.url.localeCompare(b.url))
+  }
   const lastPage = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
   const page = Math.min(Number.isInteger(req.page) && req.page > 0 ? req.page : 1, lastPage)
   const start = (page - 1) * PAGE_SIZE
