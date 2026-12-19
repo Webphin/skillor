@@ -6,9 +6,10 @@ const anchorPrefix=useId()
 const anchor=(id:string)=>anchorPrefix+'-'+id
 const blocks=computed(()=>referenceBlocks(props.markdown))
 const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
+const mobileContentsOpen=ref(false)
 </script>
 <template>
-  <nav v-if="showContents&&headings.length>1" class="reference-contents" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id"><a :href="'#'+anchor(h.id)">{{h.text}}</a></li></ul></nav>
+  <button v-if="showContents&&headings.length>1" class="reference-mobile-trigger" type="button" :aria-expanded="mobileContentsOpen" aria-controls="article-mobile-contents" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><nav v-if="showContents&&headings.length>1" id="article-mobile-contents" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id"><a :href="'#'+anchor(h.id)" @click="mobileContentsOpen=false">{{h.text}}</a></li></ul></nav>
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'" :id="anchor(b.id)">{{b.text}}</h2>
@@ -23,6 +24,9 @@ const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
   </div>
 </template>
 <style scoped>
+.reference-mobile-trigger{display:none}
+@media(max-width:63.999rem){:global(.sk-editorial) .reference-mobile-trigger{display:flex;position:fixed;z-index:35;bottom:1.25rem;right:1.25rem;gap:.75rem;align-items:center;padding:.85rem 1rem;border:1px solid var(--sk-border);border-radius:2rem;background:var(--sk-surface);color:var(--sk-text);box-shadow:0 .5rem 1.5rem rgb(0 0 0 / .15);cursor:pointer}:global(.sk-editorial) .reference-contents{display:none}:global(.sk-editorial) .reference-contents--open{display:block;position:fixed;z-index:34;bottom:4.75rem;right:1.25rem;left:1.25rem;max-height:60vh;overflow:auto;box-shadow:0 .5rem 2rem rgb(0 0 0 / .2)}}
+
 .reference-contents{margin-block-end:var(--sk-space-6);padding:var(--sk-space-4);background:var(--sk-surface);border-radius:var(--sk-radius-card)}
 .reference-contents h2{font-size:var(--sk-type-body);margin-block-start:0}
 @media(min-width:64rem){
