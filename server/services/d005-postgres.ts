@@ -1,7 +1,8 @@
 // Isolated D005 development adapter. No production or D004 table access.
 import { prisma } from '../utils/db'
 import { reviewTargetConfirmed } from '../../shared/site/auth-review'
-import {discoverable,resolveDetail} from '../../shared/site/discovery'
+import {resolveDetail} from '../../shared/site/discovery'
+import {eligiblePublishedAsset} from '../../shared/site/article-access'
 import {scopedSearch,featuredRecords} from '../../shared/site/d005-content'
 import {d005Limits as limits} from '../../shared/site/d005-limits'
 import type { DatabaseClient, ContentDetailRow } from '../../types/server/database.ts'
@@ -57,7 +58,7 @@ export const d005Postgres={
  async downloadable(id:string){
   guard();return prisma.$transaction(async tx=>{
    const rows=await list(tx),record=rows.find(r=>r.publicId===id)
-   if(!record||!discoverable(record,true))return null
+   if(!record||!eligiblePublishedAsset(record))return null
    const content=await body(tx,record.type,id);if(!content?.assetId)return null
    const assets=await tx.$queryRaw<DownloadableAsset[]>`SELECT filename,mime,reference_text AS text FROM skillor_d005_review.media_asset WHERE id=${content.assetId}::uuid`
    return assets[0]||null
@@ -65,7 +66,7 @@ export const d005Postgres={
  },
  async questions(id:string){
   guard();return prisma.$transaction(async tx=>{
-   const record=(await list(tx)).find(r=>r.publicId===id&&discoverable(r,true)&&(r.type==='lesson'||r.type==='project'))
+   const record=(await list(tx)).find(r=>r.publicId===id&&eligiblePublishedAsset(r)&&(r.type==='lesson'||r.type==='project'))
    if(!record)return []
    return (await body(tx,record.type,id))?.practice||[]
   },{isolationLevel:'RepeatableRead'})
