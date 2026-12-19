@@ -107,3 +107,10 @@ test('D007 rejected authoring commands do not partially mutate package',()=>{
  assert.throws(()=>statusChange(p,'00000000-0000-4000-8000-000000000000','published'),/Unknown identity/)
  assert.equal(JSON.stringify(p),before)
 })
+
+test('D007 duplicate article authoring is rejected without mutating existing content',()=>{
+ const p=structuredClone(pkg)
+ const before=JSON.stringify(p)
+ assert.throws(()=>createRecord(p,'articles','Duplicate article',p.articles[0].slug),/Duplicate article slug/)
+ assert.equal(JSON.stringify(p),before)
+})
