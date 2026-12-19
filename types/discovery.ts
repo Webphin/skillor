@@ -104,6 +104,7 @@ export interface PublishedModule {
 /** Public detail projection. Protected content/feedback is included only after server authorization. */
 export interface ReviewDetailPayload {
   markdown: string
+  readingMinutes: number | null
   body: string[]
   related: PublicResult[]
   modules: PublishedModule[]
