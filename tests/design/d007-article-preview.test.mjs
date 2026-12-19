@@ -13,7 +13,7 @@ test('D007 editorial preview escapes markup, renders blocks and never embeds exe
  assert.match(html,/<figcaption>Example caption<\/figcaption>/)
  assert.match(html,/<table>/)
  assert.match(html,/Content-Security-Policy/)
- assert.match(html,/default-src &#39;none&#39;/)
+ assert.match(html,/default-src 'none'/)
  assert.doesNotMatch(html,/<script/)
 })
 test('D007 preview rejects non-article records',()=>{
