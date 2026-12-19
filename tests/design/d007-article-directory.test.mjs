@@ -100,6 +100,8 @@ test('D007 code examples provide copy control and accessible status',()=>{
 
 test('D007 reading progress is bounded, accessible and respects reduced motion',()=>{
  assert.match(body,/aria-label="Article reading progress"/)
+ assert.match(body,/const content=articleRoot.value/)
+ assert.match(body,/ref="articleRoot" class="reference-body"/)
  assert.match(body,/:aria-valuenow="readingProgress"/)
  assert.match(body,/Math\.min\(100,Math\.max\(0,/)
  assert.match(body,/window\.addEventListener\('resize',updateReadingProgress\)/)
