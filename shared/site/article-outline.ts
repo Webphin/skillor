@@ -1,8 +1,4 @@
-export interface ArticleOutlineHeading {
-  level: 2 | 3
-  title: string
-  anchor: string
-}
+import type { ArticleOutlineHeading } from '../../types/article.ts'
 
 /** Stable, unique anchors for editorial metadata. Ignores fenced code. */
 export function articleOutline(markdown: string): ArticleOutlineHeading[] {
