@@ -91,6 +91,8 @@ test('D007 publisher prevents empty published articles but allows empty drafts',
  statusChange(p,draft.publicId,'published')
  assert.throws(()=>validate(p),/Published article requires non-empty Markdown/)
  draft.markdown='   # Introduction  '
+ draft.summary='An introductory article'
+ draft.classification=['Finance']
  assert.equal(validate(p),p)
  draft.markdown=''
  statusChange(p,draft.publicId,'draft')
