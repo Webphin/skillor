@@ -1,0 +1,22 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+
+const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
+const body=readFileSync(new URL('../../app/components/ReferenceBody.vue',import.meta.url),'utf8')
+
+test('D007 featured article is sourced from published search, not a hardcoded mock',()=>{
+ assert.match(directory,/results\.value\?\.status==='ready'/)
+ assert.match(directory,/results\.value\.items\.length>1/)
+ assert.match(directory,/results\.value\.items\[0\]/)
+ assert.match(directory,/results\.value\.items\.slice\(1\)/)
+ assert.match(directory,/v-if="articleFeatured"/)
+ assert.match(directory,/v-for="item in directoryItems"/)
+})
+test('D007 article navigation supports mobile disclosure and unique accessible controls',()=>{
+ assert.match(body,/const mobileContentsOpen=ref\(false\)/)
+ assert.match(body,/:aria-expanded="mobileContentsOpen"/)
+ assert.match(body,/:aria-controls="contentsId"/)
+ assert.match(body,/:id="contentsId"/)
+ assert.match(body,/@click="mobileContentsOpen=false"/)
+})
