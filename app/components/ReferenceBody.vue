@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ReferenceBodyProps } from '../../types/ui'
+import type { ArticleFigure } from '../../types/markdown'
 import {referenceBlocks} from '~~/shared/site/reference-markdown'
 const props=defineProps<ReferenceBodyProps>()
 const anchorPrefix=useId()
@@ -10,9 +11,9 @@ const mobileContentsOpen=ref(false)
 const contentsId=useId()
 const activeHeading=ref('')
 const imageViewer=ref<HTMLDialogElement|null>(null)
-const selectedFigure=ref<{src:string;alt:string;caption?:string}|null>(null)
+const selectedFigure=ref<ArticleFigure|null>(null)
 const figureZoom=ref(1)
-function openFigure(figure:{src:string;alt:string;caption?:string}){
+function openFigure(figure:ArticleFigure){
  selectedFigure.value=figure
  figureZoom.value=1
  nextTick(()=>imageViewer.value?.showModal())
