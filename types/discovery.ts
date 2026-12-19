@@ -1,5 +1,6 @@
 import type { SearchType, SectionKey } from './navigation.ts'
 import type { PracticeQuestion } from './practice.ts'
+import type { ArticleOutlineHeading } from '../shared/site/article-outline.ts'
 
 export type PublicationStatus = 'draft' | 'published' | 'archived'
 export type ContentVisibility = 'reviewed' | 'development'
@@ -105,6 +106,7 @@ export interface PublishedModule {
 export interface ReviewDetailPayload {
   markdown: string
   readingMinutes: number | null
+  articleOutline: ArticleOutlineHeading[]
   body: string[]
   related: PublicResult[]
   modules: PublishedModule[]
