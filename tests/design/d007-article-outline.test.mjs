@@ -48,3 +48,8 @@ test('D007 image after a paragraph remains a separate responsive figure',()=>{
  const blocks=referenceBlocks('A useful explanation.\n![A labelled chart](/images/chart.svg)\nNext paragraph.')
  assert.deepEqual(blocks.map(b=>b.kind),['paragraph','image','paragraph'])
 })
+
+test('D007 rendering does not load credential-bearing remote figures',()=>{
+ const blocks=referenceBlocks('![Private](https://user:pass@example.org/image.png)')
+ assert.equal(blocks.some(b=>b.kind==='image'),false)
+})
