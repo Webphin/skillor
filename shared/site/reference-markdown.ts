@@ -8,6 +8,14 @@ export function referenceBlocks(source:string):ReferenceBlock[]{
  const cells=(v:string)=>v.trim().replace(/^\||\|$/g,'').split('|').map(s=>s.trim())
  while(i<lines.length){
   const line=at(i).trim();if(!line){i++;continue}
+  const image=/^!\[([^\]\n]*)\]\(([^\s)]+)\)(?:\s+\*([^*\n]+)\*)?$/.exec(line)
+  if(image){
+   const src=image[2]??''
+   const safe=/^https:\/\/[^\s]+$/.test(src)||/^\/(?!\/)[a-zA-Z0-9/._?=&%#-]+$/.test(src)
+   if(safe)blocks.push({kind:'image',alt:image[1]??'',src,caption:image[3]})
+   else blocks.push({kind:'paragraph',text:image[1]??''})
+   i++;continue
+  }
   if(line.startsWith('```')){const language=line.slice(3).trim();const body:string[]=[];i++;while(i<lines.length&&!at(i).trim().startsWith('```'))body.push(at(i++));if(i<lines.length)i++;blocks.push({kind:'code',text:body.join('\n'),language});continue}
   if(line.startsWith('> ')){const body:string[]=[];while(i<lines.length&&at(i).trim().startsWith('> '))body.push(at(i++).trim().slice(2));blocks.push({kind:'callout',text:body.join(' ')});continue}
   if(line.startsWith('$$')&&line.endsWith('$$')&&line.length>4){blocks.push({kind:'equation',text:line.slice(2,-2)});i++;continue}
