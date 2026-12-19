@@ -96,3 +96,12 @@ test('D007 code examples provide copy control and accessible status',()=>{
  assert.match(body,/role="status"/)
  assert.match(body,/reference-code-example pre\{margin:0;padding:1rem;overflow-x:auto/)
 })
+
+test('D007 reading progress is bounded, accessible and respects reduced motion',()=>{
+ assert.match(body,/aria-label="Article reading progress"/)
+ assert.match(body,/:aria-valuenow="readingProgress"/)
+ assert.match(body,/Math\.min\(100,Math\.max\(0,/)
+ assert.match(body,/window\.addEventListener\('resize',updateReadingProgress\)/)
+ assert.match(body,/window\.removeEventListener\('resize',updateReadingProgress\)/)
+ assert.match(body,/@media\(prefers-reduced-motion:reduce\)/)
+})
