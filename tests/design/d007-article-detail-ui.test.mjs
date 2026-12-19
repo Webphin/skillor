@@ -18,3 +18,10 @@ test('D007 share action copies the canonical current URL with accessible feedbac
  assert.match(detail,/role="status"\>\{\{articleShareStatus\}\}/)
  assert.match(detail,/@click="shareArticle"/)
 })
+
+test('D007 related article cards reuse eligible same-system result data',()=>{
+ assert.match(detail,/section==='articles'[^\n]*class="article-related-grid"/)
+ assert.match(detail,/v-for="item in resolved\.related"/)
+ assert.match(detail,/\{\{item\.summary\}\}/)
+ assert.match(detail,/class="article-related-action"/)
+})
