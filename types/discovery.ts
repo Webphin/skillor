@@ -21,6 +21,7 @@ export interface PublicRecord {
   access: ContentAccess
   coursePublicId?: string
   eventStatus?: WebinarStatus
+  publishedAt?: string
 }
 
 export interface SearchRequest {
@@ -30,6 +31,7 @@ export interface SearchRequest {
   page: number
   category?: string
   eventStatus?: WebinarStatus
+  sort?: 'latest' | 'title'
 }
 
 export interface PublicResult {
