@@ -108,6 +108,7 @@ test('D007 reading progress is bounded, accessible and respects reduced motion',
 })
 
 test('D007 cumulative browser error recovery uses reliable native homepage navigation',()=>{
- assert.match(closingCta,/<a v-if="error" href="\/" class="sk-button sk-button--prominent closing-cta-button"/)
- assert.doesNotMatch(closingCta,/@click="clearError/)
+ assert.match(closingCta,/<SkButton v-if="error"/)
+ assert.match(closingCta,/@click="recoverHome"/)
+ assert.match(closingCta,/window.location.assign\('\/'\)/)
 })
