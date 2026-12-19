@@ -58,3 +58,16 @@ test('document title defaults and homepage/error titles are explicit',()=>{
  assert.ok(home.includes("title: 'Skillor | Understand Business. Build Practical Skills.'"))
  assert.ok(errorPage.includes('Page Not Found | Skillor'))
 })
+
+test('D007 related articles require shared classification and published eligibility',()=>{
+ const article=rows.find(r=>r.type==='article'&&r.publication==='published')
+ assert.ok(article)
+ const candidates=structuredClone(rows.filter(r=>r.type==='article'))
+ const unrelated={...candidates[0],publicId:'11111111-1111-4111-8111-111111111111',classification:['Unrelated D007'],publication:'published'}
+ const unpublished={...candidates[0],publicId:'22222222-2222-4222-8222-222222222222',classification:[...article.classification],publication:'draft'}
+ const payload=detailPayload([...candidates,unrelated,unpublished],article,false)
+ assert.ok(payload.related.every(r=>r.url!==('/articles/'+unrelated.publicId+'/'+unrelated.slug)))
+ assert.ok(payload.related.every(r=>r.url!==('/articles/'+unpublished.publicId+'/'+unpublished.slug)))
+ const isolated=detailPayload([article,unrelated],article,false)
+ assert.deepEqual(isolated.related,[])
+})
