@@ -2,10 +2,20 @@
 export function validateArticleEditorialMarkdown(markdown: string): string[] {
   const problems: string[] = []
   if (!markdown.trim()) problems.push('Article body is empty')
-  const fences = markdown.match(/^\s*\`\`\`/gm)?.length ?? 0
-  if (fences % 2 !== 0) problems.push('Unclosed fenced code block')
+  let fence: string | null = null
+  const readable: string[] = []
+  for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
+    const marker = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1]
+    if (marker) {
+      if (!fence) fence = marker
+      else if (marker[0] === fence[0] && marker.length >= fence.length) fence = null
+      continue
+    }
+    if (!fence) readable.push(line)
+  }
+  if (fence) problems.push('Unclosed fenced code block')
   const links = /!?\[[^\]\n]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g
-  for (const match of markdown.matchAll(links)) {
+  for (const match of readable.join('\n').matchAll(links)) {
     const destination = (match[1] ?? '').trim()
     let safeExternal = false
     if (/^https:\/\//i.test(destination)) {
