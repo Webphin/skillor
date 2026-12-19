@@ -1,6 +1,6 @@
 import type { SearchType, SectionKey } from './navigation.ts'
 import type { PracticeQuestion } from './practice.ts'
-import type { ArticleOutlineHeading } from '../shared/site/article-outline.ts'
+import type { ArticleOutlineHeading } from './article.ts'
 
 export type PublicationStatus = 'draft' | 'published' | 'archived'
 export type ContentVisibility = 'reviewed' | 'development'
