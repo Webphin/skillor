@@ -12,7 +12,7 @@ export function validateArticleEditorialMarkdown(markdown: string): string[] {
       try {
         const parsed = new URL(destination)
         safeExternal = parsed.protocol === 'https:' && !!parsed.hostname &&
-          !parsed.username && !parsed.password && !/[\\u0000-\\u001f\\u007f]/.test(destination)
+          !parsed.username && !parsed.password && !/[\x00-\x1f\x7f]/.test(destination)
       } catch { safeExternal = false }
     }
     if (!safeExternal &&
