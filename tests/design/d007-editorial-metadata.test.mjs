@@ -10,7 +10,7 @@ test('D007 reading time is deterministic and has a minimum of one minute', () =>
 
 test('D007 estimate counts link labels but not destinations or fenced code', () => {
   assert.equal(estimateReadingMinutes('[Read here](https://example.com/very/long/path) one', 2), 2)
-  assert.equal(estimateReadingMinutes('One two\\n\\n\`\`\`js\\nconst secret = 42\\n\`\`\`', 2), 1)
+  assert.equal(estimateReadingMinutes('One two\n\n```js\nconst secret = 42\n```', 2), 1)
 })
 
 test('D007 estimate handles Unicode text and invalid rates safely', () => {
