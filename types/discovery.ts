@@ -111,6 +111,8 @@ export interface PublishedModule {
 
 /** Public detail projection. Protected content/feedback is included only after server authorization. */
 export interface ReviewDetailPayload {
+  articleCategories: string[]
+  articlePublishedAt: string | null
   markdown: string
   readingMinutes: number | null
   articleOutline: ArticleOutlineHeading[]
