@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SectionDirectoryProps } from '../../types/ui'
+import type { WebinarStatus } from '../../types/discovery'
 import { sectionFor, boundedQuery } from '~~/shared/site/navigation'
 import { normalizeSearch } from '~~/shared/site/discovery'
 const props = defineProps<SectionDirectoryProps>()
@@ -145,7 +146,7 @@ const route = useRoute()
 const data = computed(() => sectionFor(props.section))
 const query = ref(normalizeSearch(route.query,props.section).q)
 const category=ref(normalizeSearch(route.query,props.section).category||'')
-const eventStatus=ref(normalizeSearch(route.query,props.section).eventStatus||'')
+const eventStatus=ref<WebinarStatus | ''>(normalizeSearch(route.query,props.section).eventStatus||'')
 watch(() => route.fullPath, () => { query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'';eventStatus.value=normalizeSearch(route.query,props.section).eventStatus||'' })
 const request = computed(() => ({...normalizeSearch(route.query,props.section),scope:props.section}))
 const { data:results, status, error, refresh } = await useLazyFetch('/api/v1/discovery', { query: request, server: false })
