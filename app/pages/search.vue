@@ -2,52 +2,103 @@
 import { boundedQuery, searchTypes, sections, supporting } from '~~/shared/site/navigation'
 import { normalizeSearch } from '~~/shared/site/discovery'
 const route = useRoute()
+const resultActions = {
+  course: 'View course',
+  lesson: 'View lesson',
+  article: 'Read article',
+  career: 'Explore career',
+  project: 'View project',
+  webinar: 'View session',
+  resource: 'View resource',
+} as const
+const config = useRuntimeConfig()
 const query = ref(boundedQuery(route.query.q))
 const validType = (value: unknown) => normalizeSearch({type:value}).type
-const type = ref<string>(validType(route.query.type))
-watch(() => route.fullPath, () => {query.value=boundedQuery(route.query.q);type.value=validType(route.query.type)})
+const type = ref(validType(route.query.type))
+const category = ref(normalizeSearch(route.query).category || '')
+watch(() => route.fullPath, () => {query.value=boundedQuery(route.query.q);type.value=validType(route.query.type);category.value=normalizeSearch(route.query).category||''})
 const submitted = computed(() => normalizeSearch(route.query).q)
 const request = computed(() => normalizeSearch(route.query))
-const {data:results,status,error,refresh} = await useFetch('/api/v1/discovery',{query:request})
+const {data:results,status,error,refresh} = await useLazyFetch('/api/v1/discovery', { query: request, server: false })
+const loading = computed(() => status.value === 'idle' || status.value === 'pending')
+const categories = computed(() => [...new Set([...(results.value?.status === 'ready' ? results.value.categories : []), ...(category.value ? [category.value] : [])])])
 const navigationMatches = computed(() => {
   const q = submitted.value.toLowerCase()
-  if (!q || validType(route.query.type)) return []
+  if (!q || validType(route.query.type) || request.value.category) return []
   return [...sections,...supporting].filter(s=>[s.label,s.description].some(text=>text.toLowerCase().includes(q)))
 })
 async function submit() {
   const q=boundedQuery(query.value)
-  await navigateTo({path:'/search',query:{...(q?{q}:{}),...(validType(type.value)?{type:type.value}:{})}})
+  await navigateTo({path:'/search',query:{...(q?{q}:{}),...(validType(type.value)?{type:type.value}:{}),...(category.value?{category:category.value}:{})}})
 }
-async function reset() { query.value=''; type.value=''; await navigateTo('/search') }
+async function reset() { query.value=''; type.value=''; category.value=''; await navigateTo('/search') }
 useHead({title:'Search | Skillor'})
 </script>
 <template>
-  <SkContainer width="focused">
-    <SkSection heading-level="h1" heading-id="search-title" title="Search Skillor" description="Search across learning, articles, careers, projects, webinars and resources.">
-      <form role="search" class="sk-stack search-form" @submit.prevent="submit">
-        <div class="sk-field"><label for="search-q">Search query</label><input id="search-q" v-model="query" type="search" maxlength="120" placeholder="Search Skillor"/></div>
-        <div class="sk-field"><label for="search-type">Content type</label><select id="search-type" v-model="type"><option value="">All content types</option><option v-for="item in searchTypes" :key="item" :value="item">{{item.charAt(0).toUpperCase()+item.slice(1)}}</option></select></div>
-        <div class="search-actions"><SkButton type="submit">Search</SkButton><SkButton variant="neutral" @click="reset">Clear</SkButton></div>
-      </form>
-      <div class="search-results" aria-live="polite">
-        <p v-if="submitted">Search: <strong>{{submitted}}</strong></p>
-        <p v-if="status==='pending'" role="status">Searching published content…</p>
-        <template v-else-if="error"><p role="alert">Search is temporarily unavailable.</p><SkButton @click="refresh()">Retry</SkButton></template>
-        <template v-else-if="results?.status==='ready'"><p v-if="!results.items.length">No matching published content.</p><ul v-else><li v-for="item in results.items" :key="item.url"><NuxtLink :to="item.url">{{item.title}}</NuxtLink><p class="sk-caption">{{item.type.charAt(0).toUpperCase()+item.type.slice(1)}}</p><p>{{item.summary}}</p></li></ul></template>
-        <p v-else class="search-unavailable" role="status">Published content search is not connected yet. Site destinations are shown separately below.</p>
-        <nav v-if="results?.status==='ready'&&results.total>results.pageSize" aria-label="Search result pages"><NuxtLink v-if="results.page>1" :to="{path:'/search',query:{...route.query,page:results.page-1}}">Previous</NuxtLink> <span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span> <NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:'/search',query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
-        <section v-if="navigationMatches.length" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Matching site destinations</h2><ul class="sk-stack"><li v-for="item in navigationMatches" :key="item.path"><NuxtLink :to="item.path">{{item.label}}</NuxtLink><p>{{item.description}}</p></li></ul></section>
-        <NuxtLink to="/learn">Browse Learn</NuxtLink>
+  <div class="discovery-search">
+    <SkContainer>
+      <header class="search-heading"><h1 id="search-title">What would you like to explore?</h1><p>Search courses, articles, careers, projects, webinars and resources in one place.</p></header>
+      <DiscoverySearchField
+        id="search-q"
+        v-model="query"
+        mode="catalogue"
+        label="Search all content"
+        placeholder="Search topics, skills, careers and more"
+        :content-type="type"
+        :category="category"
+        @submit="submit"
+      />
+      <nav class="type-filters" aria-label="Filter search results by content type">
+        <button type="button" :aria-pressed="!type" :class="{selected:!type}" @click="type='';category='';submit()">All</button>
+        <button v-for="item in searchTypes" :key="item" type="button" :aria-pressed="type===item" :class="{selected:type===item}" @click="type=item;category='';submit()">{{item.charAt(0).toUpperCase()+item.slice(1)}}s</button>
+      </nav>
+      <label v-if="categories.length" class="results-filter">
+        <span>Category</span>
+        <select id="search-category" v-model="category" @change="submit()">
+          <option value="">All categories</option>
+          <option v-for="item in categories" :key="item" :value="item">{{ item }}</option>
+        </select>
+      </label>
+      <div class="results-toolbar"><div><h2>{{submitted?'Results for “'+submitted+'”':'Explore published content'}}</h2><p v-if="!loading && results?.status==='ready'">{{results.total}} matching {{results.total===1?'result':'results'}}</p></div><button v-if="submitted||type||category" type="button" class="clear-filters" @click="reset">Clear filters</button></div>
+      <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference records for review; not production content or live events.</p>
+      <div class="search-results" aria-live="polite" :aria-busy="loading">
+        <p v-if="loading" role="status">Finding published content…</p>
+        <div v-else-if="error" class="empty-state" role="alert"><h3>Search is unavailable</h3><p>Please try again.</p><button class="search-submit" type="button" @click="refresh()">Retry</button></div>
+        <template v-else-if="results?.status==='ready'"><div v-if="results.items.length" class="result-grid"><NuxtLink v-for="item in results.items" :key="item.url" :to="item.url" class="result-card"><span class="result-type">{{item.type}}</span><h3>{{item.title}}</h3><p>{{item.summary}}</p><span class="result-cta">{{resultActions[item.type] ?? 'View content'}} <SkillorIcon name="arrow" :size="17"/></span></NuxtLink></div><div v-else class="empty-state"><h3>No matching content yet</h3><p>Try a different phrase or choose another content type.</p><div class="sk-cta-actions"><button type="button" class="sk-button" @click="reset">Show all content</button><NuxtLink class="sk-button sk-button--secondary" to="/learn">Browse courses</NuxtLink></div></div></template>
+        <div v-else class="empty-state"><h3>Content search is not connected yet</h3><p>You can still explore the learning destinations.</p><div class="sk-cta-actions"><NuxtLink class="sk-button" to="/learn">Browse courses</NuxtLink><NuxtLink class="sk-button sk-button--secondary" to="/articles">Explore articles</NuxtLink></div></div>
+        <nav v-if="results?.status==='ready'&&results.total>results.pageSize" class="pagination" aria-label="Search result pages"><NuxtLink v-if="results.page>1" :to="{path:'/search',query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:'/search',query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
+        <section v-if="navigationMatches.length" class="matching-destinations" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Related destinations</h2><div class="destination-grid"><NuxtLink v-for="item in navigationMatches" :key="item.path" :to="item.path"><strong>{{item.label}}</strong><span>{{item.description}}</span></NuxtLink></div></section>
       </div>
-    </SkSection>
-  </SkContainer>
+    </SkContainer>
+  </div>
 </template>
 <style scoped>
-.search-form { max-inline-size:36rem; }
-.search-actions { display:flex; flex-wrap:wrap; gap:var(--sk-space-2); }
-.search-unavailable { background:var(--sk-info-bg); padding:var(--sk-space-4); border-radius:var(--sk-radius-control); }
-.search-results { margin-block-start:var(--sk-space-8); }
-.search-results ul { list-style:none; padding:0; }
-.search-results li { padding:var(--sk-space-4); border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); }
-.search-results li p { margin:var(--sk-space-2) 0 0; }
+.discovery-search { padding-block:clamp(2.5rem,6vw,5.5rem) 6rem; min-height:70vh; }
+.search-heading { max-width:47rem; margin-bottom:2rem; }
+.search-heading h1 { font-size:clamp(2.2rem,4.5vw,4rem); letter-spacing:-.055em; line-height:1.15; margin:.65rem 0 1rem; }
+.search-heading>p:last-child { color:var(--sk-text-muted); font-size:1.1rem; line-height:1.6; }
+.search-submit { background:var(--sk-action); color:white; border:0; border-radius:.65rem; padding:.8rem 1.5rem; min-height:2.8rem; font:inherit; font-weight:800; cursor:pointer; }
+.type-filters { display:flex; gap:.6rem; overflow-x:auto; padding-block:1.5rem; scrollbar-width:thin; }
+.type-filters button { flex:none; border:1px solid var(--sk-border); border-radius:999px; background:white; color:var(--sk-heading); padding:.65rem 1rem; font:inherit; font-size:.9rem; cursor:pointer; }
+.type-filters button.selected { background:var(--sk-heading); color:white; border-color:var(--sk-heading); }
+.results-filter { display:grid; gap:.4rem; width:fit-content; max-width:100%; margin:0 0 1.25rem; font-size:.85rem; font-weight:600; color:var(--sk-heading); }
+.results-filter select { min-height:var(--sk-control-standard); min-width:min(12rem,100%); max-width:100%; font:inherit; border:1px solid var(--sk-control-border); border-radius:.6rem; padding:.55rem .75rem; background:var(--sk-canvas); color:var(--sk-heading); cursor:pointer; }
+.results-toolbar { display:flex; justify-content:space-between; align-items:end; gap:1rem; flex-wrap:wrap; border-top:1px solid var(--sk-border); padding-block:2rem 1.25rem; }
+.results-toolbar h2 { font-size:clamp(1.35rem,2.5vw,2rem); margin:0; letter-spacing:-.035em; }
+.results-toolbar p { color:var(--sk-text-muted); margin:.4rem 0 0; }
+.clear-filters { background:transparent; color:var(--sk-action); border:0; font:inherit; font-weight:700; cursor:pointer; padding:.5rem; }
+.result-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap:1.25rem; }
+.result-card { display:flex; flex-direction:column; padding:1.75rem; border:1px solid var(--sk-border); border-radius:1rem; text-decoration:none; color:var(--sk-heading); background:white; }
+.result-card:hover { border-color:var(--sk-action); }
+.result-type { color:var(--sk-action); text-transform:capitalize; font-size:.8rem; font-weight:800; }
+.result-card h3 { font-size:1.3rem; line-height:1.35; margin:1rem 0 .65rem; }
+.result-card p { color:var(--sk-text-muted); line-height:1.6; flex:1; }
+.result-cta { display:flex; align-items:center; gap:.4rem; color:var(--sk-action); font-weight:700; margin-top:1rem; }
+.reference-notice { color: var(--sk-text-muted); font-size: .9rem; margin: 0 0 1rem; }
+.empty-state { padding:3rem 2rem; background:var(--sk-surface); border-radius:1rem; max-width:55rem; }
+.pagination { display:flex; gap:1rem; align-items:center; padding-block:2rem; }
+.matching-destinations { margin-top:3rem; }
+.destination-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(14rem,1fr)); gap:1rem; }
+.destination-grid a { display:grid; gap:.5rem; padding:1.5rem; border:1px solid var(--sk-border); border-radius:.75rem; text-decoration:none; }
+.destination-grid span { color:var(--sk-text-muted); }
 </style>

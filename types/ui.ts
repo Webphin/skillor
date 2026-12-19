@@ -1,5 +1,5 @@
-import type { SectionKey, SupportingPageKey } from './navigation.ts'
-import type { BreadcrumbItem } from './discovery.ts'
+import type { SearchType, SectionKey, SupportingPageKey } from './navigation.ts'
+import type { BreadcrumbItem, WebinarStatus } from './discovery.ts'
 import type { PracticeQuestion } from './practice.ts'
 
 export type IllustrationConcept = 'finance' | 'marketing' | 'technology'
@@ -40,3 +40,35 @@ export interface Topic { name: string; description: string; icon: IllustrationCo
 export interface TopicCardProps { topic: Topic; selected: boolean }
 export interface TopicCardEvents { select: [] }
 export interface ErrorPageProps { error: { statusCode?: number; statusMessage?: string } }
+
+/** One contextual action for the closing section immediately before the footer. */
+export interface ClosingCtaContent {
+  title: string
+  description: string
+  label: string
+  to: string
+}
+export interface ClosingCtaProps { content?: ClosingCtaContent }
+
+/** Shared discovery field for global and in-context catalogue searches. */
+export interface SearchFieldProps {
+  id: string
+  label: string
+  placeholder: string
+  modelValue: string
+  mode: 'header' | 'catalogue'
+  scope?: SectionKey
+  contentType?: SearchType | ''
+  category?: string
+  eventStatus?: WebinarStatus | ''
+}
+export interface SearchFieldEvents {
+  'update:modelValue': [value: string]
+  submit: []
+  activate: []
+}
+export interface SearchSuggestion {
+  title: string
+  url: string
+  kind: string
+}

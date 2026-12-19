@@ -9,7 +9,7 @@ const origin='http://127.0.0.1:3000';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function eventually(fn,label,attempts=60){let error;for(let i=0;i<attempts;i++){try{const v=await fn();if(v)return v;}catch(e){error=e;}await delay(500);}throw Error(label+(error?': '+error.message:''));}
 let browser,server,socket,profile;
-const pending=new Map(),fontRequests=[],remoteRequests=[],errors=[];let serial=0;
+const pending=new Map(),fontRequests=[],remoteRequests=[],errors=[],pausedDiscovery=[];let serial=0;
 const serverLines=[];
 try{
  const chrome=execFileSync('bash',['-c','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
@@ -23,25 +23,27 @@ try{
  const target=await fetch('http://127.0.0.1:'+port+'/json/new?about:blank',{method:'PUT'}).then(r=>r.json());
  socket=new WebSocket(target.webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
- socket.addEventListener('message',e=>{const m=JSON.parse(String(e.data));if(m.id){const p=pending.get(m.id);if(!p)return;clearTimeout(p.timer);pending.delete(m.id);if(m.error)p.reject(Error(JSON.stringify(m.error)));else p.resolve(m.result);return;}if(m.method==='Network.requestWillBeSent'){const url=m.params.request.url;if(m.params.type==='Font')fontRequests.push(url);if(/^https?:/.test(url)&&!url.startsWith(origin+'/'))remoteRequests.push(url);}if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text);});
+ socket.addEventListener('message',e=>{const m=JSON.parse(String(e.data));if(m.id){const p=pending.get(m.id);if(!p)return;clearTimeout(p.timer);pending.delete(m.id);if(m.error)p.reject(Error(JSON.stringify(m.error)));else p.resolve(m.result);return;}if(m.method==='Network.requestWillBeSent'){const url=m.params.request.url;if(m.params.type==='Font')fontRequests.push(url);if(/^https?:/.test(url)&&!url.startsWith(origin+'/'))remoteRequests.push(url);}if(m.method==='Fetch.requestPaused')pausedDiscovery.push(m.params.requestId);if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text);});
  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++serial;const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method));},30000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});
  const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
  await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
  const viewport=async width=>send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
  await viewport(1280);await send('Page.navigate',{url:origin+'/'});
- await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('.foundation')"),'Current foundation SSR view not loaded');
- const facts=await evaluate(`(async()=>{await document.fonts.ready;const requests=['400 16px Inter','italic 400 16px Inter','400 19px "Source Serif 4"','italic 400 19px "Source Serif 4"'];const loaded=await Promise.all(requests.map(x=>document.fonts.load(x).then(fs=>fs.length>0&&fs.every(f=>f.status==='loaded'))));const root=document.querySelector('.foundation'),action=root.querySelector('.hero .sk-button');return {loaded,body:getComputedStyle(document.body).fontFamily,editorial:getComputedStyle(root.querySelector('.sk-editorial')).fontFamily,hero:getComputedStyle(root.querySelector('.hero-surface')).backgroundColor,primary:getComputedStyle(action).backgroundColor,iconCount:root.querySelectorAll('.topic-title svg').length,illustrations:root.querySelectorAll('.education-art').length,buttonHeight:action.getBoundingClientRect().height,mainCount:document.querySelectorAll('main').length,legacyViews:document.querySelectorAll('.review-switch,.d001-review,.specimen').length}})()`);
- assert.ok(facts.loaded.every(Boolean));assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);assert.equal(facts.hero,'rgb(247, 245, 240)');assert.equal(facts.primary,'rgb(0, 84, 223)');assert.equal(facts.iconCount,3);assert.equal(facts.illustrations,4);assert.ok(facts.buttonHeight>=52);assert.equal(facts.mainCount,1);assert.equal(facts.legacyViews,0);
- await eventually(async()=>{await evaluate("document.querySelectorAll('.topic-card button')[1].click()");return evaluate("document.querySelector('.selection-summary').textContent.includes('Marketing') && document.querySelectorAll('.topic-card button')[1].getAttribute('aria-pressed')==='true'");},'Topic selection did not update');
- const density=await evaluate("getComputedStyle(document.querySelector('.practice-grid .sk-card')).paddingTop");
- await evaluate("document.querySelector('.practice-toolbar .sk-button').click()");
- await eventually(()=>evaluate("document.querySelector('.practice-grid').classList.contains('sk-compact')"),'Compact density did not apply');
- const compactPadding=await evaluate("getComputedStyle(document.querySelector('.practice-grid .sk-card')).paddingTop");
- assert.ok(parseFloat(compactPadding)<parseFloat(density),'Compact density did not reduce card padding');
- await evaluate("document.querySelector('.practice-toolbar .sk-button').click()");
- await eventually(()=>evaluate("!document.querySelector('.practice-grid').classList.contains('sk-compact')"),'Comfortable density did not restore');
- await evaluate("document.querySelectorAll('.topic-card button')[0].click()");
- await eventually(()=>evaluate("document.querySelector('.selection-summary').textContent.includes('Finance')"),'Topic selection reset failed');
+
+ await eventually(()=>evaluate("location.pathname==='/' && document.readyState==='complete' && !!document.querySelector('.new-home h1')"),'Current homepage SSR view not loaded');
+ const facts=await evaluate(`(async()=>{
+   await document.fonts.ready;
+   const requests=['400 16px Inter','italic 400 16px Inter','400 19px "Source Serif 4"','italic 400 19px "Source Serif 4"'];
+   const loaded=await Promise.all(requests.map(x=>document.fonts.load(x).then(fs=>fs.length>0&&fs.every(f=>f.status==='loaded'))));
+   const root=document.querySelector('.new-home');
+   const action=root.querySelector('.hero-actions .sk-button,.home-hero .sk-button');
+   const sample=document.createElement('p');sample.className='sk-editorial';document.body.append(sample);
+   const editorial=getComputedStyle(sample).fontFamily;sample.remove();
+   return {loaded,body:getComputedStyle(document.body).fontFamily,editorial,buttonHeight:action?.getBoundingClientRect().height??0,mainCount:document.querySelectorAll('main').length,h1Count:document.querySelectorAll('main h1').length,legacyViews:document.querySelectorAll('.foundation,.review-switch,.d001-review,.specimen,.destination-index').length,links:[...root.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}
+ })()`);
+ assert.ok(facts.loaded.every(Boolean));assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);
+ assert.ok(facts.buttonHeight>=44,'Usable homepage action');assert.equal(facts.mainCount,1);assert.equal(facts.h1Count,1);assert.equal(facts.legacyViews,0);
+ for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources'])assert.ok(facts.links.includes(path),'Home lacks '+path);
  for(const [path,method,status] of [['/api/v1/health','GET',200],['/api/v1/health','HEAD',200],['/auth/login','GET',503],['/api/private','GET',503],['/','POST',503]]){
    const res=await fetch(origin+path,{method,redirect:'manual'});assert.equal(res.status,status,method+' '+path);assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');
  }
@@ -51,26 +53,93 @@ try{
    const actual=await evaluate('document.documentElement.scrollWidth');assert.ok(actual<=width+1,'D003 overflow at '+width+': '+actual);d003Widths.push({width,actual});
  }
  await viewport(320);await eventually(()=>evaluate('innerWidth===320'),'320 viewport not applied');
- const d003Zoom=await evaluate(`(()=>{document.documentElement.style.fontSize='200%';const s=document.createElement('style');s.id='d003-spacing';s.textContent='.foundation *{letter-spacing:.12em!important;word-spacing:.16em!important}.foundation p{line-height:1.5!important;margin-bottom:2em!important}';document.head.append(s);return document.documentElement.scrollWidth})()`);
+ const d003Zoom=await evaluate(`(()=>{document.documentElement.style.fontSize='200%';const s=document.createElement('style');s.id='d003-spacing';s.textContent='main *{letter-spacing:.12em!important;word-spacing:.16em!important}main p{line-height:1.5!important;margin-bottom:2em!important}';document.head.append(s);return document.documentElement.scrollWidth})()`);
  assert.ok(d003Zoom<=321,'D003 200% reflow '+d003Zoom);
  await evaluate("document.documentElement.style.fontSize='';document.querySelector('#d003-spacing').remove()");
- await evaluate("document.querySelector('.foundation form button').click()");
- await eventually(()=>evaluate("document.querySelector('#practice-name').getAttribute('aria-invalid')==='true'"),'D003 validation failed');
- await evaluate("[...document.querySelectorAll('.foundation button')].find(b=>b.textContent.trim()==='Open discussion').click()");
- await eventually(()=>evaluate("document.querySelector('.foundation dialog').open"),'D003 dialog did not open');
- await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
- await eventually(()=>evaluate("!document.querySelector('.foundation dialog').open && document.activeElement.textContent.trim()==='Open discussion'"),'Dialog escape/focus restoration failed');
- await evaluate("[...document.querySelectorAll('.foundation button')].find(b=>b.textContent.trim()==='error').click()");
- await eventually(()=>evaluate("!!document.querySelector('.feedback--error')"),'Error state missing');
- await evaluate("document.querySelector('.feedback--error button').click()");
- await eventually(()=>evaluate("!!document.querySelector('.feedback--success')"),'Retry state failed');
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
- const motion=await evaluate("parseFloat(getComputedStyle(document.querySelector('.hero .sk-button')).transitionDuration)");
+ const motion=await evaluate("parseFloat(getComputedStyle(document.querySelector('.hero-actions .sk-button,.home-hero .sk-button')).transitionDuration)");
  assert.ok(motion<.01,'Reduced motion not honored');
  console.log('D003_BROWSER_ACCEPTANCE',JSON.stringify({d003Widths,d003Zoom,motion}));
  assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
+
+ // Render useful landing content before optional catalogue network requests.
+ // Public-only CI uses deterministic fixtures; interference is browser-side only.
+ // A closing CTA is always one titled content block and one prominent action.
+ const assertClosingCta=async expectedHref=>{
+   const facts=await evaluate(`(()=>{
+     const main=document.querySelector('main');
+     const sections=[...main.querySelectorAll('.closing-cta')];
+     const section=sections[0];
+     if(!section)return {count:0};
+     const actions=[...section.querySelectorAll('a,button')];
+     const action=actions[0];
+     let last=true,node=section;
+     while(node&&node!==main){if(node.nextElementSibling)last=false;node=node.parentElement}
+     const href=action?.getAttribute('href')??null;
+     return {count:sections.length,actions:actions.length,title:section.querySelector('h2')?.textContent.trim(),copy:section.querySelector('p')?.textContent.trim(),label:action?.textContent.trim(),height:action?.getBoundingClientRect().height||0,last,href,validFragment:!href?.startsWith('#')||!!document.getElementById(href.slice(1)),prominent:action?.classList.contains('sk-button--prominent')};
+   })()`);
+   assert.equal(facts.count,1,'Exactly one closing CTA');
+   assert.equal(facts.actions,1,'Exactly one closing CTA action');
+   assert.ok(facts.title&&facts.copy&&facts.label,'Closing CTA content and button label');
+   assert.ok(facts.last,'Closing CTA is last in main content before footer');
+   assert.ok(facts.prominent&&facts.height>=44,'Closing CTA prominent usable button');
+   assert.ok(facts.validFragment,'Closing CTA fragment resolves');
+   if(expectedHref!==undefined)assert.equal(facts.href,expectedHref,'Closing CTA destination');
+   return facts;
+ };
+ const deferredRoutes=[
+  {path:'/',heading:'.new-home h1',grid:'.featured-grid',minWords:150},
+  {path:'/learn',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/articles',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/careers',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/projects',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/webinars',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/resources',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/search',heading:'#search-title',grid:'.result-grid',minWords:15},
+ ];
+ for(const entry of deferredRoutes){
+   const ssr=await fetch(origin+entry.path).then(r=>r.text());
+   assert.match(ssr,/<h1\b[^>]*>/,entry.path+' should render its heading in SSR');
+   assert.ok(!ssr.includes('class="'+entry.grid.slice(1)+'"'),entry.path+' SSR must not await catalogue data');
+   await viewport(1280);
+   await send('Fetch.enable',{patterns:[{urlPattern:origin+'/api/v1/discovery*',requestStage:'Request'}]});
+   try{
+     await send('Page.navigate',{url:origin+entry.path});
+     const path=JSON.stringify(entry.path),selector=JSON.stringify(entry.heading),grid=JSON.stringify(entry.grid);
+     await eventually(()=>evaluate("location.pathname==="+path+" && !!document.querySelector("+selector+") && document.querySelector('main').innerText.trim().split(/\\s+/).length>"+entry.minWords),entry.path+' meaningful page unavailable while catalogue held');
+     await eventually(()=>pausedDiscovery.length>0,entry.path+' did not defer discovery to browser');
+     assert.equal(await evaluate("document.querySelectorAll("+grid+").length"),0,entry.path+' catalogue present before delayed response');
+     await assertClosingCta(entry.path==='/'||entry.path==='/search'?'/learn':'#directory-title');
+   }finally{
+     for(const id of pausedDiscovery.splice(0))await send('Fetch.continueRequest',{requestId:id});
+     await send('Fetch.disable');
+   }
+   await eventually(()=>evaluate('!!document.querySelector('+JSON.stringify(entry.grid+' a')+')'),entry.path+' deferred catalogue did not load');
+   if(entry.path==='/'){
+     const homeCtas=await evaluate("Array.from(document.querySelectorAll('.hero-actions a')).map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()}))");
+     assert.deepEqual(homeCtas.map(a=>a.href),['/learn','/careers']);
+     assert.ok(homeCtas.every(a=>a.label.length>0),'Homepage actions require visible labels');
+   }else if(entry.path!=='/search'){
+     const landingCtas=await evaluate("(()=>{const primary=document.querySelector('.story-actions a.sk-button--prominent');const secondary=document.querySelector('.story-actions a.sk-button--secondary');return {primary:primary?.getAttribute('href'),label:primary?.textContent.trim(),secondary:secondary?.getAttribute('href'),target:!!document.querySelector('#directory-title'),guide:!!document.querySelector('#guide-title'),size:primary?.getBoundingClientRect().height||0}})()");
+     assert.equal(landingCtas.primary,'#directory-title',entry.path);
+     assert.ok(landingCtas.label&&landingCtas.size>=44,entry.path+' actionable CTA');
+     assert.equal(landingCtas.secondary,'#guide-title');
+     assert.ok(landingCtas.target&&landingCtas.guide,entry.path+' fragment destinations');
+     if(entry.path==='/projects'){
+       await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
+       await eventually(()=>evaluate("location.hash==='#directory-title'"),'Projects closing CTA did not navigate to catalogue');
+     }
+   }else{
+     assert.ok(await evaluate("Array.from(document.querySelectorAll('.result-cta')).every(el=>el.textContent.trim().length>0)"),'Search result actions must be labelled');
+   }
+ }
+ console.log('CTA_ACCEPTANCE',{home:true,landingRoutes:6,fragmentNavigation:true,search:true,closing:true});
+ console.log('LANDING_DATA_INDEPENDENCE',{routes:deferredRoutes.map(entry=>entry.path),editorialSSR:true,delayedCatalogue:true,recovered:true});
+ // Restore homepage for the cumulative navigation test.
+ await send('Page.navigate',{url:origin+'/'});
+ await eventually(()=>evaluate("location.pathname==='/' && document.readyState==='complete' && !!document.querySelector('.new-home h1')"),'Homepage did not restore');
  // D004 actual navigation and URL semantics, separate from content service acceptance.
  await viewport(1280);await eventually(()=>evaluate('innerWidth===1280'),'Desktop restored');
  const nav=await evaluate("Array.from(document.querySelectorAll('.desktop-nav > a,.learn-toggle')).filter(x=>x.getClientRects().length).map(x=>x.textContent.trim())");
@@ -92,10 +161,36 @@ try{
  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:850});
  assert.equal(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).boxShadow"),'none');
  assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor"),'rgba(0, 0, 0, 0)');
- await evaluate("document.querySelector('.search-toggle').click()");
- await eventually(()=>evaluate("location.pathname==='/search' && !!document.querySelector('#search-q')"),'Dedicated search navigation failed');
- await evaluate("(()=>{const el=document.querySelector('#search-q');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(el,'articles');el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.search-form').requestSubmit()})()");
- await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Dedicated search route failed');
+ // Global search stays in context until the user selects a suggestion or explicitly requests all results.
+ const setQuery=async(id,value)=>evaluate(`(()=>{const el=document.getElementById(${JSON.stringify(id)});el.focus();el.value=${JSON.stringify(value)};el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ assert.equal(await evaluate("document.querySelectorAll('#header-query[role=combobox]').length"),1);
+ assert.equal(await evaluate("document.querySelectorAll('.header-search-link').length"),0);
+ await setQuery('header-query','finance');
+ await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('#header-query').getAttribute('aria-expanded')==='true' && document.querySelectorAll('#header-query-suggestions [role=option]').length>0"),'Global suggestions did not open on the current page');
+ await evaluate("document.querySelector('#header-query').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))");
+ await eventually(()=>evaluate("!!document.querySelector('#header-query').getAttribute('aria-activedescendant')"),'Search keyboard selection failed');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('#header-query').getAttribute('aria-expanded')==='false'"),'Escape should dismiss suggestions without navigation');
+ await evaluate("document.querySelector('#header-query').form.requestSubmit()");
+ await eventually(()=>evaluate("location.pathname==='/learn' && !!document.querySelector('.header-search .discovery-all-link') && document.querySelectorAll('#header-query-suggestions [role=option]').length>0"),'Header submit unexpectedly left the current page');
+ await evaluate("document.querySelector('.header-search .discovery-all-link').click()");
+ await eventually(()=>evaluate("location.pathname==='/search' && location.search.includes('q=finance') && !!document.querySelector('#search-q')"),'Explicit full results navigation failed');
+ const filters=await evaluate("Array.from(document.querySelectorAll('.type-filters button')).map(b=>b.textContent.trim())");
+ assert.deepEqual(filters,['All','Courses','Lessons','Articles','Careers','Projects','Webinars','Resources']);
+ await setQuery('search-q','articles');
+ await evaluate("document.querySelector('#search-q').form.requestSubmit()");
+ await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Search refinement failed');
+ // All six catalogues share the same field and use their own route and filters.
+ await send('Page.navigate',{url:origin+'/learn'});
+ await eventually(()=>evaluate("location.pathname==='/learn'&&!!document.querySelector('#section-query')&&!!document.querySelector('#section-category')"),'Scoped field and category filter missing');
+ await setQuery('section-query','finance');
+ await eventually(()=>evaluate("document.querySelector('#section-query').getAttribute('aria-expanded')==='true' && document.querySelectorAll('#section-query-suggestions [role=option]').length>0"),'Scoped suggestions missing');
+ await evaluate("document.querySelector('#section-query').form.requestSubmit()");
+ await eventually(()=>evaluate("location.pathname==='/learn'&&location.search.includes('q=finance')"),'Scoped search should stay on its catalogue');
+ await evaluate("(()=>{const el=document.querySelector('#section-category');if(el.options.length<2)throw Error('Expected published categories');el.selectedIndex=1;el.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await eventually(()=>evaluate("location.pathname==='/learn'&&new URLSearchParams(location.search).has('category')"),'Scoped category filter did not update the same route');
+ console.log('DISCOVERY_INTERACTION_ACCEPTANCE',{inlineGlobal:true,keyboard:true,explicitFullResults:true,scopedSearch:true,category:true});
  await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Mobile viewport restored');
  await evaluate("document.querySelector('.menu-toggle').click()");
  await eventually(()=>evaluate("!!document.querySelector('#mobile-navigation a[href=\"/articles\"]') && !!document.activeElement.closest('#mobile-navigation')"),'Mobile menu failed or focus not placed');
@@ -107,6 +202,9 @@ try{
  for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/search','/about','/guidance','/contact','/privacy','/terms']){
   await send('Page.navigate',{url:origin+path});
   await eventually(()=>evaluate("location.pathname==="+JSON.stringify(path)+" && document.readyState==='complete' && !!document.querySelector('main h1')"),'Route did not render '+path);
+  await assertClosingCta();
+  assert.equal(await evaluate("document.querySelectorAll('#header-query[role=combobox]').length"),1,path+' global search');
+  if(['/learn','/articles','/careers','/projects','/webinars','/resources'].includes(path))assert.equal(await evaluate("document.querySelectorAll('#section-query[role=combobox]').length"),1,path+' scoped search');
   for(const width of [320,768,1024,1280]){
    await viewport(width);await eventually(()=>evaluate('innerWidth==='+width),'Viewport not applied');
    const facts=await evaluate("({scroll:document.documentElement.scrollWidth,main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,header:document.querySelectorAll('.app-header').length,footer:document.querySelectorAll('.app-footer').length})");
@@ -123,11 +221,16 @@ try{
  await evaluate("document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]').click()");
  await eventually(()=>evaluate("location.pathname.includes('cash-flow-worksheet') && !![...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download'))"),'Resource detail or guest prompt missing');
  const resourcePath=await evaluate('location.pathname');
+ const guestResourceCta=await assertClosingCta();
+ assert.equal(new URL(guestResourceCta.href,origin).pathname,'/sign-in');
+ assert.equal(new URL(guestResourceCta.href,origin).searchParams.get('returnTo'),resourcePath);
  const downloadPath='/api/v1/review-download?id=00000009-9d04-4a17-8b01-54d001d00401';
  assert.equal((await fetch(origin+downloadPath)).status,401);
  await evaluate("[...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download')).click()");
  await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Sign in page did not open');
+ await assertClosingCta('/learn');
  await eventually(async()=>{const current=await evaluate("location.pathname");if(current==='/sign-in')await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(resourcePath)+" && !!document.querySelector('main a[href*=\"review-download\"]')");},'Sign-in return or download action failed');
+ await assertClosingCta(downloadPath);
  const downloaded=await evaluate("(async()=>{const r=await fetch("+JSON.stringify(downloadPath)+");return {status:r.status,text:await r.text(),disposition:r.headers.get('content-disposition')}})()");
  assert.equal(downloaded.status,200);assert.match(downloaded.text,/Opening cash/);assert.match(downloaded.disposition,/attachment/);
  await eventually(()=>evaluate("!!document.querySelector('.profile-toggle svg') && !document.querySelector('.account-link')"),'Signed-in profile icon missing');
@@ -152,6 +255,7 @@ try{
  await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Protected classroom sign-in prompt missing');
  await eventually(async()=>{if(await evaluate("location.pathname==='/sign-in'"))await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(lessonUrl)+" && !!document.querySelector('.classroom-sidebar') && document.querySelectorAll('.practice-question').length===3");},'D005 classroom or three practice types unavailable');
  assert.equal(await evaluate("document.querySelectorAll('.classroom-sidebar a[aria-current=page]').length"),1);
+ await assertClosingCta();
  const practiceResult=await evaluate("(async()=>{const r=await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json','x-skillor-review-action':'1'},body:JSON.stringify({publicId:"+JSON.stringify(lessonId)+",questionId:'cash-three',response:['8000']})});return {status:r.status,body:await r.json()}})()");
  assert.equal(practiceResult.status,200);assert.equal(practiceResult.body.correct,true);
  assert.equal(await evaluate("(async()=> (await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status)()"),403);
@@ -167,10 +271,27 @@ try{
  await eventually(()=>evaluate("document.querySelector('.profile-toggle').getAttribute('aria-expanded')==='true' && document.activeElement.classList.contains('account-action')"),'D005 classroom profile disclosure/focus failed');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await eventually(()=>evaluate("!document.querySelector('#profile-panel')"),'D005 classroom profile did not close');
+ // Verify the closing band on all six content detail types while signed in.
+ const catalog=await fetch(origin+'/api/v1/discovery').then(r=>r.json());
+ for(const type of ['course','article','career','project','webinar','resource']){
+  const item=catalog.items.find(item=>item.type===type);assert.ok(item,'Missing '+type+' review record');
+  await send('Page.navigate',{url:origin+item.url});
+  await eventually(()=>evaluate("location.pathname==="+JSON.stringify(item.url)+" && document.readyState==='complete' && !!document.querySelector('.detail-main')"),'Detail did not render '+type);
+  const details=await assertClosingCta();
+  if(type==='course')assert.match(details.href,/\/lessons\//,'Course closing CTA should open a lesson');
+  if(type==='resource')assert.ok(details.href.startsWith('/api/v1/review-download')||details.href==='/projects','Resource action uses available access');
+ }
+ await send('Page.navigate',{url:origin+'/not-a-page'});
+ await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('#error-title')"),'Error page did not render');
+ await assertClosingCta(null);
+ await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
+ await eventually(()=>evaluate("location.pathname==='/' && !!document.querySelector('.new-home h1')"),'Error recovery CTA did not return home');
+ console.log('CLOSING_CTA_ACCEPTANCE',{staticRoutes:13,detailTypes:6,lesson:true,signIn:true,errorRecovery:true,singleAction:true,lastBeforeFooter:true});
  console.log('D005_CLASSROOM_ACCEPTANCE',{practice:practiceResult.status,feedback:true,csrf:403,mobile:true,profile:true});
  console.log('D004_FUNCTIONAL_ACCEPTANCE',{resourceDownload:200,guestDownload:401,signInReturn:true,signOut:true,protectedLesson:true});
  console.log('D004_STATIC_ROUTE_REFLOW',48);
  console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
+ assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
  assert.deepEqual(errors,[],'Browser runtime exceptions');
  console.log('CUMULATIVE_BROWSER_ACCEPTANCE',JSON.stringify({facts,d003Widths,d003Zoom,motion,fontRequests,remoteRequests}));
 } catch(e){console.error(serverLines.join('').slice(-5000));throw e;}finally{for(const p of pending.values())clearTimeout(p.timer);socket?.close();browser?.kill();server?.kill();if(profile){await delay(400);try{rmSync(profile,{recursive:true,force:true});}catch{}}}

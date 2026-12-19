@@ -13,14 +13,38 @@ export function flatten(pkg:ContentPackage):ContentRecord[]{
 export function metadata(rows:readonly ContentRecord[]):ContentRecord[]{
  return rows.filter(r=>r.publication==='published'&&r.visibility==='development').map(({type,publicId,slug,title,summary,classification,publication,visibility,access,coursePublicId,modulePosition,lessonPosition,moduleTitle,eventStatus,language,level,format,startsAt,endsAt,timeZone,publishedAt,cancelled})=>({type,publicId,slug,title,summary,classification,publication,visibility,access,coursePublicId,modulePosition,lessonPosition,moduleTitle,eventStatus,language,level,format,startsAt,endsAt,timeZone,publishedAt,cancelled}))
 }
-export function scopedSearch(rows:readonly ContentRecord[],req:SearchRequest):ScopedSearchPage{
- const results=searchRecords(rows,req.scope==='learn'?{...req,type:'course'}:req,true)
- const directoryDetails:Record<string,DirectoryDetail>={}
- if(req.scope)for(const item of results.items){const r=rows.find(row=>publicResult(row,rows,true)?.url===item.url);if(!r)continue
-  const lessons=rows.filter(l=>l.type==='lesson'&&l.coursePublicId===r.publicId&&l.publication==='published')
-  directoryDetails[item.url]={language:r.language,level:r.level,format:r.format,startsAt:r.startsAt,endsAt:r.endsAt,timeZone:r.timeZone,cancelled:r.cancelled,eventStatus:r.eventStatus,...(r.type==='course'?{lessons:lessons.length,modules:new Set(lessons.map(l=>l.modulePosition)).size}:{})}
- }
- return {...results,directoryDetails}
+export function scopedSearch(rows: readonly ContentRecord[], req: SearchRequest): ScopedSearchPage {
+  const results = searchRecords(rows, req.scope === 'learn' ? { ...req, type: 'course' } : req, true)
+  const directoryDetails: Record<string, DirectoryDetail> = {}
+  if (!req.scope || !results.items.length) return { ...results, directoryDetails }
+
+  const wanted = new Set(results.items.map(item => item.url))
+  const itemTypes = new Set(results.items.map(item => item.type))
+  const byUrl = new Map<string, ContentRecord>()
+  for (const row of rows) {
+    if (!itemTypes.has(row.type)) continue
+    const result = publicResult(row, rows, true)
+    if (result && wanted.has(result.url) && !byUrl.has(result.url)) byUrl.set(result.url, row)
+  }
+  for (const item of results.items) {
+    const row = byUrl.get(item.url)
+    if (!row) continue
+    const lessons = row.type === 'course'
+      ? rows.filter(lesson => lesson.type === 'lesson' && lesson.coursePublicId === row.publicId && lesson.publication === 'published')
+      : []
+    directoryDetails[item.url] = {
+      language: row.language,
+      level: row.level,
+      format: row.format,
+      startsAt: row.startsAt,
+      endsAt: row.endsAt,
+      timeZone: row.timeZone,
+      cancelled: row.cancelled,
+      eventStatus: row.eventStatus,
+      ...(row.type === 'course' ? { lessons: lessons.length, modules: new Set(lessons.map(lesson => lesson.modulePosition)).size } : {}),
+    }
+  }
+  return { ...results, directoryDetails }
 }
 export function practiceQuestions(items:PracticeDefinition[]=[]):PracticeQuestion[]{return items.map(({id,kind,prompt,stimulus,options})=>({id,kind,prompt,stimulus,options}))}
 export function checkPractice(items:PracticeDefinition[],questionId:string,response:unknown):PracticeFeedback|null{
