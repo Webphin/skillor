@@ -16,7 +16,7 @@ test('metadata and guest practice payloads never contain protected body or answe
 test('all practice types checked on server, malformed inputs rejected',()=>{assert.deepEqual(checkPractice(lesson.practice,'cash-one',['1']),{correct:true,explanation:lesson.practice[0].explanation});assert.equal(checkPractice(lesson.practice,'cash-two',['2','0']).correct,true);assert.equal(checkPractice(lesson.practice,'cash-three',['8000']).correct,true);assert.equal(checkPractice(lesson.practice,'cash-three',['abc']),null);assert.equal(checkPractice(lesson.practice,'cash-one',['00']),null);assert.equal(checkPractice(lesson.practice,'cash-two',['0','0']),null)})
 test('ordered module hierarchy and incremental publication',()=>{const result=detailPayload(safe,rows.find(r=>r.publicId===lesson.publicId),true);assert.equal(result.modules.length,2);assert.match(result.previous.url,/profit-and-cash-flow/);const p=structuredClone(pkg);statusChange(p,p.courses[0].modules[0].id,'draft');assert.equal(flatten(p).filter(r=>r.type==='lesson'&&r.coursePublicId===course.publicId).length,1);statusChange(p,p.courses[0].publicId,'archived');assert.equal(flatten(p).filter(r=>r.type==='lesson'&&r.coursePublicId===course.publicId).length,0)})
 test('time-derived webinar state and specific origin boundary',()=>{assert.equal(webinarState('2027-01-15T10:00:00Z',Date.parse('2026-12-16')),'upcoming');assert.equal(webinarState('2027-01-15T10:00:00Z',Date.parse('2027-01-16')),'previous');const base='https://review.skillor.in';assert.equal(validReviewAction('https://pr-79-review.skillor.in','pr-79-review.skillor.in','1',base),true);assert.equal(validReviewAction('https://evil.com','pr-79-review.skillor.in','1',base),false);assert.equal(validReviewAction(base,'review.skillor.in','0',base),false)})
-test('local workflow preserves identity, creates drafts and rejects invalid schemas',()=>{const p=structuredClone(pkg);const r=createRecord(p,'articles','Draft title','draft-title');assert.equal(r.publication,'draft');validate(p);statusChange(p,r.publicId,'published');assert.equal(r.publication,'published');assert.equal(r.type,'article');r.publicId=course.publicId;assert.throws(()=>validate(p))})
+test('local workflow preserves identity, creates drafts and rejects invalid schemas',()=>{const p=structuredClone(pkg);const r=createRecord(p,'articles','Draft title','draft-title');assert.equal(r.publication,'draft');validate(p);r.markdown='# Draft article\\n\\nA real learning explanation.';statusChange(p,r.publicId,'published');assert.equal(r.publication,'published');assert.equal(r.type,'article');r.publicId=course.publicId;assert.throws(()=>validate(p))})
 test('Markdown links remain safe and rich text is inert',()=>{assert.deepEqual(inlineTokens('[bad](javascript:alert)')[0],{kind:'text',text:'bad'});assert.equal(inlineTokens('**bold**')[0].kind,'strong');assert.equal(referenceBlocks('> Note')[0].kind,'callout');assert.equal(referenceBlocks('1. One\n2. Two')[0].ordered,true);assert.equal(referenceBlocks('$$x+y$$')[0].kind,'equation')})
 
 test('protected suggested approach withheld from guests and directory metadata is scoped',()=>{const project=rows.find(r=>r.type==='project'&&r.solutionMarkdown);assert.ok(project);assert.equal(detailPayload(safe,project,false).solutionMarkdown,'');assert.ok(detailPayload(safe,project,true).solutionMarkdown);const results=scopedSearch(safe,normalizeSearch({},'learn'));assert.equal(Object.keys(results.directoryDetails).length,2);assert.ok(Object.values(results.directoryDetails).every(m=>m.lessons>0&&m.modules>0));assert.equal(Object.keys(scopedSearch(safe,normalizeSearch({})).directoryDetails).length,0)})
@@ -82,4 +82,17 @@ test('D007 related ranking prefers multiple matching categories and excludes cur
  assert.equal(payload.related.length,2)
  assert.ok(payload.related[0].url.includes(strong.publicId))
  assert.ok(payload.related[1].url.includes(partial.publicId))
+})
+
+test('D007 publisher prevents empty published articles but allows empty drafts',()=>{
+ const p=structuredClone(pkg)
+ const draft=createRecord(p,'articles','New editorial draft','new-editorial-draft')
+ assert.equal(validate(p),p)
+ statusChange(p,draft.publicId,'published')
+ assert.throws(()=>validate(p),/Published article requires non-empty Markdown/)
+ draft.markdown='   # Introduction  '
+ assert.equal(validate(p),p)
+ draft.markdown=''
+ statusChange(p,draft.publicId,'draft')
+ assert.equal(validate(p),p)
 })
