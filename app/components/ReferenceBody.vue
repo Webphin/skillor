@@ -67,11 +67,16 @@ function updateActiveHeading(){
 onMounted(()=>{
  window.addEventListener('keydown',handleEscape)
  window.addEventListener('scroll',updateActiveHeading,{passive:true})
+ window.addEventListener('scroll',updateReadingProgress,{passive:true})
+ window.addEventListener('resize',updateReadingProgress)
  updateActiveHeading()
+ updateReadingProgress()
 })
 onUnmounted(()=>{
  window.removeEventListener('keydown',handleEscape)
  window.removeEventListener('scroll',updateActiveHeading)
+ window.removeEventListener('scroll',updateReadingProgress)
+ window.removeEventListener('resize',updateReadingProgress)
 })
 </script>
 <template>
