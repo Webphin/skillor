@@ -47,6 +47,7 @@ export interface SearchPage {
   page: number
   pageSize: number
   categories: string[]
+  categoryCounts: Record<string,number>
 }
 
 export interface DirectoryDetail {
