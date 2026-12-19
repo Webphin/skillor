@@ -11,7 +11,10 @@ export function referenceBlocks(source:string):ReferenceBlock[]{
   const image=/^!\[([^\]\n]*)\]\(([^\s)]+)\)(?:\s+\*([^*\n]+)\*)?$/.exec(line)
   if(image){
    const src=image[2]??''
-   const safe=/^https:\/\/[^\s]+$/.test(src)||/^\/(?!\/)[a-zA-Z0-9/._?=&%#-]+$/.test(src)
+   const safeLocal=/^\/(?!\/)[a-zA-Z0-9/._?=&%#-]+$/.test(src)
+   let safeExternal=false
+   if(/^https:\/\//i.test(src)){try{const url=new URL(src);safeExternal=url.protocol==='https:'&&!!url.hostname&&!url.username&&!url.password}catch{safeExternal=false}}
+   const safe=safeLocal||safeExternal
    if(safe)blocks.push({kind:'image',alt:image[1]??'',src,caption:image[3]})
    else blocks.push({kind:'paragraph',text:image[1]??''})
    i++;continue
