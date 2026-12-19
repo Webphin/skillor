@@ -178,7 +178,7 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
     </section>
     <SkSection heading-level="h2" heading-id="directory-title" :title="data.title" :description="data.description">
       <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference material for review, not a production catalogue<span v-if="section==='webinars'"> or live event listing</span>.</p>
-      <section v-if="section==='articles'&&categories.length" class="article-category-overview" aria-label="Explore article categories"><h2>Explore by subject</h2><div class="article-category-grid"><NuxtLink v-for="c in categories" :key="c" :to="{path:data.path,query:{category:c}}" class="article-category-tile"><SkillorIcon name="learning" :size="21"/><span>{{c}}</span><SkillorIcon name="arrow" :size="16"/></NuxtLink></div></section>
+      <section v-if="section==='articles'&&categories.length" class="article-category-overview" aria-label="Explore article categories"><h2>Explore by subject</h2><div class="article-category-grid"><NuxtLink v-for="c in categories" :key="c" :to="{path:data.path,query:{category:c}}" class="article-category-tile"><SkillorIcon name="learning" :size="21"/><span>{{c}} <small v-if="results?.status==='ready'">({{results.categoryCounts[c]??0}})</small></span><SkillorIcon name="arrow" :size="16"/></NuxtLink></div></section>
       <div class="directory-discovery">
         <DiscoverySearchField
           id="section-query"
