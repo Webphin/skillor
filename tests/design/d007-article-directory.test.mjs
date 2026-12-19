@@ -77,3 +77,13 @@ test('D007 subject counts exclude drafts and count multi-category records once',
  assert.equal(page.categoryCounts.Finance,1)
  assert.equal(page.categoryCounts.Accounting,1)
 })
+
+test('D007 educational image viewer provides native modal, accessible zoom and close',()=>{
+ assert.match(body,/<dialog ref="imageViewer"/)
+ assert.match(body,/showModal\(\)/)
+ assert.match(body,/aria-label="Zoom in"/)
+ assert.match(body,/aria-label="Zoom out"/)
+ assert.match(body,/figureZoom\.value=Math\.min\(3,Math\.max\(1,/)
+ assert.match(body,/@close="closeFigure"/)
+ assert.match(body,/reference-image-scroll\{max-height:70vh;overflow:auto/)
+})
