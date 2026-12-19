@@ -15,7 +15,23 @@ const optional=(r,key,max)=>r[key]===undefined||text(r[key],max)
 const allowedFields=(value,fields)=>Object.keys(value).every(key=>fields.includes(key))
 const baseFields=['id','publicId','type','slug','title','summary','markdown','classification','publication','visibility','access','assetId']
 const sectionFields={article:[],course:['modules','language','level'],career:[],project:['practice','solutionMarkdown'],webinar:['startsAt','endsAt','timeZone','cancelled'],resource:['format'],lesson:['practice','notesMarkdown']}
-const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v))
+// Date.parse alone rolls impossible calendar days forward. Reject malformed
+// wall-clock values before a validated package reaches PostgreSQL.
+function date(value) {
+  if (typeof value !== 'string') return false
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|([+-])(\d{2}):(\d{2}))$/.exec(value)
+  if (!match) return false
+  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number)
+  if (year < 1 || month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return false
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  if (day < 1 || day > days[month - 1]) return false
+  if (match[7]) {
+    const offsetHour = Number(match[8]), offsetMinute = Number(match[9])
+    if (offsetHour > 14 || offsetMinute > 59 || (offsetHour === 14 && offsetMinute !== 0)) return false
+  }
+  return Number.isFinite(Date.parse(value))
+}
 export function validate(pkg){
  if(!object(pkg)||!allowedFields(pkg,[...Object.keys(groups),'assets'])||!Array.isArray(pkg.assets)||Object.keys(groups).some(g=>!Array.isArray(pkg[g])))fail('Expected six independent content arrays and assets')
  if(pkg.assets.length>limits.assets)fail('Asset limit exceeded')
@@ -42,6 +58,9 @@ export function validate(pkg){
   if(!object(r)||!allowedFields(r,[...baseFields,...sectionFields[type]]))fail('Invalid '+type+' fields')
   internal(r.id)
   if(r.type!==type||!canonicalPublicId(r.publicId)||pubs.has(r.publicId)||!isSlug(r.slug)||!text(r.title,240,true)||!text(r.summary,320)||!text(r.markdown,limits.markdown)||!states.includes(r.publication)||r.visibility!=='development'||!['open','authenticated'].includes(r.access)||!Array.isArray(r.classification)||r.classification.length>limits.classificationCount||new Set(r.classification).size!==r.classification.length||r.classification.some(c=>!text(c,limits.classificationLength,true)||c!==c.trim())||(r.assetId!==undefined&&!assets.has(r.assetId)))fail('Invalid '+type+' '+r.publicId)
+  // A draft can be incomplete; a published page must contain meaningful
+  // editorial fields rather than a generated title and an empty body.
+  if(r.publication==='published'&&(!r.summary.trim()||!r.markdown.trim()))fail('Published '+type+' requires a nonblank summary and body')
   pubs.add(r.publicId)
   if(pubs.size>limits.records)fail('Dataset limit exceeded')
   for(const field of ['solutionMarkdown','notesMarkdown'])if(!optional(r,field,limits.markdown))fail('Invalid optional content section')
