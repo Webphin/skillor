@@ -20,7 +20,7 @@ const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{
 export function validate(pkg){
  if(!object(pkg)||!allowedFields(pkg,[...Object.keys(groups),'assets'])||!Array.isArray(pkg.assets)||Object.keys(groups).some(g=>!Array.isArray(pkg[g])))fail('Expected six independent content arrays and assets')
  if(pkg.assets.length>limits.assets)fail('Asset limit exceeded')
- const ids=new Set(),pubs=new Set(),assets=new Set();let moduleCount=0
+ const ids=new Set(),pubs=new Set(),assets=new Set(),articleSlugs=new Set();let moduleCount=0
  function internal(id){if(typeof id!=='string'||!id7.test(id)||ids.has(id))fail('Invalid or duplicated internal identity');ids.add(id)}
  for(const a of pkg.assets){
   if(!object(a)||!allowedFields(a,['id','filename','mime','text']))fail('Invalid reference asset')
@@ -43,6 +43,10 @@ export function validate(pkg){
   if(!object(r)||!allowedFields(r,[...baseFields,...sectionFields[type]]))fail('Invalid '+type+' fields')
   internal(r.id)
   if(r.type!==type||!canonicalPublicId(r.publicId)||pubs.has(r.publicId)||!isSlug(r.slug)||!text(r.title,240,true)||!text(r.summary,320)||!text(r.markdown,limits.markdown)||!states.includes(r.publication)||r.visibility!=='development'||!['open','authenticated'].includes(r.access)||!Array.isArray(r.classification)||r.classification.length>limits.classificationCount||new Set(r.classification).size!==r.classification.length||r.classification.some(c=>!text(c,limits.classificationLength,true)||c!==c.trim())||(r.assetId!==undefined&&!assets.has(r.assetId)))fail('Invalid '+type+' '+r.publicId)
+  if(type==='article'){
+   if(articleSlugs.has(r.slug))fail('Duplicate article slug')
+   articleSlugs.add(r.slug)
+  }
   // A published educational article must have a real body; empty drafts are allowed.
   if(type==='article'&&r.publication==='published'){
    if(!r.markdown.trim())fail('Published article requires non-empty Markdown')
