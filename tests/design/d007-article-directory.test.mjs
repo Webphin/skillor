@@ -88,3 +88,11 @@ test('D007 educational image viewer provides native modal, accessible zoom and c
  assert.match(body,/figureTrigger\.value\?\.focus/)
  assert.match(body,/reference-image-scroll\{max-height:70vh;overflow:auto/)
 })
+
+test('D007 code examples provide copy control and accessible status',()=>{
+ assert.match(body,/navigator\.clipboard\.writeText\(text\)/)
+ assert.match(body,/aria-label="'Copy code example '/)
+ assert.match(body,/codeCopyMessage/)
+ assert.match(body,/role="status"/)
+ assert.match(body,/reference-code-example pre\{margin:0;padding:1rem;overflow-x:auto/)
+})
