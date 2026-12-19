@@ -20,3 +20,14 @@ test('D007 invalid published Markdown cannot pass package validation',()=>{
  p.articles[0].publication='draft'
  assert.equal(validate(p),p)
 })
+
+test('D007 article URLs remain unique even when public identities differ',()=>{
+ const p=structuredClone(pkg)
+ const clone=structuredClone(p.articles[0])
+ clone.id='018f0000-0000-7000-8000-000000000001'
+ clone.publicId='55555555-5555-4555-8555-555555555555'
+ p.articles.push(clone)
+ assert.throws(()=>validate(p),/Duplicate article slug/)
+ clone.slug='distinct-article-url'
+ assert.equal(validate(p),p)
+})
