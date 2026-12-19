@@ -20,7 +20,7 @@ const {data:session}=await useFetch('/api/v1/review-session',{key:'review-accoun
 if(session.value)account.value=session.value.signedIn
 const articleShareStatus=ref('')
 async function shareArticle(){
-  if(props.section!=='articles'||resolved.status!=='found')return
+  if(props.section!=='articles'||resolved?.status!=='found')return
   try{
     await navigator.clipboard.writeText(window.location.href)
     articleShareStatus.value='Link copied'
