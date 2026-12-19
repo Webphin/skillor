@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {scopedSearch} from '../../shared/site/d005-content.ts'
 import {searchRecords,normalizeSearch} from '../../shared/site/discovery.ts'
 
 const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
@@ -50,4 +51,15 @@ test('D007 article sorting orders real publication timestamps and supports title
  assert.equal(normalizeSearch({sort:'title'},'careers').sort,undefined)
  assert.match(directory,/id="article-sort"/)
  assert.match(directory,/Latest first/)
+})
+
+test('D007 article directory metadata is derived from its own published record',()=>{
+ const record={type:'article',publicId:'11111111-1111-4111-8111-111111111111',slug:'cash-flow',title:'Cash Flow',summary:'Understand timing',classification:['Finance','Accounting'],publication:'published',visibility:'reviewed',access:'open',publishedAt:'2026-11-01T00:00:00Z',markdown:'## Introduction\n\nA real explanation of cash flows and working capital.'}
+ const result=scopedSearch([record],normalizeSearch({},'articles'))
+ const detail=result.directoryDetails[result.items[0].url]
+ assert.deepEqual(detail.categories,['Finance','Accounting'])
+ assert.equal(detail.readingMinutes,1)
+ assert.equal(detail.publishedAt,record.publishedAt)
+ assert.match(directory,/categories\?\.join/)
+ assert.match(directory,/readingMinutes/)
 })
