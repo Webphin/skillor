@@ -39,7 +39,7 @@ export function referenceBlocks(source:string):ReferenceBlock[]{
   if(/^\d+\.\s+/.test(line)){const items:string[]=[];while(i<lines.length&&/^\d+\.\s+/.test(at(i).trim()))items.push(at(i++).trim().replace(/^\d+\.\s+/,''));blocks.push({kind:'list',ordered:true,items});continue}
   if(/^[-*]\s+/.test(line)){const items:string[]=[];while(i<lines.length&&/^[-*]\s+/.test(at(i).trim()))items.push(at(i++).trim().replace(/^[-*]\s+/,''));blocks.push({kind:'list',items});continue}
   const paragraph=[line];i++
-  while(i<lines.length&&at(i).trim()&&!/^(#{1,3}\s+|[-*]\s+|\d+\.\s+|\||```|> |\$\$)/.test(at(i).trim()))paragraph.push(at(i++).trim())
+  while(i<lines.length&&at(i).trim()&&!/^(#{1,3}\s+|[-*]\s+|\d+\.\s+|\||`{3,}|~{3,}|!\[|> |\$\$)/.test(at(i).trim()))paragraph.push(at(i++).trim())
   blocks.push({kind:'paragraph',text:paragraph.join(' ')})
  }
  return blocks
