@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {referenceBlocks} from '../../shared/site/reference-markdown.ts'
 import {articleOutline} from '../../shared/site/article-outline.ts'
 import {detailPayload,flatten} from '../../shared/site/d005-content.ts'
 import pkg from '../../content/development/d005-content.json' with {type:'json'}
@@ -19,4 +20,11 @@ test('D007 outline only applies to articles, without exposing metadata bodies',(
  const course=rows.find(r=>r.type==='course')
  assert.deepEqual(detailPayload(rows,article,false).articleOutline,articleOutline(article.markdown))
  assert.deepEqual(detailPayload(rows,course,false).articleOutline,[])
+})
+
+test('D007 shared educational renderer retains semantic H2 and H3 structure',()=>{
+ const blocks=referenceBlocks('## Section\n\nText\n\n### Detail\n\nMore text')
+ assert.deepEqual(blocks.filter(block=>block.kind==='heading').map(block=>({text:block.text,level:block.level})),[
+  {text:'Section',level:2},{text:'Detail',level:3}
+ ])
 })
