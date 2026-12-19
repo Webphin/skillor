@@ -10,12 +10,21 @@ const mobileContentsOpen=ref(false)
 const contentsId=useId()
 const activeHeading=ref('')
 const mobileTrigger=ref<HTMLButtonElement|null>(null)
+const mobilePanel=ref<HTMLElement|null>(null)
+watch(mobileContentsOpen,async open=>{if(open){await nextTick();mobilePanel.value?.querySelector('a')?.focus({preventScroll:true})}})
 function dismissContents(restoreFocus=false){
  mobileContentsOpen.value=false
  if(restoreFocus)nextTick(()=>mobileTrigger.value?.focus())
 }
 function handleEscape(event:KeyboardEvent){
  if(event.key==='Escape'&&mobileContentsOpen.value)dismissContents(true)
+ if(event.key==='Tab'&&mobileContentsOpen.value){
+  const links=[...(mobilePanel.value?.querySelectorAll('a')??[])]
+  if(!links.length)return
+  const first=links[0],last=links[links.length-1]
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus({preventScroll:true})}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus({preventScroll:true})}
+ }
 }
 function updateActiveHeading(){
  if(!props.showContents||!headings.value.length)return
@@ -38,7 +47,7 @@ onUnmounted(()=>{
 })
 </script>
 <template>
-  <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
+  <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
