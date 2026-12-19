@@ -42,6 +42,8 @@ export function validate(pkg){
   if(!object(r)||!allowedFields(r,[...baseFields,...sectionFields[type]]))fail('Invalid '+type+' fields')
   internal(r.id)
   if(r.type!==type||!canonicalPublicId(r.publicId)||pubs.has(r.publicId)||!isSlug(r.slug)||!text(r.title,240,true)||!text(r.summary,320)||!text(r.markdown,limits.markdown)||!states.includes(r.publication)||r.visibility!=='development'||!['open','authenticated'].includes(r.access)||!Array.isArray(r.classification)||r.classification.length>limits.classificationCount||new Set(r.classification).size!==r.classification.length||r.classification.some(c=>!text(c,limits.classificationLength,true)||c!==c.trim())||(r.assetId!==undefined&&!assets.has(r.assetId)))fail('Invalid '+type+' '+r.publicId)
+  // A published educational article must have a real body; empty drafts are allowed.
+  if(type==='article'&&r.publication==='published'&&!r.markdown.trim())fail('Published article requires non-empty Markdown')
   pubs.add(r.publicId)
   if(pubs.size>limits.records)fail('Dataset limit exceeded')
   for(const field of ['solutionMarkdown','notesMarkdown'])if(!optional(r,field,limits.markdown))fail('Invalid optional content section')
