@@ -21,3 +21,10 @@ Update records by editing the package and validating it. Apply the validated pac
 - Visit all five other catalogues. Project guidance is separately authorized; course notes appear only when supplied. Search/filter independently and globally, open details, follow stable URLs, verify CSV access with and without sign-in.
 - Webinar dates are simulated reference dates, not live events; registration is idempotent and only on the real authenticated development environment. No Zoom integration or real event link.
 - Markdown is rendered as inert Vue text/structured elements. The reference media adapter supports small CSVs; full production storage, signed media, final data model, operational CMS, rich math/video, and later content creation workflows are not delivered by this development-only candidate (D012–D015 and other later decisions).
+
+## D007 offline article editorial preview (development only)
+From the repository root on Node 24:
+```sh
+node engineering/d005/article-preview.mjs content/development/d005-content.json ARTICLE_PUBLIC_ID /tmp/skillor-article-preview.html
+```
+Use the article's existing public UUID. The output is a standalone HTML document to open locally, not a published route or live server. The command validates the entire development package and shows editorial warnings for the selected article; it does **not** write to Neon, change publication status, authenticate a reader, or bypass the separate development publisher's confirmation checks. The HTML uses escaped text and a restrictive CSP; external HTTPS images may load, so only preview trusted author-supplied content. For the live Skillor layout, use the isolated branch review after the gateway has authenticated and started the Codespace.
