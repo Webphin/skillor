@@ -146,8 +146,9 @@ const route = useRoute()
 const data = computed(() => sectionFor(props.section))
 const query = ref(normalizeSearch(route.query,props.section).q)
 const category=ref(normalizeSearch(route.query,props.section).category||'')
+const articleSort=ref<'latest'|'title'>(normalizeSearch(route.query,props.section).sort||'latest')
 const eventStatus=ref<WebinarStatus | ''>(normalizeSearch(route.query,props.section).eventStatus||'')
-watch(() => route.fullPath, () => { query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'';eventStatus.value=normalizeSearch(route.query,props.section).eventStatus||'' })
+watch(() => route.fullPath, () => { articleSort.value=normalizeSearch(route.query,props.section).sort||'latest';query.value = normalizeSearch(route.query,props.section).q;category.value=normalizeSearch(route.query,props.section).category||'';eventStatus.value=normalizeSearch(route.query,props.section).eventStatus||'' })
 const request = computed(() => ({...normalizeSearch(route.query,props.section),scope:props.section}))
 const { data:results, status, error, refresh } = await useLazyFetch('/api/v1/discovery', { query: request, server: false })
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
@@ -157,8 +158,8 @@ const directoryItems = computed(() => results.value?.status==='ready' ? (article
 const categories = computed(() => [...new Set([...(results.value?.status === 'ready' ? results.value.categories : []), ...(category.value ? [category.value] : [])])])
 function formatSchedule(start?:string,zone?:string){if(!start||!zone)return '';return new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(start))+' ('+zone+')'}
 useHead(() => ({ title: data.value.title + ' | Skillor' }))
-async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{}),...(props.section==='webinars'&&eventStatus.value?{eventStatus:eventStatus.value}:{})}}) }
-async function reset() { query.value=''; category.value=''; eventStatus.value=''; await navigateTo(data.value.path) }
+async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{}),...(props.section==='articles'&&articleSort.value==='title'?{sort:'title'}:{}),...(props.section==='webinars'&&eventStatus.value?{eventStatus:eventStatus.value}:{})}}) }
+async function reset() { query.value=''; category.value=''; eventStatus.value='';articleSort.value='latest'; await navigateTo(data.value.path) }
 </script>
 <template>
   <SkContainer :class="'d005-section-'+section">
@@ -204,6 +205,13 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
               <option value="">All sessions</option>
               <option value="upcoming">Upcoming</option>
               <option value="previous">Previous</option>
+            </select>
+          </label>
+          <label v-if="section==='articles'" class="directory-filter">
+            <span>Sort articles</span>
+            <select id="article-sort" v-model="articleSort" @change="search()">
+              <option value="latest">Latest first</option>
+              <option value="title">Title A–Z</option>
             </select>
           </label>
           <button v-if="query||category||eventStatus" class="reset-filters" type="button" @click="reset">Clear filters</button>
