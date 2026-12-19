@@ -5,6 +5,7 @@ import {uuidv7} from '../../shared/site/reference-package.ts'
 import {isPublicId,isSlug} from '../../shared/site/navigation.ts'
 import {consistentDatabasePair} from '../../shared/site/auth-review.ts'
 import {referenceBlocks} from '../../shared/site/reference-markdown.ts'
+import {validateArticleEditorialMarkdown} from '../../shared/site/article-editorial.ts'
 import {d005ContentGroups as groups,d005Limits as limits} from '../../shared/site/d005-limits.ts'
 const states=['draft','published','archived'],id7=/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const fail=m=>{throw Error(m)}
@@ -43,7 +44,11 @@ export function validate(pkg){
   internal(r.id)
   if(r.type!==type||!canonicalPublicId(r.publicId)||pubs.has(r.publicId)||!isSlug(r.slug)||!text(r.title,240,true)||!text(r.summary,320)||!text(r.markdown,limits.markdown)||!states.includes(r.publication)||r.visibility!=='development'||!['open','authenticated'].includes(r.access)||!Array.isArray(r.classification)||r.classification.length>limits.classificationCount||new Set(r.classification).size!==r.classification.length||r.classification.some(c=>!text(c,limits.classificationLength,true)||c!==c.trim())||(r.assetId!==undefined&&!assets.has(r.assetId)))fail('Invalid '+type+' '+r.publicId)
   // A published educational article must have a real body; empty drafts are allowed.
-  if(type==='article'&&r.publication==='published'&&!r.markdown.trim())fail('Published article requires non-empty Markdown')
+  if(type==='article'&&r.publication==='published'){
+   if(!r.markdown.trim())fail('Published article requires non-empty Markdown')
+   const editorialProblems=validateArticleEditorialMarkdown(r.markdown)
+   if(editorialProblems.length)fail('Invalid published article: '+editorialProblems.join('; '))
+  }
   pubs.add(r.publicId)
   if(pubs.size>limits.records)fail('Dataset limit exceeded')
   for(const field of ['solutionMarkdown','notesMarkdown'])if(!optional(r,field,limits.markdown))fail('Invalid optional content section')
