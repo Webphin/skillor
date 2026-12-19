@@ -12,7 +12,7 @@ const contentsId=useId()
 const activeHeading=ref('')
 const readingProgress=ref(0)
 function updateReadingProgress(){
- const content=document.querySelector<HTMLElement>('.reference-body')
+ const content=articleRoot.value
  if(!content)return
  const rect=content.getBoundingClientRect()
  const traversable=Math.max(1,rect.height-window.innerHeight*.55)
@@ -24,6 +24,7 @@ const selectedFigure=ref<ArticleFigure|null>(null)
 const figureZoom=ref(1)
 const copiedCodeIndex=ref<number|null>(null)
 const codeCopyMessage=ref('')
+const articleRoot=ref<HTMLElement|null>(null)
 async function copyCode(text:string,index:number){
  try{await navigator.clipboard.writeText(text);copiedCodeIndex.value=index;codeCopyMessage.value='Code copied'}
  catch{copiedCodeIndex.value=null;codeCopyMessage.value='Copy unavailable. Select the code to copy it.'}
@@ -82,7 +83,7 @@ onUnmounted(()=>{
 <template>
   <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><div class="reference-contents-heading"><h2>In this article</h2><button v-if="mobileContentsOpen" type="button" class="reference-contents-close" aria-label="Close article contents" @click="dismissContents(true)">Close</button></div><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
   <div v-if="showContents" class="reference-reading-progress" role="progressbar" aria-label="Article reading progress" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="readingProgress"><span :style="{width:readingProgress+'%'}"></span></div>
-  <div class="reference-body"><p class="visually-hidden" role="status">{{codeCopyMessage}}</p>
+  <div ref="articleRoot" class="reference-body"><p class="visually-hidden" role="status">{{codeCopyMessage}}</p>
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
       <h3 v-else-if="b.kind==='heading'&&b.level===3" :id="anchor(b.id)">{{b.text}}</h3>
