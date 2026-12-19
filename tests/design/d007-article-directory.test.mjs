@@ -36,6 +36,8 @@ test('D007 outline preserves nested headings and accessible mobile dismissal',()
  assert.match(body,/event\.key==='Escape'/)
  assert.match(body,/mobileTrigger\.value\?\.focus\(\)/)
  assert.match(body,/reference-mobile-backdrop/)
+ assert.match(body,/reference-contents-close/)
+ assert.match(body,/reference-contents--open\{position:fixed/)
 })
 
 test('D007 article sorting orders real publication timestamps and supports title A–Z',()=>{
