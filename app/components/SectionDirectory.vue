@@ -177,6 +177,7 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
     </section>
     <SkSection heading-level="h2" heading-id="directory-title" :title="data.title" :description="data.description">
       <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference material for review, not a production catalogue<span v-if="section==='webinars'"> or live event listing</span>.</p>
+      <section v-if="section==='articles'&&categories.length" class="article-category-overview" aria-label="Explore article categories"><h2>Explore by subject</h2><div class="article-category-grid"><NuxtLink v-for="c in categories" :key="c" :to="{path:data.path,query:{category:c}}" class="article-category-tile"><SkillorIcon name="learning" :size="21"/><span>{{c}}</span><SkillorIcon name="arrow" :size="16"/></NuxtLink></div></section>
       <div class="directory-discovery">
         <DiscoverySearchField
           id="section-query"
@@ -300,4 +301,13 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 .d005-section-articles .catalogue-grid .sk-card>p:not(.content-kind){display:none}
 .d005-section-articles .catalogue-grid .sk-card>.sk-button{grid-column:3;grid-row:1 / span 4;padding:.65rem;font-size:0;min-width:2.75rem;min-height:2.75rem;align-self:center}
 }
+
+.article-category-overview{margin-block:1.5rem 2rem}
+.article-category-overview h2{font-size:clamp(1.25rem,2vw,1.6rem);margin:0 0 1rem}
+.article-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.article-category-tile{display:flex;align-items:center;gap:.85rem;padding:1rem 1.2rem;border:1px solid var(--sk-border);border-radius:.8rem;background:var(--sk-canvas);color:var(--sk-heading);text-decoration:none;min-width:0}
+.article-category-tile>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.article-category-tile:hover,.article-category-tile:focus-visible{border-color:var(--sk-action)}
+.article-category-tile :first-child{color:#b45309}
+@media(max-width:40rem){.article-category-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
