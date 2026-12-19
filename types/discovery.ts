@@ -50,6 +50,9 @@ export interface SearchPage {
 }
 
 export interface DirectoryDetail {
+  categories?: string[]
+  readingMinutes?: number
+  publishedAt?: string
   language?: string
   level?: string
   format?: string
