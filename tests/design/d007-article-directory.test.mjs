@@ -84,6 +84,7 @@ test('D007 educational image viewer provides native modal, accessible zoom and c
  assert.match(body,/aria-label="Zoom in"/)
  assert.match(body,/aria-label="Zoom out"/)
  assert.match(body,/figureZoom\.value=Math\.min\(3,Math\.max\(1,/)
- assert.match(body,/@close="closeFigure"/)
+ assert.match(body,/@close="handleFigureClosed"/)
+ assert.match(body,/figureTrigger\.value\?\.focus/)
  assert.match(body,/reference-image-scroll\{max-height:70vh;overflow:auto/)
 })
