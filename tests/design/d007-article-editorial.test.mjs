@@ -53,3 +53,9 @@ test('D007 published articles require real classification and editorial summary'
  p.articles[0].publication='draft'
  assert.equal(validate(p),p)
 })
+
+test('D007 editorial image requires descriptive alt text and safe source',()=>{
+ assert.ok(validateArticleEditorialMarkdown('![](/images/chart.png)').some(x=>x.includes('alt text')))
+ assert.deepEqual(validateArticleEditorialMarkdown('![Bar chart of revenue](/images/chart.png)'),[])
+ assert.ok(validateArticleEditorialMarkdown('![chart](http://example.org/chart.png)').some(x=>x.includes('Unsafe')))
+})
