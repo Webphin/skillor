@@ -96,3 +96,14 @@ test('D007 publisher prevents empty published articles but allows empty drafts',
  statusChange(p,draft.publicId,'draft')
  assert.equal(validate(p),p)
 })
+
+test('D007 rejected authoring commands do not partially mutate package',()=>{
+ const p=structuredClone(pkg)
+ const before=JSON.stringify(p)
+ assert.throws(()=>createRecord(p,'webinars','Webinar draft','webinar-draft'),/explicit start\/end/)
+ assert.equal(JSON.stringify(p),before)
+ assert.throws(()=>createRecord(p,'not-a-section','Invalid','invalid'))
+ assert.equal(JSON.stringify(p),before)
+ assert.throws(()=>statusChange(p,'00000000-0000-4000-8000-000000000000','published'),/Unknown identity/)
+ assert.equal(JSON.stringify(p),before)
+})
