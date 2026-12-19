@@ -67,3 +67,13 @@ test('D007 article directory metadata is derived from its own published record',
  assert.match(directory,/categories\?\.join/)
  assert.match(directory,/readingMinutes/)
 })
+
+test('D007 subject counts exclude drafts and count multi-category records once',()=>{
+ const common={type:'article',summary:'Editorial',visibility:'reviewed',access:'open'}
+ const published={...common,publicId:'11111111-1111-4111-8111-111111111111',slug:'one',title:'One',classification:['Finance','Finance','Accounting'],publication:'published'}
+ const draft={...common,publicId:'22222222-2222-4222-8222-222222222222',slug:'draft',title:'Draft',classification:['Finance'],publication:'draft'}
+ const page=searchRecords([published,draft],normalizeSearch({},'articles'))
+ assert.equal(page.total,1)
+ assert.equal(page.categoryCounts.Finance,1)
+ assert.equal(page.categoryCounts.Accounting,1)
+})
