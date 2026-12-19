@@ -25,3 +25,9 @@ test('D007 related article cards reuse eligible same-system result data',()=>{
  assert.match(detail,/\{\{item\.summary\}\}/)
  assert.match(detail,/class="article-related-action"/)
 })
+
+test('D007 reader displays publication date, genuine subjects and source provenance',()=>{
+ assert.match(detail,/resolved\.articleCategories\.join\(' · '\)/)
+ assert.match(detail,/publishedDate\(resolved\.articlePublishedAt\)/)
+ assert.match(detail,/sourceHostname\(reference\.url\)/)
+})
