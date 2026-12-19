@@ -14,39 +14,52 @@ const resultActions = {
 const config = useRuntimeConfig()
 const query = ref(boundedQuery(route.query.q))
 const validType = (value: unknown) => normalizeSearch({type:value}).type
-const type = ref<string>(validType(route.query.type))
-watch(() => route.fullPath, () => {query.value=boundedQuery(route.query.q);type.value=validType(route.query.type)})
+const type = ref(validType(route.query.type))
+const category = ref(normalizeSearch(route.query).category || '')
+watch(() => route.fullPath, () => {query.value=boundedQuery(route.query.q);type.value=validType(route.query.type);category.value=normalizeSearch(route.query).category||''})
 const submitted = computed(() => normalizeSearch(route.query).q)
 const request = computed(() => normalizeSearch(route.query))
 const {data:results,status,error,refresh} = await useLazyFetch('/api/v1/discovery', { query: request, server: false })
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
+const categories = computed(() => [...new Set([...(results.value?.status === 'ready' ? results.value.categories : []), ...(category.value ? [category.value] : [])])])
 const navigationMatches = computed(() => {
   const q = submitted.value.toLowerCase()
-  if (!q || validType(route.query.type)) return []
+  if (!q || validType(route.query.type) || request.value.category) return []
   return [...sections,...supporting].filter(s=>[s.label,s.description].some(text=>text.toLowerCase().includes(q)))
 })
 async function submit() {
   const q=boundedQuery(query.value)
-  await navigateTo({path:'/search',query:{...(q?{q}:{}),...(validType(type.value)?{type:type.value}:{})}})
+  await navigateTo({path:'/search',query:{...(q?{q}:{}),...(validType(type.value)?{type:type.value}:{}),...(category.value?{category:category.value}:{})}})
 }
-async function reset() { query.value=''; type.value=''; await navigateTo('/search') }
+async function reset() { query.value=''; type.value=''; category.value=''; await navigateTo('/search') }
 useHead({title:'Search | Skillor'})
 </script>
 <template>
   <div class="discovery-search">
     <SkContainer>
       <header class="search-heading"><h1 id="search-title">What would you like to explore?</h1><p>Search courses, articles, careers, projects, webinars and resources in one place.</p></header>
-      <form role="search" class="search-shell" @submit.prevent="submit">
-        <label class="visually-hidden" for="search-q">Search all content</label>
-        <SkillorIcon name="search" :size="24"/>
-        <input id="search-q" v-model="query" type="search" maxlength="120" autocomplete="off" placeholder="Search topics, skills, careers and more"/>
-        <button class="search-submit" type="submit">Search</button>
-      </form>
+      <DiscoverySearchField
+        id="search-q"
+        v-model="query"
+        mode="catalogue"
+        label="Search all content"
+        placeholder="Search topics, skills, careers and more"
+        :content-type="type"
+        :category="category"
+        @submit="submit"
+      />
       <nav class="type-filters" aria-label="Filter search results by content type">
-        <button type="button" :aria-pressed="!type" :class="{selected:!type}" @click="type='';submit()">All</button>
-        <button v-for="item in searchTypes" :key="item" type="button" :aria-pressed="type===item" :class="{selected:type===item}" @click="type=item;submit()">{{item.charAt(0).toUpperCase()+item.slice(1)}}s</button>
+        <button type="button" :aria-pressed="!type" :class="{selected:!type}" @click="type='';category='';submit()">All</button>
+        <button v-for="item in searchTypes" :key="item" type="button" :aria-pressed="type===item" :class="{selected:type===item}" @click="type=item;category='';submit()">{{item.charAt(0).toUpperCase()+item.slice(1)}}s</button>
       </nav>
-      <div class="results-toolbar"><div><h2>{{submitted?'Results for “'+submitted+'”':'Explore published content'}}</h2><p v-if="!loading && results?.status==='ready'">{{results.total}} matching {{results.total===1?'result':'results'}}</p></div><button v-if="submitted||type" type="button" class="clear-filters" @click="reset">Clear filters</button></div>
+      <label v-if="categories.length" class="results-filter">
+        <span>Category</span>
+        <select id="search-category" v-model="category" @change="submit()">
+          <option value="">All categories</option>
+          <option v-for="item in categories" :key="item" :value="item">{{ item }}</option>
+        </select>
+      </label>
+      <div class="results-toolbar"><div><h2>{{submitted?'Results for “'+submitted+'”':'Explore published content'}}</h2><p v-if="!loading && results?.status==='ready'">{{results.total}} matching {{results.total===1?'result':'results'}}</p></div><button v-if="submitted||type||category" type="button" class="clear-filters" @click="reset">Clear filters</button></div>
       <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference records for review; not production content or live events.</p>
       <div class="search-results" aria-live="polite" :aria-busy="loading">
         <p v-if="loading" role="status">Finding published content…</p>
@@ -64,13 +77,12 @@ useHead({title:'Search | Skillor'})
 .search-heading { max-width:47rem; margin-bottom:2rem; }
 .search-heading h1 { font-size:clamp(2.2rem,4.5vw,4rem); letter-spacing:-.055em; line-height:1.15; margin:.65rem 0 1rem; }
 .search-heading>p:last-child { color:var(--sk-text-muted); font-size:1.1rem; line-height:1.6; }
-.search-shell { max-width:57rem; display:flex; align-items:center; gap:1rem; min-height:4rem; border:1px solid var(--sk-border); border-radius:1rem; padding:.4rem .5rem .4rem 1.25rem; background:var(--sk-canvas); box-shadow:0 .5rem 2rem rgb(20 44 66 / .05); }
-.search-shell:focus-within { border-color:var(--sk-action); outline:2px solid var(--sk-surface-selected); }
-.search-shell input { flex:1; min-width:0; font:inherit; font-size:1.05rem; border:0; outline:0; background:transparent; color:var(--sk-heading); }
 .search-submit { background:var(--sk-action); color:white; border:0; border-radius:.65rem; padding:.8rem 1.5rem; min-height:2.8rem; font:inherit; font-weight:800; cursor:pointer; }
 .type-filters { display:flex; gap:.6rem; overflow-x:auto; padding-block:1.5rem; scrollbar-width:thin; }
 .type-filters button { flex:none; border:1px solid var(--sk-border); border-radius:999px; background:white; color:var(--sk-heading); padding:.65rem 1rem; font:inherit; font-size:.9rem; cursor:pointer; }
 .type-filters button.selected { background:var(--sk-heading); color:white; border-color:var(--sk-heading); }
+.results-filter { display:grid; gap:.4rem; width:fit-content; max-width:100%; margin:0 0 1.25rem; font-size:.85rem; font-weight:600; color:var(--sk-heading); }
+.results-filter select { min-height:var(--sk-control-standard); min-width:min(12rem,100%); max-width:100%; font:inherit; border:1px solid var(--sk-control-border); border-radius:.6rem; padding:.55rem .75rem; background:var(--sk-canvas); color:var(--sk-heading); cursor:pointer; }
 .results-toolbar { display:flex; justify-content:space-between; align-items:end; gap:1rem; flex-wrap:wrap; border-top:1px solid var(--sk-border); padding-block:2rem 1.25rem; }
 .results-toolbar h2 { font-size:clamp(1.35rem,2.5vw,2rem); margin:0; letter-spacing:-.035em; }
 .results-toolbar p { color:var(--sk-text-muted); margin:.4rem 0 0; }
@@ -89,6 +101,4 @@ useHead({title:'Search | Skillor'})
 .destination-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(14rem,1fr)); gap:1rem; }
 .destination-grid a { display:grid; gap:.5rem; padding:1.5rem; border:1px solid var(--sk-border); border-radius:.75rem; text-decoration:none; }
 .destination-grid span { color:var(--sk-text-muted); }
-.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
-@media(max-width:35rem){.search-shell { gap:.5rem; padding-left:.75rem; }.search-shell input { font-size:.9rem; }.search-submit { padding:.6rem .8rem; }}
 </style>

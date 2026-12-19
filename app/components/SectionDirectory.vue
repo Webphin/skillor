@@ -150,6 +150,7 @@ watch(() => route.fullPath, () => { query.value = normalizeSearch(route.query,pr
 const request = computed(() => ({...normalizeSearch(route.query,props.section),scope:props.section}))
 const { data:results, status, error, refresh } = await useLazyFetch('/api/v1/discovery', { query: request, server: false })
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
+const categories = computed(() => [...new Set([...(results.value?.status === 'ready' ? results.value.categories : []), ...(category.value ? [category.value] : [])])])
 function formatSchedule(start?:string,zone?:string){if(!start||!zone)return '';return new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(start))+' ('+zone+')'}
 useHead(() => ({ title: data.value.title + ' | Skillor' }))
 async function search() { await navigateTo({path:data.value.path,query:{...(boundedQuery(query.value)?{q:boundedQuery(query.value)}:{}),...(category.value?{category:category.value}:{}),...(props.section==='webinars'&&eventStatus.value?{eventStatus:eventStatus.value}:{})}}) }
@@ -173,20 +174,33 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
     <SkSection heading-level="h2" heading-id="directory-title" :title="data.title" :description="data.description">
       <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference material for review, not a production catalogue<span v-if="section==='webinars'"> or live event listing</span>.</p>
       <div class="directory-discovery">
-        <form class="directory-search" role="search" @submit.prevent="search">
-          <label class="visually-hidden" for="section-query">Search {{data.label}}</label>
-          <SkillorIcon name="search" :size="22"/>
-          <input id="section-query" v-model="query" type="search" maxlength="120" :placeholder="'Search '+data.label.toLowerCase()+'…'"/>
-          <button type="submit" class="directory-submit">Search</button>
-        </form>
+        <DiscoverySearchField
+          id="section-query"
+          v-model="query"
+          mode="catalogue"
+          :label="'Search ' + data.label"
+          :placeholder="'Search ' + data.label.toLowerCase() + '…'"
+          :scope="section"
+          :category="category"
+          :event-status="eventStatus"
+          @submit="search"
+        />
         <div class="directory-filter-row">
-          <div v-if="results?.status==='ready'&&results.categories?.length" class="category-filters" role="group" aria-label="Filter by category">
-            <button type="button" :class="{selected:!category}" :aria-pressed="!category" @click="category='';search()">All categories</button>
-            <button v-for="c in results.categories" :key="c" type="button" :class="{selected:category===c}" :aria-pressed="category===c" @click="category=c;search()">{{c}}</button>
-          </div>
-          <div v-if="section==='webinars'" class="category-filters" role="group" aria-label="Filter by session status">
-            <button v-for="option in [{value:'',label:'All sessions'},{value:'upcoming',label:'Upcoming'},{value:'previous',label:'Previous'}]" :key="option.value" type="button" :class="{selected:eventStatus===option.value}" :aria-pressed="eventStatus===option.value" @click="eventStatus=option.value;search()">{{option.label}}</button>
-          </div>
+          <label v-if="categories.length" class="directory-filter">
+            <span>Category</span>
+            <select id="section-category" v-model="category" @change="search()">
+              <option value="">All categories</option>
+              <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+            </select>
+          </label>
+          <label v-if="section === 'webinars'" class="directory-filter">
+            <span>Session status</span>
+            <select id="session-status" v-model="eventStatus" @change="search()">
+              <option value="">All sessions</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="previous">Previous</option>
+            </select>
+          </label>
           <button v-if="query||category||eventStatus" class="reset-filters" type="button" @click="reset">Clear filters</button>
         </div>
       </div>
@@ -194,9 +208,9 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
       <div class="catalogue-status">
         <h2 v-if="loading">Loading content</h2>
         <h2 v-else-if="error">Unable to load content</h2>
-        <h2 v-else-if="results?.status==='ready'">{{section==='resources'?'Available resources':'Explore '+data.label.toLowerCase()}}</h2>
+        <h2 v-else-if="results?.status==='ready'">{{route.query.q ? 'Results for “' + boundedQuery(route.query.q) + '”' : section==='resources'?'Available resources':'Explore '+data.label.toLowerCase()}}</h2>
         <h2 v-else>Content not connected yet</h2>
-        <p v-if="route.query.q">Search within {{data.label}}: <strong>{{boundedQuery(route.query.q)}}</strong></p>
+        <p v-if="!loading && results?.status === 'ready'">{{ results.total }} matching {{ results.total === 1 ? 'result' : 'results' }}</p>
         <p v-if="loading" role="status">Loading published content…</p>
         <template v-else-if="error"><p role="alert">Please try again.</p><SkButton @click="refresh()">Retry</SkButton></template>
         <template v-else-if="results?.status==='ready'"><div v-if="!results.items.length" class="sk-cta-panel">
@@ -234,16 +248,10 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 @media (max-width: 48rem) { .method-grid { grid-template-columns: 1fr; gap: 1.5rem; } }
 
 .directory-discovery { margin-block:clamp(2rem,4vw,3rem) 3rem; }
-.directory-search { display:flex; align-items:center; gap:.85rem; max-width:54rem; border:1px solid var(--sk-border); border-radius:1rem; padding:.45rem .5rem .45rem 1.1rem; background:white; min-height:3.75rem; }
-.directory-search:focus-within { border-color:var(--sk-action); outline:2px solid var(--sk-surface-selected); }
-.directory-search input { flex:1; min-width:0; border:0; outline:0; font:inherit; font-size:1rem; background:transparent; }
-.directory-submit { border:0; border-radius:.65rem; background:var(--sk-action); color:white; padding:.75rem 1.25rem; min-height:2.75rem; font:inherit; font-weight:800; cursor:pointer; }
-.directory-filter-row { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-top:1.5rem; }
-.category-filters { display:flex; gap:.5rem; flex-wrap:wrap; }
-.category-filters button { background:white; border:1px solid var(--sk-border); border-radius:999px; padding:.6rem 1rem; color:var(--sk-heading); font:inherit; font-size:.88rem; cursor:pointer; }
-.category-filters button.selected { background:var(--sk-heading); color:white; border-color:var(--sk-heading); }
+.directory-filter-row { display:flex; flex-wrap:wrap; align-items:end; gap:var(--sk-space-4); margin-top:var(--sk-space-4); }
+.directory-filter { display:grid; gap:.4rem; min-width:0; max-width:100%; color:var(--sk-heading); font-size:.85rem; font-weight:600; }
+.directory-filter select { min-height:var(--sk-control-standard); max-width:100%; min-width: min(12rem, 100%); border:1px solid var(--sk-control-border); background:var(--sk-canvas); border-radius:.6rem; padding:.55rem .75rem; color:var(--sk-heading); font:inherit; cursor:pointer; }
 .reset-filters { background:none; border:0; color:var(--sk-action); font:inherit; font-weight:700; cursor:pointer; padding:.6rem; }
-.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 .catalogue-status { margin-block-end:var(--sk-space-8); }
 .catalogue-status h2 { margin-block-start:0; letter-spacing:-.025em; }
 .catalogue-status > p { color:var(--sk-text-muted); }
@@ -257,6 +265,5 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
 .catalogue-grid .sk-button { align-self:flex-start; margin-block-start:auto; }
 .content-kind { align-self:flex-start; background:var(--sk-surface-selected); color:var(--sk-action)!important; font-size:.75rem; font-weight:800; letter-spacing:.04em; padding:.35rem .65rem; border-radius:999px; margin:0; }
 .catalogue-status > nav { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding-block:1.5rem; }
-@media(max-width:35rem) { .directory-search { gap:.4rem; padding-left:.75rem; }.directory-submit { padding:.65rem .8rem; } }
 @media(prefers-reduced-motion:reduce) { .catalogue-grid .sk-card { transition:none; } }
 </style>

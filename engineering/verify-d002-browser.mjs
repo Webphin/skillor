@@ -161,14 +161,36 @@ try{
  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:850});
  assert.equal(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).boxShadow"),'none');
  assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor"),'rgba(0, 0, 0, 0)');
- await evaluate("document.querySelector('.header-search-link').click()");
- await eventually(()=>evaluate("location.pathname==='/search' && !!document.querySelector('#search-q')"),'Dedicated search navigation failed');
- assert.equal(await evaluate("document.querySelectorAll('.header-search-link').length"),1);
- assert.equal(await evaluate("document.querySelectorAll('.header-search,.search-suggestions').length"),0);
+ // Global search stays in context until the user selects a suggestion or explicitly requests all results.
+ const setQuery=async(id,value)=>evaluate(`(()=>{const el=document.getElementById(${JSON.stringify(id)});el.focus();el.value=${JSON.stringify(value)};el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ assert.equal(await evaluate("document.querySelectorAll('#header-query[role=combobox]').length"),1);
+ assert.equal(await evaluate("document.querySelectorAll('.header-search-link').length"),0);
+ await setQuery('header-query','finance');
+ await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('#header-query').getAttribute('aria-expanded')==='true' && document.querySelectorAll('#header-query-suggestions [role=option]').length>0"),'Global suggestions did not open on the current page');
+ await evaluate("document.querySelector('#header-query').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))");
+ await eventually(()=>evaluate("!!document.querySelector('#header-query').getAttribute('aria-activedescendant')"),'Search keyboard selection failed');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('#header-query').getAttribute('aria-expanded')==='false'"),'Escape should dismiss suggestions without navigation');
+ await evaluate("document.querySelector('#header-query').form.requestSubmit()");
+ await eventually(()=>evaluate("location.pathname==='/learn' && !!document.querySelector('.header-search .discovery-all-link') && document.querySelectorAll('#header-query-suggestions [role=option]').length>0"),'Header submit unexpectedly left the current page');
+ await evaluate("document.querySelector('.header-search .discovery-all-link').click()");
+ await eventually(()=>evaluate("location.pathname==='/search' && location.search.includes('q=finance') && !!document.querySelector('#search-q')"),'Explicit full results navigation failed');
  const filters=await evaluate("Array.from(document.querySelectorAll('.type-filters button')).map(b=>b.textContent.trim())");
  assert.deepEqual(filters,['All','Courses','Lessons','Articles','Careers','Projects','Webinars','Resources']);
- await evaluate("(()=>{const el=document.querySelector('#search-q');const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(el,'articles');el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.search-shell').requestSubmit()})()");
- await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Dedicated search route failed');
+ await setQuery('search-q','articles');
+ await evaluate("document.querySelector('#search-q').form.requestSubmit()");
+ await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Search refinement failed');
+ // All six catalogues share the same field and use their own route and filters.
+ await send('Page.navigate',{url:origin+'/learn'});
+ await eventually(()=>evaluate("location.pathname==='/learn'&&!!document.querySelector('#section-query')&&!!document.querySelector('#section-category')"),'Scoped field and category filter missing');
+ await setQuery('section-query','finance');
+ await eventually(()=>evaluate("document.querySelector('#section-query').getAttribute('aria-expanded')==='true' && document.querySelectorAll('#section-query-suggestions [role=option]').length>0"),'Scoped suggestions missing');
+ await evaluate("document.querySelector('#section-query').form.requestSubmit()");
+ await eventually(()=>evaluate("location.pathname==='/learn'&&location.search.includes('q=finance')"),'Scoped search should stay on its catalogue');
+ await evaluate("(()=>{const el=document.querySelector('#section-category');if(el.options.length<2)throw Error('Expected published categories');el.selectedIndex=1;el.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await eventually(()=>evaluate("location.pathname==='/learn'&&new URLSearchParams(location.search).has('category')"),'Scoped category filter did not update the same route');
+ console.log('DISCOVERY_INTERACTION_ACCEPTANCE',{inlineGlobal:true,keyboard:true,explicitFullResults:true,scopedSearch:true,category:true});
  await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Mobile viewport restored');
  await evaluate("document.querySelector('.menu-toggle').click()");
  await eventually(()=>evaluate("!!document.querySelector('#mobile-navigation a[href=\"/articles\"]') && !!document.activeElement.closest('#mobile-navigation')"),'Mobile menu failed or focus not placed');
@@ -181,6 +203,8 @@ try{
   await send('Page.navigate',{url:origin+path});
   await eventually(()=>evaluate("location.pathname==="+JSON.stringify(path)+" && document.readyState==='complete' && !!document.querySelector('main h1')"),'Route did not render '+path);
   await assertClosingCta();
+  assert.equal(await evaluate("document.querySelectorAll('#header-query[role=combobox]').length"),1,path+' global search');
+  if(['/learn','/articles','/careers','/projects','/webinars','/resources'].includes(path))assert.equal(await evaluate("document.querySelectorAll('#section-query[role=combobox]').length"),1,path+' scoped search');
   for(const width of [320,768,1024,1280]){
    await viewport(width);await eventually(()=>evaluate('innerWidth==='+width),'Viewport not applied');
    const facts=await evaluate("({scroll:document.documentElement.scrollWidth,main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,header:document.querySelectorAll('.app-header').length,footer:document.querySelectorAll('.app-footer').length})");

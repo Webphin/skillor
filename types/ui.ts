@@ -1,5 +1,5 @@
-import type { SectionKey, SupportingPageKey } from './navigation.ts'
-import type { BreadcrumbItem } from './discovery.ts'
+import type { SearchType, SectionKey, SupportingPageKey } from './navigation.ts'
+import type { BreadcrumbItem, WebinarStatus } from './discovery.ts'
 import type { PracticeQuestion } from './practice.ts'
 
 export type IllustrationConcept = 'finance' | 'marketing' | 'technology'
@@ -49,3 +49,26 @@ export interface ClosingCtaContent {
   to: string
 }
 export interface ClosingCtaProps { content?: ClosingCtaContent }
+
+/** Shared discovery field for global and in-context catalogue searches. */
+export interface SearchFieldProps {
+  id: string
+  label: string
+  placeholder: string
+  modelValue: string
+  mode: 'header' | 'catalogue'
+  scope?: SectionKey
+  contentType?: SearchType | ''
+  category?: string
+  eventStatus?: WebinarStatus | ''
+}
+export interface SearchFieldEvents {
+  'update:modelValue': [value: string]
+  submit: []
+  activate: []
+}
+export interface SearchSuggestion {
+  title: string
+  url: string
+  kind: string
+}
