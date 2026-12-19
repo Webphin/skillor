@@ -10,10 +10,11 @@ const mobileContentsOpen=ref(false)
 const contentsId=useId()
 </script>
 <template>
-  <button v-if="showContents&&headings.length>1" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><nav v-if="showContents&&headings.length>1"  :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id"><a :href="'#'+anchor(h.id)" @click="mobileContentsOpen=false">{{h.text}}</a></li></ul></nav>
+  <button v-if="showContents&&headings.length>1" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><nav v-if="showContents&&headings.length>1"  :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" @click="mobileContentsOpen=false">{{h.text}}</a></li></ul></nav>
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
-      <h2 v-if="b.kind==='heading'" :id="anchor(b.id)">{{b.text}}</h2>
+      <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
+      <h3 v-else-if="b.kind==='heading'&&b.level===3" :id="anchor(b.id)">{{b.text}}</h3>
       <p v-else-if="b.kind==='paragraph'"><ReferenceInline :text="b.text"/></p>
       <pre v-else-if="b.kind==='code'"><code>{{b.text}}</code></pre>
       <blockquote v-else-if="b.kind==='callout'"><ReferenceInline :text="b.text"/></blockquote>
@@ -39,4 +40,10 @@ const contentsId=useId()
 .reference-body h2{scroll-margin-block-start:calc(var(--sk-header-height) + 2rem)}
 .reference-body table{width:100%}
 .reference-body .sk-table-scroll{border:1px solid var(--sk-border);border-radius:var(--sk-radius-control)}
-pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-radius:var(--sk-radius-control)}blockquote{border-inline-start:3px solid var(--sk-border);padding-inline-start:1rem;margin-inline:0}</style>
+pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-radius:var(--sk-radius-control)}blockquote{border-inline-start:3px solid var(--sk-border);padding-inline-start:1rem;margin-inline:0}
+.reference-contents-subheading{padding-inline-start:1rem;font-size:.93em}
+.reference-body h3{scroll-margin-block-start:6rem;font-size:clamp(1.12rem,1.7vw,1.35rem)}
+.reference-body h2{scroll-margin-block-start:6rem}
+.reference-mobile-trigger:focus-visible,.reference-contents a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.reference-body{scroll-behavior:auto}}
+</style>
