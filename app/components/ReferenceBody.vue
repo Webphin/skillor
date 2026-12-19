@@ -11,14 +11,17 @@ const mobileContentsOpen=ref(false)
 const contentsId=useId()
 const activeHeading=ref('')
 const imageViewer=ref<HTMLDialogElement|null>(null)
+const figureTrigger=ref<HTMLElement|null>(null)
 const selectedFigure=ref<ArticleFigure|null>(null)
 const figureZoom=ref(1)
 function openFigure(figure:ArticleFigure){
+ figureTrigger.value=document.activeElement instanceof HTMLElement?document.activeElement:null
  selectedFigure.value=figure
  figureZoom.value=1
  nextTick(()=>imageViewer.value?.showModal())
 }
-function closeFigure(){imageViewer.value?.close();selectedFigure.value=null;figureZoom.value=1}
+function closeFigure(){imageViewer.value?.close()}
+function handleFigureClosed(){selectedFigure.value=null;figureZoom.value=1;figureTrigger.value?.focus({preventScroll:true});figureTrigger.value=null}
 function zoomFigure(delta:number){figureZoom.value=Math.min(3,Math.max(1,Math.round((figureZoom.value+delta)*10)/10))}
 const mobileTrigger=ref<HTMLButtonElement|null>(null)
 const mobilePanel=ref<HTMLElement|null>(null)
@@ -73,7 +76,7 @@ onUnmounted(()=>{
       <div v-else-if="b.kind==='table'" class="sk-table-scroll" tabindex="0" role="region" aria-label="Reference data table"><table class="sk-tabular"><thead><tr><th v-for="(cell,j) in b.headers" :key="j" scope="col">{{cell}}</th></tr></thead><tbody><tr v-for="(row,j) in b.rows" :key="j"><td v-for="(cell,k) in row" :key="k">{{cell}}</td></tr></tbody></table></div>
     </template>
   </div>
-  <dialog ref="imageViewer" class="reference-image-viewer" aria-label="Article image viewer" @close="closeFigure">
+  <dialog ref="imageViewer" class="reference-image-viewer" aria-label="Article image viewer" @close="handleFigureClosed">
     <div v-if="selectedFigure" class="reference-image-viewer-inner">
       <div class="reference-image-toolbar"><span>Image detail</span><div class="reference-image-actions"><button type="button" :disabled="figureZoom<=1" aria-label="Zoom out" @click="zoomFigure(-.5)">−</button><span aria-live="polite">{{Math.round(figureZoom*100)}}%</span><button type="button" :disabled="figureZoom>=3" aria-label="Zoom in" @click="zoomFigure(.5)">+</button><button type="button" @click="closeFigure">Close</button></div></div>
       <div class="reference-image-scroll"><img :src="selectedFigure.src" :alt="selectedFigure.alt" :style="{width:(figureZoom*100)+'%',maxWidth:'none'}"/></div>
