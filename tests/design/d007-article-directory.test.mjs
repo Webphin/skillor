@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {searchRecords,normalizeSearch} from '../../shared/site/discovery.ts'
 
 const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
 const body=readFileSync(new URL('../../app/components/ReferenceBody.vue',import.meta.url),'utf8')
@@ -34,4 +35,19 @@ test('D007 outline preserves nested headings and accessible mobile dismissal',()
  assert.match(body,/event\.key==='Escape'/)
  assert.match(body,/mobileTrigger\.value\?\.focus\(\)/)
  assert.match(body,/reference-mobile-backdrop/)
+})
+
+test('D007 article sorting orders real publication timestamps and supports title A–Z',()=>{
+ const records=[
+  {type:'article',publicId:'11111111-1111-4111-8111-111111111111',slug:'alpha',title:'Alpha',summary:'First',classification:['Finance'],publication:'published',visibility:'reviewed',access:'open',publishedAt:'2026-01-01T00:00:00Z'},
+  {type:'article',publicId:'22222222-2222-4222-8222-222222222222',slug:'zulu',title:'Zulu',summary:'Second',classification:['Finance'],publication:'published',visibility:'reviewed',access:'open',publishedAt:'2026-12-01T00:00:00Z'}
+ ]
+ const latest=searchRecords(records,normalizeSearch({},'articles'))
+ assert.deepEqual(latest.items.map(x=>x.title),['Zulu','Alpha'])
+ const alphabetic=searchRecords(records,normalizeSearch({sort:'title'},'articles'))
+ assert.deepEqual(alphabetic.items.map(x=>x.title),['Alpha','Zulu'])
+ assert.equal(normalizeSearch({sort:'bogus'},'articles').sort,undefined)
+ assert.equal(normalizeSearch({sort:'title'},'careers').sort,undefined)
+ assert.match(directory,/id="article-sort"/)
+ assert.match(directory,/Latest first/)
 })
