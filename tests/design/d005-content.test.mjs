@@ -71,3 +71,15 @@ test('D007 related articles require shared classification and published eligibil
  const isolated=detailPayload([article,unrelated],article,false)
  assert.deepEqual(isolated.related,[])
 })
+
+test('D007 related ranking prefers multiple matching categories and excludes current record',()=>{
+ const current=rows.find(r=>r.type==='article'&&r.publication==='published')
+ assert.ok(current)
+ const base={...current,classification:['Finance','Business'],publication:'published',visibility:'development'}
+ const partial={...base,publicId:'33333333-3333-4333-8333-333333333333',slug:'partial',classification:['Finance'],publishedAt:'2028-01-01T00:00:00Z'}
+ const strong={...base,publicId:'44444444-4444-4444-8444-444444444444',slug:'strong',publishedAt:'2026-01-01T00:00:00Z'}
+ const payload=detailPayload([{...base,publicId:current.publicId},partial,strong],{...base,publicId:current.publicId},false)
+ assert.equal(payload.related.length,2)
+ assert.ok(payload.related[0].url.includes(strong.publicId))
+ assert.ok(payload.related[1].url.includes(partial.publicId))
+})
