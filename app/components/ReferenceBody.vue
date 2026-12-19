@@ -7,9 +7,10 @@ const anchor=(id:string)=>anchorPrefix+'-'+id
 const blocks=computed(()=>referenceBlocks(props.markdown))
 const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
 const mobileContentsOpen=ref(false)
+const contentsId=useId()
 </script>
 <template>
-  <button v-if="showContents&&headings.length>1" class="reference-mobile-trigger" type="button" :aria-expanded="mobileContentsOpen" aria-controls="article-mobile-contents" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><nav v-if="showContents&&headings.length>1" id="article-mobile-contents" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id"><a :href="'#'+anchor(h.id)" @click="mobileContentsOpen=false">{{h.text}}</a></li></ul></nav>
+  <button v-if="showContents&&headings.length>1" class="reference-mobile-trigger" type="button" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><nav v-if="showContents&&headings.length>1"  :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id"><a :href="'#'+anchor(h.id)" @click="mobileContentsOpen=false">{{h.text}}</a></li></ul></nav>
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'" :id="anchor(b.id)">{{b.text}}</h2>
