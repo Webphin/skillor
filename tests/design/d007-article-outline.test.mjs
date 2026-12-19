@@ -35,3 +35,11 @@ test('D007 editorial figures preserve alt text, safe URLs and captions',()=>{
  assert.deepEqual(referenceBlocks('![bad](javascript:alert(1))').filter(b=>b.kind==='image'),[])
  assert.deepEqual(referenceBlocks('![bad](//evil.example/pixel)').filter(b=>b.kind==='image'),[])
 })
+
+test('D007 tilde code fences remain code, not article headings or figures',()=>{
+ const blocks=referenceBlocks('~~~md\n## Not a heading\n![not an image](/foo.png)\n~~~\n## Actual heading')
+ assert.equal(blocks[0].kind,'code')
+ assert.match(blocks[0].text,/Not a heading/)
+ assert.equal(blocks.filter(b=>b.kind==='image').length,0)
+ assert.equal(blocks.filter(b=>b.kind==='heading').length,1)
+})
