@@ -7,4 +7,22 @@ test('actual route files, no historical decision switchers',()=>{for(const secti
 
 test('D004 owner amendment: one unified Learn disclosure and background-only navigation state',()=>{const h=r('app/components/AppHeader.vue');assert.match(h,/<button ref="learnButton" class="learn-toggle"[^>]*@click="toggleLearn"><span>Learn<\/span><SkillorIcon/);assert.doesNotMatch(h,/class="learn-link"|box-shadow:inset 0 -2px/);assert.match(h,/\.learn-toggle\.is-active,\.learn-toggle\[aria-expanded=true\][^{]*\{[^}]*background:var\(--sk-surface\)/);assert.match(h,/<NuxtLink to="\/learn"[^>]*>Learn<\/NuxtLink>/)});
 
-test('owner UX: a single dedicated search destination and accessible conditional header panels',()=>{const h=r('app/components/AppHeader.vue');assert.match(h,/<NuxtLink class="header-search-link" to="\/search"/);assert.doesNotMatch(h,/id="header-search"|searchOpen|toggleSearch|submitSearch|global-header-query/);assert.match(h,/:aria-controls="learnOpen \? 'learn-panel' : undefined"/);assert.match(h,/:aria-controls="menuOpen \? 'mobile-navigation' : undefined"/);assert.match(h,/@keydown\.esc\.stop="closePanels\(true\)"/);assert.match(r('app/pages/search.vue'),/role="search"/);});
+test('owner UX: contextual autocomplete and an explicit full-results destination',()=>{
+  const h=r('app/components/AppHeader.vue');
+  const search=r('app/components/DiscoverySearchField.vue');
+  assert.match(h,/<DiscoverySearchField\s+id="header-query"/);
+  assert.doesNotMatch(h,/class="header-search-link"|searchOpen|toggleSearch|submitSearch|global-header-query/);
+  assert.match(h,/:aria-controls="learnOpen \? 'learn-panel' : undefined"/);
+  assert.match(h,/:aria-controls="menuOpen \? 'mobile-navigation' : undefined"/);
+  assert.match(h,/@keydown.esc.stop="closePanels\(true\)"/);
+  assert.match(search,/role="search"/);
+  assert.match(search,/role="combobox"/);
+  assert.match(search,/role="listbox"/);
+  assert.match(search,/aria-activedescendant/);
+  assert.match(search,/View all results/);
+  assert.match(search,/AbortController/);
+  assert.match(search,/setTimeout\(\(\) => void run\(\), 220\)/);
+  assert.match(r('app/pages/search.vue'),/<DiscoverySearchField\s+id="search-q"/);
+  assert.match(r('app/components/SectionDirectory.vue'),/<DiscoverySearchField\s+id="section-query"/);
+  assert.match(r('app/components/SectionDirectory.vue'),/:scope="section"/);
+});
