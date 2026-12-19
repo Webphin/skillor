@@ -36,3 +36,9 @@ test('D007 editorial validation rejects credentialed external links',()=>{
  assert.ok(validateArticleEditorialMarkdown('[Source](https://user:pass@example.org/study)').length>0)
  assert.deepEqual(validateArticleEditorialMarkdown('[Source](https://example.org/study)'),[])
 })
+
+test('D007 code examples are not validated as live links',()=>{
+ assert.deepEqual(validateArticleEditorialMarkdown('## Demo\n~~~md\n[Example](javascript:example)\n~~~\nA paragraph'),[])
+ assert.deepEqual(validateArticleEditorialMarkdown('## Demo\n\`\`\`md\n[Example](javascript:example)\n\`\`\`\nA paragraph'),[])
+ assert.ok(validateArticleEditorialMarkdown('~~~md\nexample').includes('Unclosed fenced code block'))
+})
