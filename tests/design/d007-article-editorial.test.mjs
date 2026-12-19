@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {inlineTokens} from '../../shared/site/reference-markdown.ts'
 import {validateArticleEditorialMarkdown} from '../../shared/site/article-editorial.ts'
 import {validate} from '../../engineering/d005/publish.mjs'
 import pkg from '../../content/development/d005-content.json' with {type:'json'}
@@ -58,4 +59,9 @@ test('D007 editorial image requires descriptive alt text and safe source',()=>{
  assert.ok(validateArticleEditorialMarkdown('![](/images/chart.png)').some(x=>x.includes('alt text')))
  assert.deepEqual(validateArticleEditorialMarkdown('![Bar chart of revenue](/images/chart.png)'),[])
  assert.ok(validateArticleEditorialMarkdown('![chart](http://example.org/chart.png)').some(x=>x.includes('Unsafe')))
+})
+
+test('D007 reader blocks credentialed external Markdown hyperlinks',()=>{
+ assert.equal(inlineTokens('[private](https://user:pass@example.org/path)')[0].kind,'text')
+ assert.equal(inlineTokens('[safe](https://example.org/path)')[0].kind,'link')
 })
