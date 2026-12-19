@@ -19,7 +19,7 @@ function dismissContents(restoreFocus=false){
 function handleEscape(event:KeyboardEvent){
  if(event.key==='Escape'&&mobileContentsOpen.value)dismissContents(true)
  if(event.key==='Tab'&&mobileContentsOpen.value){
-  const links=[...(mobilePanel.value?.querySelectorAll('a')??[])]
+  const links=[...(mobilePanel.value?.querySelectorAll('a,button')??[])]
   if(!links.length)return
   const first=links[0],last=links[links.length-1]
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus({preventScroll:true})}
@@ -47,7 +47,7 @@ onUnmounted(()=>{
 })
 </script>
 <template>
-  <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
+  <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><div class="reference-contents-heading"><h2>In this article</h2><button v-if="mobileContentsOpen" type="button" class="reference-contents-close" aria-label="Close article contents" @click="dismissContents(true)">Close</button></div><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
@@ -97,4 +97,8 @@ pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-rad
 .reference-figure{margin:1.5rem 0;max-width:100%}
 .reference-figure img{display:block;max-width:100%;height:auto;object-fit:contain;border-radius:.5rem}
 .reference-figure figcaption{margin-block-start:.6rem;color:var(--sk-text-muted);font-size:.875rem;line-height:1.5}
+
+.reference-contents-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.reference-contents-close{border:1px solid var(--sk-border);border-radius:.5rem;background:var(--sk-surface);color:var(--sk-text);padding:.3rem .6rem;cursor:pointer}
+.reference-contents-close:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 </style>
