@@ -2,7 +2,7 @@
 import { prisma } from '../utils/db'
 import { reviewTargetConfirmed } from '../../shared/site/auth-review'
 import {resolveDetail} from '../../shared/site/discovery'
-import {scopedSearch} from '../../shared/site/d005-content'
+import {scopedSearch,featuredRecords} from '../../shared/site/d005-content'
 import {d005Limits as limits} from '../../shared/site/d005-limits'
 import type { DatabaseClient, ContentDetailRow } from '../../types/server/database.ts'
 import type { ContentRecord, DownloadableAsset } from '../../types/server/content.ts'
@@ -25,6 +25,24 @@ async function body(db:DatabaseClient,type:ContentRecord['type'],id:string){
 }
 export const d005Postgres={
  async search(request:SearchRequest){guard();return scopedSearch(await list(prisma),request)},
+ async featured(){
+  guard()
+  // One bounded metadata-only query. DISTINCT ON elects a single candidate for
+  // each independent system rather than transferring the full discovery view.
+  const rows=await prisma.$queryRaw<ContentRecord[]>`SELECT DISTINCT ON (type)
+    type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,
+    event_status AS "eventStatus",published_at::text AS "publishedAt",cancelled
+    FROM skillor_d005_review.discovery
+    WHERE type IN ('article','course','career','project','webinar','resource')
+      AND publication='published' AND visibility='development'
+      AND (type<>'webinar' OR NOT cancelled)
+      AND public_id::text ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      AND length(slug)<=160 AND btrim(title)<>''
+    ORDER BY type, CASE WHEN type='webinar' AND event_status='upcoming' THEN 0 ELSE 1 END,
+      published_at DESC NULLS LAST, public_id
+    LIMIT 6`
+  return featuredRecords(rows)
+ },
  async detail(){guard();return list(prisma)},
  async select(request:DetailRequest,authenticated:boolean):Promise<ReviewSelection>{
   guard()

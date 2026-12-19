@@ -1,6 +1,6 @@
 // Synthetic account and reference content only for the existing credential-free CI mode.
 import raw from '../../content/development/d005-content.json' with {type:'json'}
-import {flatten,metadata,scopedSearch} from '../../shared/site/d005-content'
+import {flatten,metadata,scopedSearch,featuredRecords} from '../../shared/site/d005-content'
 import {resolveDetail} from '../../shared/site/discovery'
 import type { ContentPackage } from '../../types/server/content.ts'
 import type { DetailRequest, SearchRequest } from '../../types/discovery.ts'
@@ -9,6 +9,7 @@ const pkg=raw as ContentPackage
 const rows=()=>flatten(pkg)
 export const d005Fixture={
  async search(request:SearchRequest){return scopedSearch(metadata(rows()),request)},
+ async featured(){return featuredRecords(metadata(rows()))},
  async detail(){return metadata(rows())},
  async select(request:DetailRequest,authenticated:boolean):Promise<ReviewSelection>{
   const all=rows(),list=metadata(all),result=resolveDetail(list,request,authenticated,true)

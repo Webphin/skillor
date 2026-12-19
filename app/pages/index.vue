@@ -3,20 +3,12 @@ import { sections } from '~~/shared/site/navigation'
 
 useHead({ title: 'Skillor | Understand Business. Build Practical Skills.' })
 const config = useRuntimeConfig()
-const { data, status, error, refresh } = await useLazyFetch('/api/v1/discovery', {
+const { data, status, error, refresh } = await useLazyFetch('/api/v1/discovery/featured', {
   server: false,
-  query: { page: 1 },
   key: 'home-discovery',
 })
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
-const featured = computed(() => {
-  if (data.value?.status !== 'ready') return []
-  const items = data.value.items
-  return sections.flatMap(section => {
-    const item = items.find(result => result.type === section.type)
-    return item ? [item] : []
-  })
-})
+const featured = computed(() => data.value?.status === 'ready' ? data.value.items : [])
 const destinations = [
   { key: 'learn', cta: 'Browse courses', action: 'Study a subject in depth', detail: 'Follow structured courses, work through lessons and test your understanding.' },
   { key: 'articles', cta: 'Read articles', action: 'Understand an idea', detail: 'Read clear explanations of business concepts, examples and the reasoning behind decisions.' },

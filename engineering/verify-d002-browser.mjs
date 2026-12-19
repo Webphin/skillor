@@ -211,6 +211,15 @@ try{
    assert.ok(facts.scroll<=width+1,path+' overflow at '+width);assert.deepEqual([facts.main,facts.h1,facts.header,facts.footer],[1,1,1,1],path+' landmarks');
   }
  }
+ const featuredResponse=await fetch(origin+'/api/v1/discovery/featured');
+ assert.equal(featuredResponse.status,200);
+ assert.equal(featuredResponse.headers.get('cache-control'),'no-store');
+ const featuredBody=await featuredResponse.json();
+ assert.equal(featuredBody.status,'ready');
+ assert.deepEqual(featuredBody.items.map(item=>item.type),['course','article','career','project','webinar','resource']);
+ assert.ok(featuredBody.items.every(item=>Object.keys(item).sort().join(',')==='summary,title,type,url'));
+ assert.equal((await fetch(origin+'/api/v1/discovery/featured',{method:'POST'})).status,503);
+ console.log('D006_FEATURED_ACCEPTANCE',{metadataOnly:true,independentSystems:featuredBody.items.length,readOnly:true});
  const discovery=await fetch(origin+'/api/v1/discovery?q=finance&scope=articles');assert.equal(discovery.status,200);assert.equal((await discovery.json()).status,'ready');assert.equal(discovery.headers.get('cache-control'),'no-store');
  assert.equal((await fetch(origin+'/api/v1/discovery?scope=topics')).status,400);
  assert.equal((await fetch(origin+'/api/v1/discovery',{method:'POST'})).status,503);
