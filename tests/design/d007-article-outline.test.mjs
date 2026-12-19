@@ -43,3 +43,8 @@ test('D007 tilde code fences remain code, not article headings or figures',()=>{
  assert.equal(blocks.filter(b=>b.kind==='image').length,0)
  assert.equal(blocks.filter(b=>b.kind==='heading').length,1)
 })
+
+test('D007 image after a paragraph remains a separate responsive figure',()=>{
+ const blocks=referenceBlocks('A useful explanation.\n![A labelled chart](/images/chart.svg)\nNext paragraph.')
+ assert.deepEqual(blocks.map(b=>b.kind),['paragraph','image','paragraph'])
+})
