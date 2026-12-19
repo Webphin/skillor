@@ -8,9 +8,19 @@ const blocks=computed(()=>referenceBlocks(props.markdown))
 const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
 const mobileContentsOpen=ref(false)
 const contentsId=useId()
+const mobileTrigger=ref<HTMLButtonElement|null>(null)
+function dismissContents(restoreFocus=false){
+ mobileContentsOpen.value=false
+ if(restoreFocus)nextTick(()=>mobileTrigger.value?.focus())
+}
+function handleEscape(event:KeyboardEvent){
+ if(event.key==='Escape'&&mobileContentsOpen.value)dismissContents(true)
+}
+onMounted(()=>window.addEventListener('keydown',handleEscape))
+onUnmounted(()=>window.removeEventListener('keydown',handleEscape))
 </script>
 <template>
-  <button v-if="showContents&&headings.length>1" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><nav v-if="showContents&&headings.length>1"  :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" @click="mobileContentsOpen=false">{{h.text}}</a></li></ul></nav>
+  <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><h2>In this article</h2><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
   <div class="reference-body">
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
@@ -46,4 +56,10 @@ pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-rad
 .reference-body h2{scroll-margin-block-start:6rem}
 .reference-mobile-trigger:focus-visible,.reference-contents a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.reference-body{scroll-behavior:auto}}
+
+.reference-mobile-backdrop{display:none}
+@media(max-width:63.999rem){
+:global(.sk-editorial) .reference-mobile-backdrop{display:block;position:fixed;inset:0;z-index:33;background:rgb(0 0 0 / .32);border:0;cursor:pointer}
+:global(.sk-editorial) .reference-contents--open{background:var(--sk-surface);border:1px solid var(--sk-border);border-radius:1rem;padding:1rem}
+}
 </style>
