@@ -13,3 +13,5 @@ export interface InlineToken {
   text: string
   url?: string
 }
+
+export interface ArticleFigure {src:string;alt:string;caption?:string}
