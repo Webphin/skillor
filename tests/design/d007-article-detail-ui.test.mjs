@@ -38,3 +38,10 @@ test('D007 related articles are capped at three genuine same-category records',(
  assert.match(contentService,/r\.classification\.some\(c=>categories\.has\(c\)\)/)
  assert.match(contentService,/\.slice\(0,3\)/)
 })
+
+test('D007 citation provenance exposes numbered sources and original URLs',()=>{
+ assert.match(detail,/:id="'article-source-'\+\(index\+1\)"/)
+ assert.match(detail,/<summary>Source details<\/summary>/)
+ assert.match(detail,/\{\{reference\.url\}\}/)
+ assert.match(detail,/External source\. Its contents and availability are controlled by the publisher\./)
+})
