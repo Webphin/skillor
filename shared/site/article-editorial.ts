@@ -7,7 +7,15 @@ export function validateArticleEditorialMarkdown(markdown: string): string[] {
   const links = /!?\[[^\]\n]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g
   for (const match of markdown.matchAll(links)) {
     const destination = (match[1] ?? '').trim()
-    if (!/^https:\/\/[^\s]+$/i.test(destination) &&
+    let safeExternal = false
+    if (/^https:\/\//i.test(destination)) {
+      try {
+        const parsed = new URL(destination)
+        safeExternal = parsed.protocol === 'https:' && !!parsed.hostname &&
+          !parsed.username && !parsed.password && !/[\\u0000-\\u001f\\u007f]/.test(destination)
+      } catch { safeExternal = false }
+    }
+    if (!safeExternal &&
         !/^\/(?!\/)[a-zA-Z0-9/._?=&%#-]+$/.test(destination) &&
         !/^#[a-zA-Z0-9_-]+$/.test(destination)) {
       problems.push('Unsafe or unsupported Markdown link')
