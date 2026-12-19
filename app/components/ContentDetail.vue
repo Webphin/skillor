@@ -18,6 +18,16 @@ if(resolved.status==='redirect')await navigateTo(resolved.location,{redirectCode
 if(resolved.status==='sign-in')await navigateTo({path:'/sign-in',query:{returnTo:resolved.returnTo}})
 const {data:session}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
 if(session.value)account.value=session.value.signedIn
+const articleShareStatus=ref('')
+async function shareArticle(){
+  if(props.section!=='articles'||resolved.status!=='found')return
+  try{
+    await navigator.clipboard.writeText(window.location.href)
+    articleShareStatus.value='Link copied'
+  }catch{
+    articleShareStatus.value='Copy the address from your browser to share this article.'
+  }
+}
 const registration=ref('registered' in resolved&&resolved.registered===true)
 const registrationPending=ref(false)
 const registrationError=ref(false)
@@ -88,7 +98,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
           <a class="sk-button sk-button--secondary" href="#curriculum-title">View course curriculum</a>
         </div>
         <figure v-if="'illustration' in resolved && (resolved.illustration==='finance'||resolved.illustration==='marketing')" class="reference-illustration"><EducationalIllustration :concept="resolved.illustration"/><figcaption>Illustrative learning diagram</figcaption></figure>
-        <div :class="{'sk-editorial':section==='articles'}"><p v-if="section==='articles'&&'readingMinutes' in resolved" class="sk-caption">{{resolved.readingMinutes}} min read</p><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
+        <div :class="{'sk-editorial':section==='articles'}"><div v-if="section==='articles'" class="article-reading-meta"><p v-if="'readingMinutes' in resolved" class="sk-caption">{{resolved.readingMinutes}} min read</p><button type="button" class="article-share" @click="shareArticle">Share article</button><span v-if="articleShareStatus" class="sk-caption" role="status">{{articleShareStatus}}</span></div><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
         <section v-if="section==='articles'&&'articleReferences' in resolved&&resolved.articleReferences.length" class="article-references" aria-labelledby="article-references-title"><h2 id="article-references-title">References and further reading</h2><ol><li v-for="reference in resolved.articleReferences" :key="reference.url"><a :href="reference.url" target="_blank" rel="noopener noreferrer">{{reference.label}}</a></li></ol></section><template v-if="!lesson&&'modules' in resolved&&resolved.modules.length"><h2 id="curriculum-title" class="curriculum-heading">Course curriculum</h2><p class="sk-caption">{{resolved.modules.length}} modules · {{resolved.modules.reduce((count,m)=>count+m.lessons.length,0)}} lessons</p><NuxtLink v-if="resolved.modules[0]?.lessons[0]" class="sk-button" :to="resolved.modules[0].lessons[0].url">Start with the first lesson <SkillorIcon name="arrow" :size="18" /></NuxtLink><details v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title" class="curriculum-module" open><summary>{{m.title}} <span>{{m.lessons.length}} lessons</span></summary><ol><li v-for="item in m.lessons" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ol></details></template>
         <template v-if="!lesson&&'related' in resolved && resolved.related.length"><h2>{{section==='learn'?'Suggested courses':section==='articles'?'Suggested reads':'Related '+section}}</h2><ul><li v-for="item in resolved.related" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ul></template>
         <details v-if="'notesMarkdown' in resolved&&resolved.notesMarkdown" class="learning-practice"><summary>Lesson notes</summary><ReferenceBody :markdown="resolved.notesMarkdown"/></details><section v-if="'hasSolution' in resolved&&resolved.hasSolution" class="learning-practice"><h2>Suggested approach</h2><details v-if="account&&resolved.solutionMarkdown"><summary>Reveal suggested approach</summary><ReferenceBody :markdown="resolved.solutionMarkdown"/></details><NuxtLink v-else class="sk-button sk-button--secondary" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to view suggested approach</NuxtLink></section><template v-if="'hasPractice' in resolved&&resolved.hasPractice"><D005Practice v-if="account" :key="request.publicId" :public-id="request.publicId" :questions="resolved.questions"/><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to practise</NuxtLink></template>
@@ -133,4 +143,8 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .classroom-sidebar a { text-decoration:none; }
 .classroom-sidebar a[aria-current=page] { font-weight:800; color:var(--sk-action); }
 @media(max-width:48rem) { .classroom-layout { grid-template-columns:minmax(0,1fr); } .classroom-sidebar { position:static; max-height:none; } .detail-main { padding:1.25rem; } }
+.article-reading-meta{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem 1.25rem;margin-block-end:1.25rem}
+.article-reading-meta p{margin:0}
+.article-share{border:1px solid var(--sk-border);border-radius:.6rem;background:transparent;color:var(--sk-action);padding:.55rem .9rem;font:inherit;font-weight:600;cursor:pointer}
+.article-share:focus-visible{outline:2px solid var(--sk-action);outline-offset:3px}
 </style>
