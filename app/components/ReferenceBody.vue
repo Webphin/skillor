@@ -10,6 +10,14 @@ const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
 const mobileContentsOpen=ref(false)
 const contentsId=useId()
 const activeHeading=ref('')
+const readingProgress=ref(0)
+function updateReadingProgress(){
+ const content=document.querySelector<HTMLElement>('.reference-body')
+ if(!content)return
+ const rect=content.getBoundingClientRect()
+ const traversable=Math.max(1,rect.height-window.innerHeight*.55)
+ readingProgress.value=Math.round(Math.min(100,Math.max(0,(-rect.top+window.innerHeight*.25)/traversable*100)))
+}
 const imageViewer=ref<HTMLDialogElement|null>(null)
 const figureTrigger=ref<HTMLElement|null>(null)
 const selectedFigure=ref<ArticleFigure|null>(null)
@@ -68,6 +76,7 @@ onUnmounted(()=>{
 </script>
 <template>
   <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><div class="reference-contents-heading"><h2>In this article</h2><button v-if="mobileContentsOpen" type="button" class="reference-contents-close" aria-label="Close article contents" @click="dismissContents(true)">Close</button></div><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
+  <div v-if="showContents" class="reference-reading-progress" role="progressbar" aria-label="Article reading progress" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="readingProgress"><span :style="{width:readingProgress+'%'}"></span></div>
   <div class="reference-body"><p class="visually-hidden" role="status">{{codeCopyMessage}}</p>
     <template v-for="(b,i) in blocks" :key="i">
       <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
@@ -145,4 +154,8 @@ pre,.equation{overflow:auto;padding:1rem;background:var(--sk-surface);border-rad
 .reference-code-header button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .reference-code-example pre{margin:0;padding:1rem;overflow-x:auto}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.reference-reading-progress{height:3px;position:fixed;top:0;left:0;right:0;z-index:50;pointer-events:none;background:transparent}
+.reference-reading-progress span{display:block;height:100%;background:var(--sk-action);transition:width .12s linear}
+@media(prefers-reduced-motion:reduce){.reference-reading-progress span{transition:none}}
 </style>
