@@ -214,6 +214,9 @@ const { data, status, refresh } = await useLazyFetch('/api/v1/discovery', {
 const page = computed(() => data.value?.status === 'ready' ? data.value : null)
 const featured = computed(() => {
   const filter = request.value
+  // Only the editorial article lead or a genuine upcoming session warrants a separate feature.
+  // Courses, resources, careers and projects retain their complete catalogue.
+  if (props.section !== 'articles' && props.section !== 'webinars') return
   if (filter.q || filter.category || filter.order || filter.eventStatus || filter.page > 1 || !page.value || page.value.total < 2) return
   return props.section === 'webinars'
     ? page.value.items.find(item => page.value?.directoryDetails[item.url]?.eventStatus === 'upcoming' && !page.value?.directoryDetails[item.url]?.cancelled)
