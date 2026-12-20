@@ -342,7 +342,7 @@ function submit() {
           <p v-if="!page.total" class="catalogue-state">{{ request.q || request.category || request.eventStatus ? 'No matches. Try another subject or search phrase.' : 'No published content is available yet.' }}</p>
           <template v-else>
             <h3 v-if="featured" class="collection-heading">More {{ dataSection.label.toLowerCase() === 'learn' ? 'courses' : dataSection.label.toLowerCase() }}</h3>
-            <div class="catalogue-grid" :class="{ filtered: request.q || request.category }">
+            <div class="catalogue-grid" :class="{ filtered: request.q || request.category, 'short-row': collection.length < 3 }">
               <ArticleTile v-for="item in collection" :key="item.url" :item="item" :detail="page.directoryDetails[item.url]" :compact="Boolean(request.q || request.category)" />
             </div>
           </template>
@@ -438,15 +438,16 @@ select { flex: 0 1 auto; min-height: 3.5rem; min-width: 10rem; max-width: 100%; 
 .featured h3, .collection-heading { font-size: 1.15rem; margin-bottom: .9rem; }
 .catalogue-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
 .filtered { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.short-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 .catalogue-state { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; background: var(--sk-canvas); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-card); margin-top: 1rem; padding: 1.4rem; color: var(--sk-text-muted); }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; margin-top: 2rem; }
 
 @media (max-width: 63.99rem) {
   .intro { gap: 1.5rem; }
-  .catalogue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalogue-grid:not(.short-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 47.99rem) {
-  .intro, .guide-intro, .method-grid, .catalogue-grid, .filtered { grid-template-columns: minmax(0, 1fr); }
+  .intro, .guide-intro, .method-grid, .catalogue-grid, .catalogue-grid:not(.short-row), .filtered { grid-template-columns: minmax(0, 1fr); }
   .intro { gap: 1.4rem; padding-top: 1rem; }
   .intro-description { font-size: 1rem; }
   .example { padding: 1.2rem; }
