@@ -141,6 +141,8 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .labels dd {margin:0;display:flex;gap:.5rem;flex-wrap:wrap;overflow-wrap:anywhere}
 .article {
   padding-block: 1.5rem 3.75rem;
+  --reader-sidebar: 15rem;
+  --reader-gap: clamp(1.5rem, 3vw, 3rem);
 }
 .article :deep(.sk-section-heading), .article-meta, .article .reference-caption, .article .labels {
   max-width: var(--sk-container-reading);
@@ -190,14 +192,30 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 }
 .article .labels span { background: var(--sk-canvas); border: 1px solid var(--sk-border); }
 .article .reference-illustration {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
   max-width: var(--sk-container-reading);
   border: 1px solid var(--sk-border);
-  border-radius: var(--sk-radius-feature);
-  padding: 1.1rem;
+  border-radius: var(--sk-radius-card);
+  padding: .7rem;
+  margin-bottom: 1.75rem;
   background: var(--sk-surface);
+  text-align: start;
 }
-.article .reference-illustration svg { max-height: 14rem; width: auto; margin-inline: auto; }
-.article .reference-illustration figcaption { margin-top: .65rem; }
+.article .reference-illustration svg { width: min(50%, 13rem); height: auto; flex: none; }
+.article .reference-illustration figcaption { margin: 0; color: var(--sk-text-muted); }
+@media (min-width: 64rem) {
+  .article:has(.spread) :deep(.sk-section-heading),
+  .article:has(.spread) .article-meta,
+  .article:has(.spread) .reference-caption,
+  .article:has(.spread) .labels,
+  .article:has(.spread) .reference-illustration {
+    max-width: min(var(--sk-container-reading), calc(100% - var(--reader-sidebar) - var(--reader-gap)));
+    margin-inline-start: max(calc(var(--reader-sidebar) + var(--reader-gap)), calc((100% - var(--sk-container-reading) + var(--reader-sidebar) + var(--reader-gap)) / 2));
+    margin-inline-end: 0;
+  }
+}
 .article .related-heading {
   display: flex;
   align-items: center;
@@ -248,7 +266,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   .article-share { margin-inline-start: 0; }
   .article .labels { grid-template-columns: minmax(0,1fr); gap:.35rem; }
   .article .labels dd { margin-bottom:.5rem; }
-  .article .reference-illustration { padding:.7rem; }
+  .article .reference-illustration { padding:.65rem; } .article .reference-illustration figcaption { font-size:.75rem; }
   .article .related-heading { margin-top:1.5rem; }
 }
 </style>
