@@ -127,6 +127,10 @@ try{
      assert.ok(landingCtas.label&&landingCtas.size>=44,entry.path+' actionable CTA');
      assert.equal(landingCtas.secondary,'#guide-title');
      assert.ok(landingCtas.target&&landingCtas.guide,entry.path+' fragment destinations');
+     // The six primary sections are educational destinations, not directory-only pages.
+     const guide = await evaluate("(()=>{const g=document.querySelector('.system-guide'), d=document.querySelector('.library'), e=document.querySelector('.section-story .example');return {guideBeforeCatalogue:g.compareDocumentPosition(d)&Node.DOCUMENT_POSITION_FOLLOWING, explanation:g.innerText.trim().split(/\\s+/).length, example:e.innerText.trim().split(/\\s+/).length, criteria:g.querySelectorAll('.method h4').length, buttons:document.querySelectorAll('.story-actions a').length}})()");
+     assert.ok(guide.guideBeforeCatalogue && guide.explanation >= 65 && guide.example >= 25 && guide.criteria === 3 && guide.buttons === 2,entry.path+' requires a substantial educational introduction independent of catalogue data');
+
      if(entry.path==='/projects'){
        await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
        await eventually(()=>evaluate("location.hash==='#directory-title'"),'Projects closing CTA did not navigate to catalogue');
@@ -246,6 +250,9 @@ try{
    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Article overflow at '+width);
  }
  assert.equal(await evaluate("getComputedStyle(document.querySelector('nav.outline')).position"),'sticky');
+ const readingLayout = await evaluate("(()=>{const r=document.querySelector('.reference-body').getBoundingClientRect(),n=document.querySelector('nav.outline').getBoundingClientRect();return {width:r.width, separated:r.left>n.right, sidebar:n.width}})()");
+ assert.ok(readingLayout.width>=680 && readingLayout.width<=800 && readingLayout.separated && readingLayout.sidebar>=190,'Article reading column must remain independently spacious beside desktop contents');
+
  assert.ok(await evaluate("document.querySelector('#source-statements a').hostname==='www.sec.gov'"));
  await evaluate("document.querySelector('button.citation').focus();document.querySelector('button.citation').click()");
  await eventually(()=>evaluate("!!document.querySelector('dialog.reference-preview[open]') && !!document.activeElement.closest('dialog.reference-preview')"),'Citation preview did not open');
