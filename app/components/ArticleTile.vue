@@ -25,7 +25,7 @@ const symbol = computed<IconName>(() => {
   if (subject.value === 'operations' || subject.value === 'technology') return 'technology'
   return 'learning'
 })
-const hasIllustration = computed(() => Boolean(concept.value && !props.compact))
+const hasIllustration = computed(() => Boolean(concept.value && props.lead && !props.compact))
 </script>
 
 <template>
@@ -35,7 +35,7 @@ const hasIllustration = computed(() => Boolean(concept.value && !props.compact))
     :class="{ lead, compact, illustrated: hasIllustration }"
     :style="{ '--tile-accent': appearance.accent, '--tile-tint': appearance.tint }"
   >
-    <span v-if="hasIllustration && concept" class="art" aria-hidden="true">
+    <span v-if="hasIllustration && concept" class="art" :class="'concept-' + concept" aria-hidden="true">
       <EducationalIllustration :concept="concept" />
     </span>
     <span class="copy">
@@ -92,6 +92,9 @@ const hasIllustration = computed(() => Boolean(concept.value && !props.compact))
   aspect-ratio: 2.1;
   padding: .75rem;
 }
+.art.concept-finance { background: var(--sk-accent-teal-bg); }
+.art.concept-marketing { background: var(--sk-accent-amber-bg); }
+.art.concept-technology { background: var(--sk-accent-violet-bg); }
 .art :deep(.education-art) { height: 100%; max-height: 11rem; max-width: 100%; width: auto; }
 .copy {
   display: flex;
@@ -143,9 +146,6 @@ strong { font-size: 1.14rem; line-height: 1.35; font-weight: 650; letter-spacing
 .compact .copy { gap: .5rem; }
 @media (max-width: 47.99rem) {
   .tile:not(.lead) { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .tile:not(.lead).illustrated { grid-template-columns: 5.5rem minmax(0, 1fr); align-items: start; padding: .9rem; gap: .85rem; }
-  .tile:not(.lead) .art { aspect-ratio: 1; min-height: 0; width: 100%; padding: .15rem; border-radius: .55rem; }
-  .tile:not(.lead).illustrated .copy { padding: 0; }
   .tile:not(.lead) .copy { gap: .45rem; }
   .tile:not(.lead) strong { font-size: 1.05rem; }
   .tile:not(.lead) .summary { font-size: .88rem; }
@@ -154,8 +154,5 @@ strong { font-size: 1.14rem; line-height: 1.35; font-weight: 650; letter-spacing
   .lead .art { min-height: 9rem; max-height: 10rem; border-radius: calc(var(--sk-radius-feature) - 1px) calc(var(--sk-radius-feature) - 1px) 0 0; }
   .lead .art :deep(.education-art) { width: auto; height: 100%; max-height: 8.5rem; }
   .lead .copy { align-self: stretch; }
-}
-@media (max-width: 23rem) {
-  .tile:not(.lead).illustrated { grid-template-columns: 4rem minmax(0, 1fr); gap: .65rem; padding: .75rem; }
 }
 </style>
