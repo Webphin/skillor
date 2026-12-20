@@ -1,5 +1,5 @@
 // D005 development-only local publisher. Usage is documented in README.md.
-import {edition} from '../../shared/site/editorial.ts'
+import {classify, edition} from '../../shared/site/editorial.ts'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {uuidv7} from '../../shared/site/reference-package.ts'
@@ -45,7 +45,8 @@ export function validate(pkg){
   if(r.type!==type||!canonicalPublicId(r.publicId)||pubs.has(r.publicId)||!isSlug(r.slug)||!text(r.title,240,true)||!text(r.summary,320)||!text(r.markdown,limits.markdown)||!states.includes(r.publication)||r.visibility!=='development'||!['open','authenticated'].includes(r.access)||!Array.isArray(r.classification)||r.classification.length>limits.classificationCount||new Set(r.classification).size!==r.classification.length||r.classification.some(c=>!text(c,limits.classificationLength,true)||c!==c.trim())||(r.assetId!==undefined&&!assets.has(r.assetId)))fail('Invalid '+type+' '+r.publicId)
   if (type === 'article' && r.publication === 'published') {
     const draft = edition(r.markdown)
-    if (!draft.text.trim() || !r.classification.length) fail('Article requires text and a category')
+    if (!draft.text.trim() || !classify(r.classification).valid) fail('Article requires text and a category')
+    if (referenceBlocks(draft.text).some(block => block.kind === 'code' && block.language === 'visual')) fail('Invalid visual specification')
     if (draft.problems.length) fail(draft.problems.join(', '))
     if (r.access !== 'open' && /!\[/.test(draft.text)) fail('Protected articles require private media')
   }
@@ -102,7 +103,7 @@ if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
  const [command,file,...args]=process.argv.slice(2);if(!file)fail('Usage: publish.mjs <validate|preview|create|publish|unpublish|archive|apply> <package.json> [arguments]')
  const p=validate(JSON.parse(readFileSync(file,'utf8')))
  if(command==='validate')console.log('Valid package: '+all(p).length+' records')
- else if(command==='preview'){for(const r of all(p).filter(r=>!args[0]||r.publicId===args[0]))console.log(r.type+' | '+r.publication+' | '+r.title+'\n'+JSON.stringify(referenceBlocks(r.markdown),null,2))}
+ else if(command==='preview'){for(const r of all(p).filter(r=>!args[0]||r.publicId===args[0]))console.log(r.type+' | '+r.publication+' | '+r.title+'\n'+JSON.stringify(r.type === 'article' ? {...edition(r.markdown),blocks:referenceBlocks(edition(r.markdown).text)} : referenceBlocks(r.markdown),null,2))}
  else if(command==='create'){createRecord(p,args[0],args[1],args[2]);writeFileSync(file,JSON.stringify(validate(p),null,2)+'\n')}
  else if(['publish','unpublish','archive'].includes(command)){statusChange(p,args[0],{publish:'published',unpublish:'draft',archive:'archived'}[command]);writeFileSync(file,JSON.stringify(validate(p),null,2)+'\n')}
  else if(command==='apply')await apply(p)

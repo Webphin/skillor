@@ -21,3 +21,42 @@ Update records by editing the package and validating it. Apply the validated pac
 - Visit all five other catalogues. Project guidance is separately authorized; course notes appear only when supplied. Search/filter independently and globally, open details, follow stable URLs, verify CSV access with and without sign-in.
 - Webinar dates are simulated reference dates, not live events; registration is idempotent and only on the real authenticated development environment. No Zoom integration or real event link.
 - Markdown is rendered as inert Vue text/structured elements. The reference media adapter supports small CSVs; full production storage, signed media, final data model, operational CMS, rich math/video, and later content creation workflows are not delivered by this development-only candidate (D012–D015 and other later decisions).
+
+## Article editions
+
+Give every published article at least one category and a nonempty Markdown body.
+Use level two headings for sections and level three for their children. To cite
+a source, write `[^report]` and define it on its own line as
+`[^report]: Publisher, report title, year | https://example.org/report`.
+Omit the separator and URL for a printed reference. Uncited definitions appear
+under Further reading. Numbers follow the order of first citation.
+
+Use `![Description](https://example.org/diagram.png) *Credit and caption*`
+on its own line for rights-cleared public artwork. The current publisher refuses
+external images in restricted articles. Structured visuals live inside the
+article body and use its access policy. Do not place restricted material under
+the public static directory.
+
+### Visual library
+
+Run from the repository root with Node 24.
+
+```sh
+node engineering/d005/library.mjs templates
+node engineering/d005/library.mjs find content/development/visuals retailer
+node engineering/d005/library.mjs insert content/development/visuals retailer-v1
+node engineering/d005/library.mjs promote content/development/visuals quarterly-v1 ./quarterly.json
+```
+
+Copy the insert output into the Markdown body. Each instance contains a snapshot.
+To revise it, retain the original and promote a new version with a distinct name.
+Promotion rejects overwrites. Keep editable artwork and license records with
+the original source. Bar rows take a label and a nonnegative number. Matrix
+rows take a label and text. Both require a unit, description and credit.
+Additional executable renderers require code review. The ordinary preview
+command prints the parsed edition, including sources and visual data.
+
+In the article classification array, plain names are subjects. Optional additional
+entries use `child:Finance/Receivables`, `tag:Liquidity` and `format:Case study`.
+A child requires its parent as a plain entry. These descriptors are searchable
+and do not create extra subjects in the dropdown.

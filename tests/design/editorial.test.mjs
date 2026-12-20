@@ -52,3 +52,25 @@ test('Related articles require matching subject and authorization', () => {
   rows[1].publication = 'archived'
   assert.equal(detailPayload(metadata(rows), rows[0], true).related.length,0)
 })
+
+test('Reviewed visuals keep accessible data, reject invalid inputs and never execute scripts', () => {
+  const spec = {renderer:'bars-v1',title:'Example',unit:'Orders',description:'Order counts by day',credit:'Illustrative data',rows:[['Mon',15],['Tue',30]]}
+  const encode = value => '~~~visual\n'+JSON.stringify(value)+'\n~~~'
+  assert.deepEqual(referenceBlocks(encode(spec))[0],{kind:'visual',spec})
+  for (const patch of [{credit:''},{rows:[['Mon',-1]]},{renderer:'script'},{rows:[['A',1],['A',2]]}]) {
+    const draft = structuredClone(data)
+    draft.articles[0].markdown = encode({...spec,...patch})
+    assert.throws(()=>validate(draft),/Invalid visual/)
+  }
+})
+
+test('Optional article descriptors stay out of the subject dropdown and validate their parent', () => {
+  const copy = structuredClone(data)
+  copy.articles[0].classification = ['Finance','child:Finance/Receivables','tag:Liquidity','format:Case study']
+  validate(copy)
+  const result = scopedSearch(metadata(flatten(copy)),normalizeSearch({q:'liquidity'},'articles'))
+  assert.equal(result.total,1)
+  assert.deepEqual(result.categories,['Finance','Marketing','Operations'])
+  copy.articles[0].classification.shift()
+  assert.throws(()=>validate(copy),/category/)
+})

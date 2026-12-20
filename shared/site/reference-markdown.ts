@@ -1,3 +1,4 @@
+import { visual } from './visuals.ts'
 import type { ReferenceBlock, InlineToken } from '../../types/markdown.ts'
 import { permittedLink } from './editorial.ts'
 // D004 development package dialect: headings, paragraphs, unordered lists,
@@ -25,7 +26,9 @@ export function referenceBlocks(source:string):ReferenceBlock[]{
     i++
     while (i < lines.length && !end.test(at(i).trim())) body.push(at(i++))
     i++
-    blocks.push({kind:'code', language:marker[2]?.trim() || '', text:body.join('\n')})
+    const spec = marker[2]?.trim() === 'visual' ? visual(body.join('\n')) : null
+    if (spec) blocks.push({kind:'visual', spec})
+    else blocks.push({kind:'code', language:marker[2]?.trim() || '', text:body.join('\n')})
     continue
   }
   if(line.startsWith('> ')){const body:string[]=[];while(i<lines.length&&at(i).trim().startsWith('> '))body.push(at(i++).trim().slice(2));blocks.push({kind:'callout',text:body.join(' ')});continue}

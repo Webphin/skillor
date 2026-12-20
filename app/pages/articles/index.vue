@@ -82,6 +82,14 @@ function submit() {
         <NuxtLink v-if="page.page * page.pageSize < page.total" :to="{query:{...route.query,page:page.page+1}}">Next</NuxtLink>
       </nav>
     </template>
+    <section v-if="page?.categories.length && !request.category && !request.q" class="subjects">
+      <h2>Browse by subject</h2>
+      <nav aria-label="Article subjects">
+        <NuxtLink v-for="name in page.categories" :key="name" :to="{query:{category:name}}">
+          <SkillorIcon name="learning" :size="22" /> {{ name }}
+        </NuxtLink>
+      </nav>
+    </section>
     <aside id="guide-title">
       <h2>How to read a business case</h2>
       <p>Start with the decision facing the business. Separate the evidence from the assumptions, then change one assumption and see whether your conclusion still holds. For example, what happens to a profitable shop if customers take an extra month to pay?</p>
@@ -109,6 +117,9 @@ select { min-height:3rem; min-width:0; max-width:100%; border:1px solid var(--sk
 h2 { font-size:clamp(1.18rem,2.25vw,1.65rem) }
 section h2,.heading,aside h2 { margin-bottom:1.25rem }
 .catalogue-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.2rem }
+.subjects nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)) }
+.subjects a { display:flex; gap:.7rem; align-items:center; background:#f7f8fa; padding:1rem; color:inherit; text-decoration:none; border-radius:.75rem; overflow-wrap:anywhere }
+.subjects svg { color:#a04b08 }
 aside { max-width:70ch }
 .story-actions { justify-content:start; margin-top:1rem }
 @media(max-width:60rem) { .catalogue-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }

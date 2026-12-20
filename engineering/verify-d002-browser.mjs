@@ -246,7 +246,12 @@ try{
    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Article overflow at '+width);
  }
  assert.equal(await evaluate("getComputedStyle(document.querySelector('nav.outline')).position"),'sticky');
- console.log('EDITORIAL_BROWSER_PASS',links.length);
+ assert.ok(await evaluate("document.querySelector('#source-statements a').hostname==='www.sec.gov'"));
+ await evaluate("document.querySelector('.reference-body figure button').click()");
+ await eventually(()=>evaluate("!!document.querySelector('.reference-body dialog[open] input[type=range]')"),'Chart did not enlarge');
+ await evaluate("document.querySelector('.reference-body dialog[open] button').click()");
+ await eventually(()=>evaluate("!document.querySelector('dialog[open]')"),'Chart did not close');
+ console.log('EDITORIAL_BROWSER_PASS' ,links.length);
  // Real protected-resource and session flow, not merely a successful HTTP route.
  await viewport(1280);await send('Page.navigate',{url:origin+'/resources'});
  await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]')"),'Resources catalogue missing');

@@ -1,3 +1,4 @@
+import { classify } from './editorial.ts'
 // D004 public discovery and URL contracts. The later persistence adapter owns
 // authoritative record retrieval. This module never exposes protected bodies.
 import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes } from './navigation.ts'
@@ -63,8 +64,9 @@ export function searchRecords(records: readonly PublicRecord[], req: SearchReque
       : undefined
     // A lesson without a discoverable parent is neither a result nor a facet source.
     if (record.type === 'lesson' && !parent) continue
-    for (const category of record.classification) categories.add(category)
-    if (req.category && !record.classification.includes(req.category)) continue
+    const facets = record.type === 'article' ? classify(record.classification).subjects : record.classification
+    for (const category of facets) categories.add(category)
+    if (req.category && !facets.includes(req.category)) continue
     if (req.eventStatus && record.eventStatus !== req.eventStatus) continue
     if (q && ![record.title, record.summary, ...record.classification].some(value => value.toLowerCase().includes(q))) continue
     const result = projectRecord(record, parent)

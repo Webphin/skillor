@@ -87,6 +87,7 @@ onUnmounted(() => {
       <h3 v-if="b.kind==='heading' && b.nested" :id="anchor(b.id)" tabindex="-1">{{ b.text }}</h3>
       <h2 v-else-if="b.kind==='heading'" tabindex="-1" :id="anchor(b.id)">{{b.text}}</h2>
       <p v-else-if="b.kind==='paragraph'"><ReferenceInline :sources="book.references" :text="b.text"/></p>
+      <StudyVisual v-else-if="b.kind==='visual'" :spec="b.spec" />
       <figure v-else-if="b.kind==='figure'">
         <button type="button" :aria-label="'Enlarge '+b.alt" @click="enlarge(b)"><img :src="b.src" :alt="b.alt" loading="lazy" referrerpolicy="no-referrer" /></button>
         <figcaption v-if="b.caption">{{ b.caption }}</figcaption>

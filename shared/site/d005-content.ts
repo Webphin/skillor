@@ -11,11 +11,11 @@ export function flatten(pkg:ContentPackage):ContentRecord[]{
  for(const course of pkg.courses){const {modules,...record}=course;rows.push(record);if(course.publication!=='published')continue;modules.forEach((m,i)=>{if(m.publication==='published')m.lessons.forEach((lesson,j)=>rows.push({...lesson,coursePublicId:record.publicId,modulePosition:i+1,lessonPosition:j+1,moduleTitle:m.title}))})}
  return rows
 }
-import { duration } from './editorial.ts'
+import { classify, duration } from './editorial.ts'
 
 function byline(row: ContentRecord): DirectoryDetail {
   return {
-    subjects: [...new Set(row.classification)],
+    subjects: [...new Set(classify(row.classification).subjects)],
     date: row.publishedAt,
     minutes: row.access === 'open' && row.markdown ? duration(row.markdown) : row.minutes,
   }
@@ -111,7 +111,7 @@ export function detailPayload(rows:ContentRecord[],record:ContentRecord,authenti
  const modules=[...new Set(lessons.map(r=>r.modulePosition))].map(position=>({title:lessons.find(r=>r.modulePosition===position)?.moduleTitle||'Module',lessons:publicItems(lessons.filter(r=>r.modulePosition===position))}))
  const same=rows.filter(r=>r.type===record.type&&r.publicId!==record.publicId &&
    (record.type !== 'article' || (discoverable(r,true) && (authenticated || r.access === 'open') &&
-    r.classification.some(subject => record.classification.includes(subject)))))
+    classify(r.classification).subjects.some(subject => record.classification.includes(subject)))))
  const related=publicItems(same.sort((a,b)=>Number(b.classification.some(c=>record.classification.includes(c)))-Number(a.classification.some(c=>record.classification.includes(c)))||(b.publishedAt||'').localeCompare(a.publishedAt||''))).slice(0,4)
  const suggestions: Record<string, DirectoryDetail> = {}
  if (record.type === 'article') {
@@ -120,5 +120,5 @@ export function detailPayload(rows:ContentRecord[],record:ContentRecord,authenti
      if (link && related.some(item => item.url === link.url)) suggestions[link.url] = byline(candidate)
    }
  }
- return {...(record.type === 'article' ? { editorial: byline(record), suggestions } : {}),markdown:record.markdown||'',body:[] as string[],related,modules,previous:i>0?siblings[i-1]||null:null,next:i>=0?siblings[i+1]||null:null,download:!!record.assetId,eventStatus:record.eventStatus||null,startsAt:record.startsAt||null,endsAt:record.endsAt||null,timeZone:record.timeZone||null,language:record.language||null,level:record.level||null,format:record.format||null,cancelled:!!record.cancelled,hasSolution:!!record.solutionMarkdown,solutionMarkdown:authenticated?record.solutionMarkdown||'':'',notesMarkdown:record.notesMarkdown||'',hasPractice:!!record.practice?.length,questions:authenticated?practiceQuestions(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
+ return {...(record.type === 'article' ? { editorial: byline(record), taxonomy: classify(record.classification), suggestions } : {}),markdown:record.markdown||'',body:[] as string[],related,modules,previous:i>0?siblings[i-1]||null:null,next:i>=0?siblings[i+1]||null:null,download:!!record.assetId,eventStatus:record.eventStatus||null,startsAt:record.startsAt||null,endsAt:record.endsAt||null,timeZone:record.timeZone||null,language:record.language||null,level:record.level||null,format:record.format||null,cancelled:!!record.cancelled,hasSolution:!!record.solutionMarkdown,solutionMarkdown:authenticated?record.solutionMarkdown||'':'',notesMarkdown:record.notesMarkdown||'',hasPractice:!!record.practice?.length,questions:authenticated?practiceQuestions(record.practice):[],illustration:record.type==='article'?(record.classification.includes('Finance')?'finance':record.classification.includes('Marketing')?'marketing':null):null}
 }

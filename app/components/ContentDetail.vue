@@ -94,6 +94,11 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
             {{ new Date(resolved.editorial.date).toLocaleDateString('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'}) }}
           </time>
         </p>
+        <div v-if="'taxonomy' in resolved && resolved.taxonomy" class="labels">
+          <span v-if="resolved.taxonomy.format">{{ resolved.taxonomy.format }}</span>
+          <span v-for="child in resolved.taxonomy.children" :key="child.parent + '/' + child.name">{{ child.parent }} › {{ child.name }}</span>
+          <span v-for="tag in resolved.taxonomy.tags" :key="tag">{{ tag }}</span>
+        </div>
         <figure v-if="'illustration' in resolved && (resolved.illustration==='finance'||resolved.illustration==='marketing')" class="reference-illustration"><EducationalIllustration :concept="resolved.illustration"/><figcaption>Illustrative learning diagram</figcaption></figure>
         <div :class="{'sk-editorial':section==='articles'}"><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
         <template v-if="!lesson&&'modules' in resolved&&resolved.modules.length"><h2 id="curriculum-title" class="curriculum-heading">Course curriculum</h2><p class="sk-caption">{{resolved.modules.length}} modules · {{resolved.modules.reduce((count,m)=>count+m.lessons.length,0)}} lessons</p><NuxtLink v-if="resolved.modules[0]?.lessons[0]" class="sk-button" :to="resolved.modules[0].lessons[0].url">Start with the first lesson <SkillorIcon name="arrow" :size="18" /></NuxtLink><details v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title" class="curriculum-module" open><summary>{{m.title}} <span>{{m.lessons.length}} lessons</span></summary><ol><li v-for="item in m.lessons" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ol></details></template>
@@ -114,6 +119,8 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   </div>
 </template>
 <style scoped>
+.labels { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem }
+.labels span { background:#f4f6f8; border-radius:1rem; padding:.35rem .75rem; font-size:.88rem; overflow-wrap:anywhere }
 .byline { display:flex; gap:1rem; flex-wrap:wrap; color:var(--sk-text-muted) }
 .suggestions { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
 .detail-breadcrumb { margin-block:0 1.5rem; font-size:.9rem; }

@@ -109,6 +109,7 @@ export interface PublishedModule {
 
 /** Public detail projection. Protected content/feedback is included only after server authorization. */
 export interface ReviewDetailPayload {
+  taxonomy?: ArticleTaxonomy
   editorial?: DirectoryDetail
   suggestions?: Record<string, DirectoryDetail>
   markdown: string
@@ -140,3 +141,16 @@ export interface ReviewDetail extends FoundDetail, ReviewDetailPayload {
 }
 
 export type DiscoveryDetailResponse = DetailResolution | ReviewDetail
+
+export interface ArticleTaxonomy {
+  subjects: string[]
+  tags: string[]
+  format?: string
+  children: ArticleSubdivision[]
+  valid: boolean
+}
+export interface ArticleSubdivision {
+  parent?: string
+  name?: string
+  invalid: boolean
+}

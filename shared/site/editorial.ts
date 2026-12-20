@@ -54,3 +54,17 @@ export function edition(markdown: string) {
   const further = [...sources.values()].filter(source => !cited.includes(source.key))
   return { text: lines.join('\n'), references, further, problems }
 }
+
+// Preserve the existing text-array storage and keep facets specific to Articles.
+export function classify(labels: readonly string[]) {
+  const subjects = labels.filter(label => !/^(tag:|format:|child:)/.test(label))
+  const tags = labels.filter(label => label.startsWith('tag:')).map(label => label.slice(4))
+  const formats = labels.filter(label => label.startsWith('format:')).map(label => label.slice(7))
+  const children = labels.filter(label => label.startsWith('child:')).map(label => {
+    const [parent, name, ...rest] = label.slice(6).split('/')
+    return { parent, name, invalid: Boolean(rest.length || !parent || !subjects.includes(parent) || !name?.trim()) }
+  })
+  const valid = subjects.length > 0 && formats.length <= 1 && [...tags, ...formats].every(label => label.trim()) &&
+    children.every(child => !child.invalid)
+  return { subjects, tags, format: formats[0], children, valid }
+}
