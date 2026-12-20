@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhNewspaper, PhGraduationCap, PhBriefcase, PhFolderOpen, PhPresentationChart, PhBooks } from '@phosphor-icons/vue'
+import { PhNewspaper, PhGraduationCap, PhBriefcase, PhFolderOpen, PhPresentationChart, PhBooks, PhArrowRight, PhCheckCircle } from '@phosphor-icons/vue'
 import { normalizeSearch } from '~~/shared/site/discovery'
 import { boundedQuery } from '~~/shared/site/navigation'
 
@@ -146,7 +146,46 @@ const editorial = {
     ]
   }
 } as const
+const purpose = {
+  learn: {
+    what: 'Each course has an overview, a curriculum broken into modules and individual lessons. The course outline lets you understand the sequence before you begin; a lesson is a focused unit of study.',
+    result: 'Useful when you want to develop a capability systematically, rather than answer a single question. Work at your own pace and revisit concepts when you need to.',
+    guideAction: 'How courses work',
+    directory: 'Explore courses',
+  },
+  articles: {
+    what: 'Articles are independent reading experiences, not pieces of a compulsory course. They develop a concept or question through explanation, examples and, where relevant, references, diagrams and further reading.',
+    result: 'Useful when you want a clear explanation, a fresh perspective or a starting point for deeper study. Follow the reasoning, check the assumptions and take an idea into your own work.',
+    guideAction: 'How to use articles',
+    directory: 'Explore articles',
+  },
+  careers: {
+    what: 'Career guides explain professional roles through their responsibilities, working contexts and skills. They help you compare occupations on the basis of actual work rather than job titles or promises.',
+    result: 'Useful when you are considering a specialisation, preparing for a career conversation or deciding what to learn next. Treat a guide as a starting point for your own investigation.',
+    guideAction: 'How career exploration works',
+    directory: 'Explore career guides',
+  },
+  projects: {
+    what: 'Projects give you a realistic task with a context, constraints and a goal. Instead of simply recalling definitions, you choose an approach, work with information and create a deliverable.',
+    result: 'Useful when you want to test what you understand and practise making decisions. There may be multiple defensible answers; the value is in your reasoning and how you communicate it.',
+    guideAction: 'How projects work',
+    directory: 'Explore projects',
+  },
+  webinars: {
+    what: 'Session pages describe the learning topic, format, schedule and participation details where available. Upcoming and previous sessions are distinguished so you know what is actually accessible.',
+    result: 'Useful when guided explanations or discussion can help you understand a topic. Check the individual session before planning your time; recordings and registration are not implied.',
+    guideAction: 'How sessions work',
+    directory: 'Explore sessions',
+  },
+  resources: {
+    what: 'Resources are supporting materials such as worksheets, templates and guides. Each resource has its own purpose and format; its detail page tells you what it is and how to access it.',
+    result: 'Useful when you are studying a concept, planning a task or organising evidence. Adapt the material to the problem rather than treating a completed template as the answer.',
+    guideAction: 'How to use resources',
+    directory: 'Explore resources',
+  },
+} as const
 const story = computed(() => editorial[props.section])
+const system = computed(() => purpose[props.section])
 const catalogueAction = {
   learn: 'Browse courses',
   articles: 'Find articles',
@@ -192,114 +231,229 @@ function submit() {
 </script>
 
 <template>
-  <header class="section-story" :style="{ background: theme.tint }">
-    <SkContainer>
-      <SkBreadcrumb :items="[{ label: 'Home', to: '/' }, { label: dataSection.label }]" />
-      <div class="intro">
-        <h1>{{ dataSection.title }}</h1>
-        <span :style="{color:theme.accent,background:theme.tint}"><component :is="theme.icon" aria-hidden="true" :size="52" /></span>
-        <p>{{ section === 'articles' ? 'Explore business concepts, practical knowledge, emerging ideas and professional perspectives.' : dataSection.description }}</p>
-      </div>
-    </SkContainer>
-  </header>
-  <SkContainer class="library" :style="{ '--directory-accent':theme.accent, '--directory-tint':theme.tint }">
-    <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">Development reference material<span v-if="section === 'webinars'"> · Simulated sessions</span>.</p>
-    <div class="tools">
-      <DiscoverySearchField id="section-query" v-model="term" :scope="section" mode="catalogue"
-        :label="'Search ' + dataSection.label" :placeholder="'Search ' + dataSection.label.toLowerCase() + '…'" :category="subject" :event-status="eventStatus" @submit="submit" />
-      <select id="section-category" v-model="subject" :aria-label="dataSection.label + ' category'" @change="submit">
-        <option value="">All categories</option>
-        <option v-for="name in [...new Set([...(page?.categories || []), ...(subject ? [subject] : [])])]" :key="name" :value="name">{{ name }}</option>
-      </select>
-      <select v-if="section === 'webinars'" id="session-status" v-model="eventStatus" aria-label="Session status" @change="submit">
-        <option value="">All sessions</option>
-        <option value="upcoming">Upcoming</option>
-        <option value="previous">Previous</option>
-      </select>
-    </div>
-    <section v-if="featured && status === 'success'">
-      <h2>Featured {{ theme.label }}</h2>
-      <ArticleTile :item="featured" :detail="page?.directoryDetails[featured.url]" lead />
+  <div class="section-experience" :style="{ '--directory-accent': theme.accent, '--directory-tint': theme.tint }">
+    <header class="section-story">
+      <SkContainer>
+        <SkBreadcrumb :items="[{ label: 'Home', to: '/' }, { label: dataSection.label }]" />
+        <div class="intro">
+          <div class="intro-copy">
+            <h1>{{ dataSection.title }}</h1>
+            <p class="intro-headline">{{ story.headline }}</p>
+            <p class="intro-description">{{ story.intro }}</p>
+            <div class="story-actions">
+              <a class="sk-button sk-button--prominent" href="#directory-title">{{ catalogueAction[section] }} <PhArrowRight :size="20" /></a>
+              <a class="sk-button sk-button--secondary" href="#guide-title">{{ system.guideAction }}</a>
+            </div>
+          </div>
+          <aside class="example" :aria-label="story.exampleTitle">
+            <div class="example-label"><component :is="theme.icon" aria-hidden="true" :size="24" /> <span>Learning in practice</span></div>
+            <h2>{{ story.exampleTitle }}</h2>
+            <p>{{ story.example }}</p>
+          </aside>
+        </div>
+      </SkContainer>
+    </header>
+
+    <section class="system-guide" aria-labelledby="guide-title">
+      <SkContainer>
+        <div class="guide-intro">
+          <div>
+            <h2 id="guide-title">{{ system.guideAction }}</h2>
+            <p>{{ system.what }}</p>
+          </div>
+          <p class="guide-outcome">{{ system.result }}</p>
+        </div>
+        <h3 class="method-title">{{ story.criteriaTitle }}</h3>
+        <div class="method-grid">
+          <div v-for="criterion in story.criteria" :key="criterion[0]" class="method">
+            <PhCheckCircle :size="24" aria-hidden="true" />
+            <div>
+              <h4>{{ criterion[0] }}</h4>
+              <p>{{ criterion[1] }}</p>
+            </div>
+          </div>
+        </div>
+      </SkContainer>
     </section>
-    <div class="heading">
-      <h2 id="directory-title">Explore {{ dataSection.label.toLowerCase() }}</h2>
-      <select v-if="section === 'articles'" v-model="order" aria-label="Sort articles" @change="submit">
-        <option value="">Latest first</option>
-        <option value="oldest">Oldest first</option>
-        <option value="az">Title A–Z</option>
-      </select>
-    </div>
-    <p v-if="status === 'pending' || status === 'idle'" role="status">Loading content…</p>
-    <p v-else-if="!page" role="alert">Content is temporarily unavailable. <button @click="refresh()">Retry</button></p>
-    <template v-else>
-      <p v-if="request.q || request.category || request.order || request.eventStatus" role="status">
-        {{ page.total }} {{ section === 'articles' ? (page.total === 1 ? 'article' : 'articles') : (page.total === 1 ? theme.label : 'results') }}
-        <NuxtLink :to="dataSection.path">Clear filters</NuxtLink>
-      </p>
-      <p v-if="!page.total">{{ request.q || request.category || request.eventStatus ? "No matches. Try another subject or search phrase." : "No published content is available yet." }}</p>
-      <div v-else class="catalogue-grid" :class="{ filtered: request.q || request.category }">
-        <ArticleTile v-for="item in collection" :key="item.url" :item="item" :detail="page.directoryDetails[item.url]" :compact="Boolean(request.q || request.category)" />
-      </div>
-      <nav v-if="page.total > page.pageSize" aria-label="Catalogue pages">
-        <NuxtLink v-if="page.page > 1" :to="{query:{...route.query,page:page.page-1}}">Previous</NuxtLink>
-        Page {{ page.page }} of {{ Math.ceil(page.total / page.pageSize) }}
-        <NuxtLink v-if="page.page * page.pageSize < page.total" :to="{query:{...route.query,page:page.page+1}}">Next</NuxtLink>
-      </nav>
-    </template>
-    <section v-if="page?.categories.length && !request.category && !request.q" class="subjects">
-      <h2>Browse by subject</h2>
-      <nav aria-label="Subjects">
-        <NuxtLink v-for="name in page.categories" :key="name" :to="{query:{category:name}}">
-          <SkillorIcon name="learning" :size="22" /> {{ name }}
-        </NuxtLink>
-      </nav>
+
+    <section class="library" aria-labelledby="directory-title">
+      <SkContainer>
+        <div class="directory-heading">
+          <div>
+            <h2 id="directory-title">{{ system.directory }}</h2>
+            <p>Choose something relevant to your current question or goal.</p>
+          </div>
+          <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">
+            Development reference material<span v-if="section === 'webinars'"> · Simulated sessions</span>
+          </p>
+        </div>
+        <div class="tools">
+          <DiscoverySearchField
+            id="section-query"
+            v-model="term"
+            :scope="section"
+            mode="catalogue"
+            :label="'Search ' + dataSection.label"
+            :placeholder="'Search ' + dataSection.label.toLowerCase() + '…'"
+            :category="subject"
+            :event-status="eventStatus"
+            @submit="submit"
+          />
+          <select id="section-category" v-model="subject" :aria-label="dataSection.label + ' category'" @change="submit">
+            <option value="">All categories</option>
+            <option v-for="name in [...new Set([...(page?.categories || []), ...(subject ? [subject] : [])])]" :key="name" :value="name">{{ name }}</option>
+          </select>
+          <select v-if="section === 'webinars'" id="session-status" v-model="eventStatus" aria-label="Session status" @change="submit">
+            <option value="">All sessions</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="previous">Previous</option>
+          </select>
+          <select v-if="section === 'articles'" v-model="order" aria-label="Sort articles" @change="submit">
+            <option value="">Latest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="az">Title A–Z</option>
+          </select>
+        </div>
+
+        <div v-if="page?.categories.length && !request.category && !request.q" class="subjects">
+          <span>By subject</span>
+          <nav aria-label="Subjects">
+            <NuxtLink v-for="name in page.categories" :key="name" :to="{ query: { ...route.query, category: name, page: undefined } }">{{ name }}</NuxtLink>
+          </nav>
+        </div>
+
+        <div v-if="status === 'pending' || status === 'idle'" class="catalogue-state" role="status">Loading content…</div>
+        <div v-else-if="!page" class="catalogue-state" role="alert">
+          Content is temporarily unavailable.
+          <button type="button" class="sk-button sk-button--secondary" @click="refresh()">Retry</button>
+        </div>
+        <template v-else>
+          <div class="result-heading">
+            <p role="status">{{ page.total }} {{ page.total === 1 ? (section === 'articles' ? 'article' : theme.label) : (section === 'articles' ? 'articles' : 'results') }}</p>
+            <NuxtLink v-if="request.q || request.category || request.order || request.eventStatus" :to="dataSection.path">Clear filters</NuxtLink>
+          </div>
+          <section v-if="featured" class="featured" :aria-label="'Featured ' + theme.label">
+            <h3>Featured {{ theme.label }}</h3>
+            <ArticleTile :item="featured" :detail="page.directoryDetails[featured.url]" lead />
+          </section>
+          <p v-if="!page.total" class="catalogue-state">{{ request.q || request.category || request.eventStatus ? 'No matches. Try another subject or search phrase.' : 'No published content is available yet.' }}</p>
+          <template v-else>
+            <h3 v-if="featured" class="collection-heading">More {{ dataSection.label.toLowerCase() === 'learn' ? 'courses' : dataSection.label.toLowerCase() }}</h3>
+            <div class="catalogue-grid" :class="{ filtered: request.q || request.category }">
+              <ArticleTile v-for="item in collection" :key="item.url" :item="item" :detail="page.directoryDetails[item.url]" :compact="Boolean(request.q || request.category)" />
+            </div>
+          </template>
+          <nav v-if="page.total > page.pageSize" class="pagination" aria-label="Catalogue pages">
+            <NuxtLink v-if="page.page > 1" class="sk-button sk-button--secondary" :to="{ query: { ...route.query, page: page.page - 1 } }">Previous</NuxtLink>
+            <span>Page {{ page.page }} of {{ Math.ceil(page.total / page.pageSize) }}</span>
+            <NuxtLink v-if="page.page * page.pageSize < page.total" class="sk-button sk-button--secondary" :to="{ query: { ...route.query, page: page.page + 1 } }">Next</NuxtLink>
+          </nav>
+        </template>
+      </SkContainer>
     </section>
-    <aside id="guide-title">
-      <h2>{{ story.criteriaTitle }}</h2>
-      <p>{{ story.example }}</p>
-      <div class="method-grid"><div v-for="criterion in story.criteria" :key="criterion[0]"><h3>{{ criterion[0] }}</h3><p>{{ criterion[1] }}</p></div></div>
-      <div class="story-actions">
-        <a class="sk-button sk-button--prominent" href="#directory-title">{{ catalogueAction[section] }}</a>
-        <a class="sk-button sk-button--secondary" href="#guide-title">How to choose</a>
-      </div>
-    </aside>
-  </SkContainer>
+  </div>
 </template>
 
 <style scoped>
-.section-story { background:#fffbf5; padding:1rem 0 2.25rem }
-.intro { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.75rem 1rem }
-.intro span { grid-area:1/2/3/3; display:grid; place-items:center; width:7rem; aspect-ratio:1; background:#fff2dc; color:#a04b08; border-radius:1rem }
-h1,h2,p { margin:0; overflow-wrap:anywhere }
-h1 { font-size:clamp(1.45rem,3vw,2.4rem); letter-spacing:-.035em }
-p { color:var(--sk-text-muted); line-height:1.6 }
-.library { padding-block:1.75rem 4rem }
-.tools,.heading,.story-actions,nav { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap }
-.tools { display:grid; grid-template-columns:minmax(0,1fr) minmax(12rem,22%) }
-select { min-height:3rem; min-width:0; max-width:100%; border:1px solid var(--sk-border); border-radius:.6rem; padding:.6rem; background:white; color:inherit; font:inherit }
-.heading select { border:0; font-size:.94rem }
-.heading,section,aside { margin-top:2rem }
-h2 { font-size:clamp(1.18rem,2.25vw,1.65rem) }
-section h2,.heading,aside h2 { margin-bottom:1.25rem }
-.catalogue-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.2rem }
-.subjects nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
-.subjects a { display:flex; gap:.7rem; align-items:center; background:#f7f8fa; padding:1rem; color:inherit; text-decoration:none; border-radius:.75rem; overflow-wrap:anywhere }
-.subjects svg { color:var(--directory-accent); flex-shrink:0 }
-.reference-notice {font-size:.85rem;margin-bottom:1rem}
-.filtered {grid-template-columns:repeat(2,minmax(0,1fr))}
-.method-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem}
-.method-grid h3 {font-size:1rem;margin:0 0 .5rem}
-@media(max-width:47.99rem) { .method-grid,.subjects nav,.filtered {grid-template-columns:minmax(0,1fr)} }
-aside { max-width:100% }
-.story-actions { justify-content:start; margin-top:1rem }
-@media(max-width:60rem) { .catalogue-grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
-@media(max-width:47.99rem) {
-  .catalogue-grid,.tools { grid-template-columns:minmax(0,1fr) }
-  .intro { grid-template-columns:minmax(0,1fr) auto; justify-content:start }
-  .intro span { grid-area:1/2; width:3.5rem }
-  .intro span svg { width:2rem }
-  .intro p { grid-column:1/-1 }
-  .heading { gap:.25rem }
-  .heading select { padding-inline:0 }
+.section-experience {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.section-story {
+  background: var(--sk-surface);
+  padding-block: 1.25rem clamp(2rem, 4vw, 3.5rem);
+  border-bottom: 1px solid var(--sk-border);
+}
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+h1, h2, h3, h4, p { margin: 0; }
+h1 {
+  font-size: clamp(2.2rem, 4.1vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  max-width: 21ch;
+}
+.intro-headline {
+  margin-top: .9rem;
+  color: var(--directory-accent);
+  font-weight: 650;
+  font-size: clamp(1.12rem, 1.8vw, 1.45rem);
+  line-height: 1.38;
+}
+p { color: var(--sk-text-muted); line-height: 1.65; }
+.intro-description { font-size: 1.08rem; margin-top: .8rem; max-width: 62ch; }
+.story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.6rem; }
+.story-actions :deep(svg) { flex: none; }
+.example {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .85rem;
+  padding: clamp(1.4rem, 3vw, 2.3rem);
+  border: 1px solid var(--sk-border);
+  border-top: 4px solid var(--directory-accent);
+  border-radius: var(--sk-radius-feature);
+  background: var(--sk-canvas);
+  box-shadow: 0 .5rem 2rem rgb(20 44 66 / .04);
+}
+.example-label { display: flex; align-items: center; gap: .65rem; color: var(--directory-accent); font-weight: 650; font-size: .87rem; }
+.example h2 { font-size: clamp(1.4rem, 2.2vw, 1.8rem); line-height: 1.25; letter-spacing: -.025em; }
+.example p { font-family: var(--sk-font-editorial); font-size: 1.13rem; line-height: 1.65; color: var(--sk-text); }
+.system-guide { padding-block: clamp(2.25rem, 4vw, 3.5rem); }
+.system-guide h2, .directory-heading h2 { font-size: clamp(1.65rem, 2.65vw, 2.25rem); letter-spacing: -.035em; line-height: 1.2; }
+.guide-intro { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+.guide-intro h2 { margin-bottom: .75rem; }
+.guide-outcome { border-inline-start: 3px solid var(--directory-accent); padding: .9rem 1.2rem; background: var(--directory-tint); color: var(--sk-text); border-radius: 0 var(--sk-radius-control) var(--sk-radius-control) 0; }
+.method-title { margin-top: 1.8rem; margin-bottom: 1rem; font-size: 1.14rem; }
+.method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.method { display: flex; align-items: start; gap: .75rem; border-top: 1px solid var(--sk-border); padding-top: 1.1rem; }
+.method svg { flex: none; color: var(--directory-accent); margin-top: .08rem; }
+.method h4 { font-size: 1rem; font-weight: 650; margin-bottom: .4rem; }
+.method p { font-size: .94rem; }
+.library { padding-block: clamp(2.25rem, 4vw, 3.5rem) clamp(3rem, 5vw, 4.5rem); border-top: 1px solid var(--sk-border); background: var(--sk-surface); }
+.directory-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1.35rem; }
+.directory-heading h2 { margin-bottom: .45rem; }
+.reference-notice { font-size: .82rem; font-weight: 500; }
+.tools { display: flex; align-items: stretch; flex-wrap: wrap; gap: .75rem; }
+.tools :deep(.discovery-field) { flex: 1 1 22rem; max-width: none; }
+select { flex: 0 1 auto; min-height: 3.5rem; min-width: 10rem; max-width: 100%; border: 1px solid var(--sk-control-border); border-radius: var(--sk-radius-control); padding: .65rem 2rem .65rem .8rem; background: var(--sk-canvas); color: var(--sk-heading); font-size: .92rem; }
+.subjects { display: flex; align-items: baseline; flex-wrap: wrap; gap: .6rem 1rem; margin-top: 1.1rem; }
+.subjects > span { font-size: .86rem; font-weight: 650; color: var(--sk-text-muted); }
+.subjects nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+.subjects a { display: inline-flex; align-items: center; min-height: 2.75rem; border: 1px solid var(--sk-border); padding: .35rem .9rem; background: var(--sk-canvas); color: var(--sk-heading); border-radius: 2rem; text-decoration: none; font-size: .9rem; }
+.subjects a:hover { border-color: var(--sk-action); color: var(--sk-action); background: var(--sk-surface-selected); }
+.result-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: 1.35rem; margin-bottom: 1rem; font-size: .9rem; }
+.result-heading a { font-weight: 600; text-decoration: none; }
+.featured { margin-bottom: 1.75rem; }
+.featured h3, .collection-heading { font-size: 1.15rem; margin-bottom: .9rem; }
+.catalogue-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+.filtered { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.catalogue-state { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; background: var(--sk-canvas); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-card); margin-top: 1rem; padding: 1.4rem; color: var(--sk-text-muted); }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; margin-top: 2rem; }
+
+@media (max-width: 63.99rem) {
+  .intro { gap: 1.5rem; }
+  .catalogue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 47.99rem) {
+  .intro, .guide-intro, .method-grid, .catalogue-grid, .filtered { grid-template-columns: minmax(0, 1fr); }
+  .intro { gap: 1.4rem; padding-top: 1rem; }
+  .intro-description { font-size: 1rem; }
+  .example { padding: 1.2rem; }
+  .example p { font-size: 1.06rem; }
+  .story-actions { margin-top: 1.2rem; align-items: stretch; }
+  .story-actions a { flex: 1 1 12rem; }
+  .guide-intro { gap: 1rem; }
+  .method-grid { gap: .8rem; }
+  .method { padding-top: .9rem; }
+  .tools :deep(.discovery-field) { flex-basis: 100%; }
+  .tools select { flex: 1 1 9rem; min-width: 0; }
 }
 </style>
