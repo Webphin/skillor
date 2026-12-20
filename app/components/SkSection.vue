@@ -5,7 +5,8 @@ defineProps<SectionProps>()
 <template>
   <section class="sk-section" :aria-labelledby="headingId">
     <div class="sk-section-heading">
-      <component :is="headingLevel || 'h2'" :id="headingId">{{ title }}</component>
+      <slot name="before-heading" />
+      <component :is="headingLevel || 'h2'" :id="headingId" tabindex="-1">{{ title }}</component>
       <p v-if="description" class="sk-secondary">{{ description }}</p>
     </div>
     <slot />

@@ -43,11 +43,14 @@ test('Directory uses actual dates with bounded metadata and independent sorting'
   assert.equal(search().directoryDetails[search().items[0].url].minutes,duration(rows[1].markdown))
   assert.ok(!JSON.stringify(search()).includes('markdown'))
 })
-test('Related articles require matching subject and authorization', () => {
+test('Related article metadata permits protected entries without disclosing their body', () => {
   const rows = flatten(data).filter(row => row.type === 'article')
   rows[1].classification = rows[0].classification
   rows[1].access = 'authenticated'
-  assert.equal(detailPayload(metadata(rows), rows[0], false).related.length,0)
+  const guest = detailPayload(metadata(rows), rows[0], false)
+  assert.equal(guest.related.length,1)
+  assert.ok(!JSON.stringify(guest.related).includes('markdown'))
+  assert.equal(guest.suggestions[guest.related[0].url].minutes,undefined)
   assert.equal(detailPayload(metadata(rows), rows[0], true).related.length,1)
   rows[1].publication = 'archived'
   assert.equal(detailPayload(metadata(rows), rows[0], true).related.length,0)

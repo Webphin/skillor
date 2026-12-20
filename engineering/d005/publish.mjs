@@ -46,7 +46,9 @@ export function validate(pkg){
   if (type === 'article' && r.publication === 'published') {
     const draft = edition(r.markdown)
     if (!draft.text.trim() || !classify(r.classification).valid) fail('Article requires text and a category')
-    if (referenceBlocks(draft.text).some(block => block.kind === 'code' && block.language === 'visual')) fail('Invalid visual specification')
+    const blocks = referenceBlocks(draft.text)
+    if (blocks.some(block => block.kind === 'code' && block.language === 'visual')) fail('Invalid visual specification')
+    if (blocks.some(block => block.kind === 'figure' && !block.caption.trim())) fail('Article figures require a caption and credit')
     if (draft.problems.length) fail(draft.problems.join(', '))
     if (r.access !== 'open' && /!\[/.test(draft.text)) fail('Protected articles require private media')
   }

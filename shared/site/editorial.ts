@@ -25,7 +25,7 @@ export function edition(markdown: string) {
   for (const line of markdown.split(/\r?\n/)) {
     const marker = line.trim().match(/^(`{3,}|~{3,})/)?.[1]
     if (marker && !fence) fence = marker
-    else if (marker && marker.startsWith(fence) && marker === line.trim()) fence = ''
+    else if (marker && marker[0] === fence[0] && marker.length >= fence.length && marker === line.trim()) fence = ''
     if (marker || fence) { lines.push(line); continue }
     const entry = /^\[\^([\w-]+)\]:\s+(.+)$/.exec(line)
     if (entry?.[1] && entry[2]) {

@@ -20,9 +20,9 @@ const size = ref(100)
           </tr></tbody>
         </table>
       </div>
-      <dialog ref="panel" :aria-label="spec.title" @click.self="panel?.close()">
+      <dialog ref="panel" class="study-preview" :aria-label="spec.title" @click.self="panel?.close()">
         <div>
-          <button @click="panel?.close()">Close</button>
+          <button type="button" @click="panel?.close()">Close</button>
           <label>Zoom <input v-model.number="size" type="range" min="100" max="300" step="25" /></label>
           <div class="data">
             <table :style="{ width: size+'%',fontSize:size+'%' }">
@@ -42,6 +42,7 @@ const size = ref(100)
 figure { margin:1.75rem 0; padding:1rem; border:1px solid var(--sk-border); border-radius:1rem; font-family:Inter,sans-serif; overflow-wrap:anywhere }
 button { padding:.6rem; border:1px solid var(--sk-border); border-radius:.5rem; background:white; color:var(--sk-action); cursor:pointer; min-height:44px }
 figure > button { float:right }
+:global(body:has(.study-preview[open])) {overflow:hidden}
 .data { max-height:68vh; overflow:auto; clear:both }
 table { width:100%; table-layout:fixed; text-align:left; font-variant-numeric:tabular-nums }
 td,th { padding:.6rem; border-bottom:1px solid var(--sk-border) }

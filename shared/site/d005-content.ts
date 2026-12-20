@@ -17,7 +17,7 @@ function byline(row: ContentRecord): DirectoryDetail {
   return {
     subjects: [...new Set(classify(row.classification).subjects)],
     date: row.publishedAt,
-    minutes: row.access === 'open' && row.markdown ? duration(row.markdown) : row.minutes,
+    minutes: row.markdown ? duration(row.markdown) : row.minutes,
   }
 }
 
@@ -77,7 +77,7 @@ export function scopedSearch(rows: readonly ContentRecord[], req: SearchRequest)
     if (!row) continue
     const lessons = row.type === 'course' ? courseLessons.get(row.publicId.toLowerCase()) ?? [] : []
     directoryDetails[item.url] = {
-      ...(row.type === 'article' ? byline(row) : {}),
+      ...(row.type === 'article' ? byline(row) : { subjects: [...row.classification] }),
       language: row.language,
       level: row.level,
       format: row.format,
@@ -110,9 +110,11 @@ export function detailPayload(rows:ContentRecord[],record:ContentRecord,authenti
  const i=currentUrl?siblings.findIndex(r=>r.url===currentUrl):-1
  const modules=[...new Set(lessons.map(r=>r.modulePosition))].map(position=>({title:lessons.find(r=>r.modulePosition===position)?.moduleTitle||'Module',lessons:publicItems(lessons.filter(r=>r.modulePosition===position))}))
  const same=rows.filter(r=>r.type===record.type&&r.publicId!==record.publicId &&
-   (record.type !== 'article' || (discoverable(r,true) && (authenticated || r.access === 'open') &&
+   (record.type !== 'article' || (discoverable(r,true) &&
     classify(r.classification).subjects.some(subject => record.classification.includes(subject)))))
- const related=publicItems(same.sort((a,b)=>Number(b.classification.some(c=>record.classification.includes(c)))-Number(a.classification.some(c=>record.classification.includes(c)))||(b.publishedAt||'').localeCompare(a.publishedAt||''))).slice(0,4)
+ const relevance = (candidate: ContentRecord) => candidate.classification.reduce((score, label) =>
+   score + (record.classification.includes(label) ? (label.startsWith('child:') ? 4 : label.startsWith('tag:') ? 2 : label.startsWith('format:') ? 0 : 3) : 0), 0)
+ const related=publicItems(same.sort((a,b)=>relevance(b)-relevance(a)||(b.publishedAt||'').localeCompare(a.publishedAt||'')||a.publicId.localeCompare(b.publicId))).slice(0,record.type==='article'?3:4)
  const suggestions: Record<string, DirectoryDetail> = {}
  if (record.type === 'article') {
    for (const candidate of same) {

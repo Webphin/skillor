@@ -18,6 +18,19 @@ if(resolved.status==='redirect')await navigateTo(resolved.location,{redirectCode
 if(resolved.status==='sign-in')await navigateTo({path:'/sign-in',query:{returnTo:resolved.returnTo}})
 const {data:session}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
 if(session.value)account.value=session.value.signedIn
+const shareStatus = ref('')
+async function shareArticle() {
+  try {
+    const url = location.origin + route.path
+    if (navigator.share) await navigator.share({title:document.title,url})
+    else {
+      await navigator.clipboard.writeText(url)
+      shareStatus.value = 'Article link copied'
+    }
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'AbortError')) shareStatus.value = 'Copy the article URL from the address bar.'
+  }
+}
 const registration=ref('registered' in resolved&&resolved.registered===true)
 const registrationPending=ref(false)
 const registrationError=ref(false)
@@ -78,31 +91,18 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 <template>
   <div v-if="resolved.status === 'found'">
   <SkContainer :width="lesson?'classroom':section==='articles'?'standard':section==='careers'?'reading':'focused'">
-    <SkSection heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
-      <div class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
-      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
-      <div class="detail-content" :class="{'classroom-layout':lesson}"><aside v-if="lesson&&'modules' in resolved&&resolved.modules.length" class="classroom-sidebar"><nav aria-label="Course curriculum"><NuxtLink v-if="courseLink" :to="courseLink">Back to course</NuxtLink><details open><summary>Course curriculum</summary><section v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title"><h2>{{m.title}}</h2><ul><li v-for="item in m.lessons" :key="item.url"><NuxtLink :to="item.url" :aria-current="item.url===route.path?'page':undefined">{{item.title}}</NuxtLink></li></ul></section></details></nav></aside><SkCard class="detail-main">
-        <p v-if="'language' in resolved&&(resolved.language||resolved.level||resolved.format)" class="sk-caption">{{[resolved.language,resolved.level,resolved.format].filter(Boolean).join(' · ')}}</p>
-        <div v-if="!lesson && 'modules' in resolved && resolved.modules[0]?.lessons[0]" class="sk-cta-actions detail-hero-actions">
-          <NuxtLink class="sk-button sk-button--prominent" :to="resolved.modules[0].lessons[0].url">Start learning <SkillorIcon name="arrow" :size="20" /></NuxtLink>
-          <a class="sk-button sk-button--secondary" href="#curriculum-title">View course curriculum</a>
-        </div>
-        <p v-if="'editorial' in resolved && resolved.editorial" class="byline">
-          {{ resolved.editorial.subjects?.join(' · ') }}
-          <span v-if="resolved.editorial.minutes">{{ resolved.editorial.minutes }} min read</span>
-          <time v-if="resolved.editorial.date" :datetime="new Date(resolved.editorial.date).toISOString()">
-            {{ new Date(resolved.editorial.date).toLocaleDateString('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'}) }}
-          </time>
-        </p>
-        <div v-if="'taxonomy' in resolved && resolved.taxonomy" class="labels">
-          <span v-if="resolved.taxonomy.format">{{ resolved.taxonomy.format }}</span>
-          <span v-for="child in resolved.taxonomy.children" :key="child.parent + '/' + child.name">{{ child.parent }} › {{ child.name }}</span>
-          <span v-for="tag in resolved.taxonomy.tags" :key="tag">{{ tag }}</span>
-        </div>
+    <SkSection :class="{article:section==='articles'}" heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
+      <template v-if="section==='articles'" #before-heading>
+        <div class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
+        <dl v-if="'taxonomy' in resolved && resolved.taxonomy && (resolved.taxonomy.format || resolved.taxonomy.children.length || resolved.taxonomy.tags.length)" class="labels">
+          <template v-if="resolved.taxonomy.format"><dt>Article type</dt><dd>{{ resolved.taxonomy.format }}</dd></template>
+          <template v-if="resolved.taxonomy.children.length"><dt>Subcategory</dt><dd><div v-for="child in resolved.taxonomy.children" :key="child.parent + '/' + child.name">{{ child.parent }} › {{ child.name }}</div></dd></template>
+          <template v-if="resolved.taxonomy.tags.length"><dt>Tags</dt><dd><span v-for="tag in resolved.taxonomy.tags" :key="tag">{{ tag }}</span></dd></template>
+        </dl>
         <figure v-if="'illustration' in resolved && (resolved.illustration==='finance'||resolved.illustration==='marketing')" class="reference-illustration"><EducationalIllustration :concept="resolved.illustration"/><figcaption>Illustrative learning diagram</figcaption></figure>
         <div :class="{'sk-editorial':section==='articles'}"><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
         <template v-if="!lesson&&'modules' in resolved&&resolved.modules.length"><h2 id="curriculum-title" class="curriculum-heading">Course curriculum</h2><p class="sk-caption">{{resolved.modules.length}} modules · {{resolved.modules.reduce((count,m)=>count+m.lessons.length,0)}} lessons</p><NuxtLink v-if="resolved.modules[0]?.lessons[0]" class="sk-button" :to="resolved.modules[0].lessons[0].url">Start with the first lesson <SkillorIcon name="arrow" :size="18" /></NuxtLink><details v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title" class="curriculum-module" open><summary>{{m.title}} <span>{{m.lessons.length}} lessons</span></summary><ol><li v-for="item in m.lessons" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ol></details></template>
-        <template v-if="!lesson&&'related' in resolved && resolved.related.length"><h2>{{section==='learn'?'Suggested courses':section==='articles'?'Suggested reads':'Related '+section}}</h2><div v-if="section==='articles'" class="suggestions">
+        <template v-if="!lesson&&'related' in resolved && resolved.related.length"><h2>{{section==='learn'?'Suggested courses':section==='articles'?'Continue exploring':'Related '+section}}</h2><NuxtLink v-if="section==='articles'" to="/articles">All articles →</NuxtLink><div v-if="section==='articles'" class="suggestions">
           <ArticleTile v-for="other in resolved.related" :key="other.url" :item="other" :detail="resolved.suggestions?.[other.url]" />
         </div><ul v-else><li v-for="item in resolved.related" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ul></template>
         <details v-if="'notesMarkdown' in resolved&&resolved.notesMarkdown" class="learning-practice"><summary>Lesson notes</summary><ReferenceBody :markdown="resolved.notesMarkdown"/></details><section v-if="'hasSolution' in resolved&&resolved.hasSolution" class="learning-practice"><h2>Suggested approach</h2><details v-if="account&&resolved.solutionMarkdown"><summary>Reveal suggested approach</summary><ReferenceBody :markdown="resolved.solutionMarkdown"/></details><NuxtLink v-else class="sk-button sk-button--secondary" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to view suggested approach</NuxtLink></section><template v-if="'hasPractice' in resolved&&resolved.hasPractice"><D005Practice v-if="account" :key="request.publicId" :public-id="request.publicId" :questions="resolved.questions"/><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to practise</NuxtLink></template>
@@ -119,7 +119,13 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   </div>
 </template>
 <style scoped>
-.labels { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem }
+.labels { display:grid; grid-template-columns:minmax(0,7rem) minmax(0,1fr); gap:.5rem; margin-bottom:1rem; font-size:.9rem }
+.labels dt {font-weight:600}
+.labels dd {margin:0;display:flex;gap:.5rem;flex-wrap:wrap;overflow-wrap:anywhere}
+.article-category {font-size:.85rem;font-weight:700;color:#b45309;text-transform:uppercase;margin:0 0 .6rem}
+.article-meta {display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;color:var(--sk-text-muted);margin-bottom:1.25rem;font-size:.9rem}
+.article :deep(h1) {font-size:clamp(1.75rem,3vw,2.25rem)}
+.article .detail-main {border:0;box-shadow:none;padding:clamp(0rem,1vw,.75rem)}
 .labels span { background:#f4f6f8; border-radius:1rem; padding:.35rem .75rem; font-size:.88rem; overflow-wrap:anywhere }
 .byline { display:flex; gap:1rem; flex-wrap:wrap; color:var(--sk-text-muted) }
 .suggestions { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }

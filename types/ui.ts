@@ -12,11 +12,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'neutral' | 'text'
 export type ButtonSize = 'compact' | 'standard' | 'prominent'
 
 export interface ReferenceBodyProps { markdown: string; showContents?: boolean }
-export interface ReferenceInlineProps { text: string; sources?: import('./markdown.ts').SourceEntry[] }
+export interface ReferenceInlineProps { text: string; sources?: import('./markdown.ts').SourceEntry[]; sourcePrefix?: string }
 export interface ArticleTileProps {
   item: import('./discovery.ts').PublicResult
   detail?: import('./discovery.ts').DirectoryDetail
   lead?: boolean
+  compact?: boolean
 }
 export interface PracticeProps { publicId: string; questions: PracticeQuestion[] }
 export interface IllustrationProps { concept: IllustrationConcept }

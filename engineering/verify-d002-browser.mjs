@@ -247,6 +247,11 @@ try{
  }
  assert.equal(await evaluate("getComputedStyle(document.querySelector('nav.outline')).position"),'sticky');
  assert.ok(await evaluate("document.querySelector('#source-statements a').hostname==='www.sec.gov'"));
+ await evaluate("document.querySelector('button.citation').focus();document.querySelector('button.citation').click()");
+ await eventually(()=>evaluate("!!document.querySelector('dialog.reference-preview[open]') && !!document.activeElement.closest('dialog.reference-preview')"),'Citation preview did not open');
+ await evaluate("document.querySelector('dialog.reference-preview[open] button').click()");
+ await eventually(()=>evaluate("!document.querySelector('dialog.reference-preview[open]') && document.activeElement.matches('button.citation')"),'Citation focus restoration failed');
+
  await evaluate("document.querySelector('.reference-body figure button').click()");
  await eventually(()=>evaluate("!!document.querySelector('.reference-body dialog[open] input[type=range]')"),'Chart did not enlarge');
  await evaluate("document.querySelector('.reference-body dialog[open] button').click()");
