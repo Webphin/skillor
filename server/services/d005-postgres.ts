@@ -12,7 +12,10 @@ import type { WebinarRegistrationResponse } from '../../types/account.ts'
 function guard(){if(!reviewTargetConfirmed(process.env))throw createError({statusCode:503,statusMessage:'Development target not verified'})}
 const tables=['article','course','career','project','webinar','resource','lesson'] as const
 async function list(db:DatabaseClient):Promise<ContentRecord[]> {
- const records=await db.$queryRaw<ContentRecord[]>`SELECT type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus",published_at::text AS "publishedAt",language,level,format,starts_at AS "startsAt",ends_at AS "endsAt",time_zone AS "timeZone",cancelled FROM skillor_d005_review.discovery ORDER BY public_id LIMIT ${limits.records+1}`
+ const records=await db.$queryRaw<ContentRecord[]>`SELECT CASE WHEN type='article' AND access='open' THEN (
+   SELECT greatest(1,ceil(cardinality(regexp_split_to_array(trim(a.markdown),'[[:space:]]+'))/220.0))::int
+   FROM skillor_d005_review.article a WHERE a.public_id=d.public_id AND a.publication='published' AND a.access='open'
+ ) END AS minutes, type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus",published_at::text AS "publishedAt",language,level,format,starts_at AS "startsAt",ends_at AS "endsAt",time_zone AS "timeZone",cancelled FROM skillor_d005_review.discovery d ORDER BY public_id LIMIT ${limits.records+1}`
  if(records.length>limits.records)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
  return records
 }

@@ -77,7 +77,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 </script>
 <template>
   <div v-if="resolved.status === 'found'">
-  <SkContainer :width="lesson?'classroom':section==='articles'||section==='careers'?'reading':'focused'">
+  <SkContainer :width="lesson?'classroom':section==='articles'?'standard':section==='careers'?'reading':'focused'">
     <SkSection heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
       <div class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
       <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
@@ -87,10 +87,19 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
           <NuxtLink class="sk-button sk-button--prominent" :to="resolved.modules[0].lessons[0].url">Start learning <SkillorIcon name="arrow" :size="20" /></NuxtLink>
           <a class="sk-button sk-button--secondary" href="#curriculum-title">View course curriculum</a>
         </div>
+        <p v-if="'editorial' in resolved && resolved.editorial" class="byline">
+          {{ resolved.editorial.subjects?.join(' · ') }}
+          <span v-if="resolved.editorial.minutes">{{ resolved.editorial.minutes }} min read</span>
+          <time v-if="resolved.editorial.date" :datetime="new Date(resolved.editorial.date).toISOString()">
+            {{ new Date(resolved.editorial.date).toLocaleDateString('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'}) }}
+          </time>
+        </p>
         <figure v-if="'illustration' in resolved && (resolved.illustration==='finance'||resolved.illustration==='marketing')" class="reference-illustration"><EducationalIllustration :concept="resolved.illustration"/><figcaption>Illustrative learning diagram</figcaption></figure>
         <div :class="{'sk-editorial':section==='articles'}"><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
         <template v-if="!lesson&&'modules' in resolved&&resolved.modules.length"><h2 id="curriculum-title" class="curriculum-heading">Course curriculum</h2><p class="sk-caption">{{resolved.modules.length}} modules · {{resolved.modules.reduce((count,m)=>count+m.lessons.length,0)}} lessons</p><NuxtLink v-if="resolved.modules[0]?.lessons[0]" class="sk-button" :to="resolved.modules[0].lessons[0].url">Start with the first lesson <SkillorIcon name="arrow" :size="18" /></NuxtLink><details v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title" class="curriculum-module" open><summary>{{m.title}} <span>{{m.lessons.length}} lessons</span></summary><ol><li v-for="item in m.lessons" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ol></details></template>
-        <template v-if="!lesson&&'related' in resolved && resolved.related.length"><h2>{{section==='learn'?'Suggested courses':section==='articles'?'Suggested reads':'Related '+section}}</h2><ul><li v-for="item in resolved.related" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ul></template>
+        <template v-if="!lesson&&'related' in resolved && resolved.related.length"><h2>{{section==='learn'?'Suggested courses':section==='articles'?'Suggested reads':'Related '+section}}</h2><div v-if="section==='articles'" class="suggestions">
+          <ArticleTile v-for="other in resolved.related" :key="other.url" :item="other" :detail="resolved.suggestions?.[other.url]" />
+        </div><ul v-else><li v-for="item in resolved.related" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ul></template>
         <details v-if="'notesMarkdown' in resolved&&resolved.notesMarkdown" class="learning-practice"><summary>Lesson notes</summary><ReferenceBody :markdown="resolved.notesMarkdown"/></details><section v-if="'hasSolution' in resolved&&resolved.hasSolution" class="learning-practice"><h2>Suggested approach</h2><details v-if="account&&resolved.solutionMarkdown"><summary>Reveal suggested approach</summary><ReferenceBody :markdown="resolved.solutionMarkdown"/></details><NuxtLink v-else class="sk-button sk-button--secondary" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to view suggested approach</NuxtLink></section><template v-if="'hasPractice' in resolved&&resolved.hasPractice"><D005Practice v-if="account" :key="request.publicId" :public-id="request.publicId" :questions="resolved.questions"/><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to practise</NuxtLink></template>
         <section v-if="section==='webinars'&&'registrationAvailable' in resolved" id="session-participation" class="learning-practice"><h2>{{resolved.cancelled?'Cancelled session':resolved.eventStatus==='previous'?'Previous session':'Participation'}}</h2><p v-if="'startsAt' in resolved&&resolved.startsAt&&resolved.timeZone"><time :datetime="resolved.startsAt">{{new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:resolved.timeZone}).format(new Date(resolved.startsAt))}}</time> ({{resolved.timeZone}})</p><p>Simulated development session only. No real meeting or recording is advertised.</p><template v-if="resolved.registrationAvailable"><p v-if="registration" role="status">Test registration confirmed. There is no live meeting link for this reference session.</p><SkButton v-else-if="account" :disabled="registrationPending" @click="registerWebinar">{{registrationPending?'Registering…':'Register for reference session'}}</SkButton><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to register</NuxtLink><p v-if="registrationError" role="alert">Registration could not be completed. Please retry.</p></template></section>
         <nav v-if="lesson&&'previous' in resolved&&(resolved.previous||resolved.next)" aria-label="Lesson navigation" class="lesson-navigation"><NuxtLink v-if="resolved.previous" class="sk-button sk-button--secondary" :to="resolved.previous.url">Previous: {{resolved.previous.title}}</NuxtLink><NuxtLink v-if="resolved.next" class="sk-button" :to="resolved.next.url">Next: {{resolved.next.title}} <SkillorIcon name="arrow" :size="18" /></NuxtLink><NuxtLink v-else-if="courseLink" class="sk-button" :to="courseLink">Return to course</NuxtLink></nav>
@@ -105,6 +114,8 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   </div>
 </template>
 <style scoped>
+.byline { display:flex; gap:1rem; flex-wrap:wrap; color:var(--sk-text-muted) }
+.suggestions { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
 .detail-breadcrumb { margin-block:0 1.5rem; font-size:.9rem; }
 .detail-content { max-inline-size:100%; min-inline-size:0; }
 .detail-main { border:1px solid var(--sk-border); border-radius:1.25rem; background:white; padding:clamp(1.75rem,4vw,3.25rem); box-shadow:0 .6rem 2rem rgb(24 36 60 / .035); }

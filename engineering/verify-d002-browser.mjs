@@ -224,6 +224,29 @@ try{
  assert.equal((await fetch(origin+'/api/v1/discovery?scope=topics')).status,400);
  assert.equal((await fetch(origin+'/api/v1/discovery',{method:'POST'})).status,503);
  assert.equal((await fetch(origin+'/api/private')).status,503);
+ // Follow the actual directory links and operate the reader with a keyboard.
+ await viewport(375);
+ await send('Page.navigate',{url:origin+'/articles'});
+ await eventually(()=>evaluate("location.pathname==='/articles' && !!document.querySelector('a.tile.lead') && !!document.querySelector('.catalogue-grid a.tile')"),'Article directory missing');
+ const links=await evaluate("Array.from(document.querySelectorAll('a.tile'),a=>a.pathname)");
+ assert.equal(new Set(links).size,links.length);
+ await evaluate("document.querySelector('#section-category').value='Finance';document.querySelector('#section-category').dispatchEvent(new Event('change',{bubbles:true}))");
+ await eventually(()=>evaluate("location.search.includes('category=Finance') && document.querySelectorAll('a.tile').length===1 && !!document.querySelector('a.tile[href*=profit-versus-cash]')"),'Subject filtering failed');
+ await evaluate("document.querySelector('a.tile').click()");
+ await eventually(()=>evaluate("location.pathname.endsWith('/profit-versus-cash') && !!document.querySelector('button.contents')"),'Article unavailable');
+ await evaluate("document.querySelector('button.contents').focus();document.querySelector('button.contents').click()");
+ await eventually(()=>evaluate("!!document.querySelector('dialog.sheet[open]') && !!document.activeElement.closest('dialog.sheet')"),'Contents focus missing');
+ for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("!document.querySelector('dialog[open]') && document.activeElement.matches('button.contents')"),'Contents dismissal failed');
+ await evaluate("document.querySelector('button.contents').click();document.querySelector('dialog.sheet a:nth-of-type(2)').click()");
+ await eventually(()=>evaluate("!!location.hash && document.activeElement.id===location.hash.slice(1)"),'Heading navigation failed');
+ for(const width of [320,768,1024,1440]){
+   await viewport(width);
+   await eventually(()=>evaluate('innerWidth==='+width),'Article viewport missing');
+   assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Article overflow at '+width);
+ }
+ assert.equal(await evaluate("getComputedStyle(document.querySelector('nav.outline')).position"),'sticky');
+ console.log('EDITORIAL_BROWSER_PASS',links.length);
  // Real protected-resource and session flow, not merely a successful HTTP route.
  await viewport(1280);await send('Page.navigate',{url:origin+'/resources'});
  await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]')"),'Resources catalogue missing');

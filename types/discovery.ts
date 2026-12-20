@@ -8,6 +8,8 @@ export type WebinarStatus = 'upcoming' | 'previous'
 
 /** Safe published discovery metadata; no protected body or attachment location. */
 export interface PublicRecord {
+  publishedAt?: string
+  minutes?: number
   type: SearchType
   publicId: string
   slug: string
@@ -22,6 +24,7 @@ export interface PublicRecord {
 }
 
 export interface SearchRequest {
+  order?: 'az' | 'oldest'
   q: string
   type: SearchType | ''
   scope: SectionKey | ''
@@ -46,6 +49,9 @@ export interface SearchPage {
 }
 
 export interface DirectoryDetail {
+  subjects?: string[]
+  minutes?: number
+  date?: string
   language?: string
   level?: string
   format?: string
@@ -103,6 +109,8 @@ export interface PublishedModule {
 
 /** Public detail projection. Protected content/feedback is included only after server authorization. */
 export interface ReviewDetailPayload {
+  editorial?: DirectoryDetail
+  suggestions?: Record<string, DirectoryDetail>
   markdown: string
   body: string[]
   related: PublicResult[]

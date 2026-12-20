@@ -1,4 +1,5 @@
 // D005 development-only local publisher. Usage is documented in README.md.
+import {edition} from '../../shared/site/editorial.ts'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {uuidv7} from '../../shared/site/reference-package.ts'
@@ -42,6 +43,12 @@ export function validate(pkg){
   if(!object(r)||!allowedFields(r,[...baseFields,...sectionFields[type]]))fail('Invalid '+type+' fields')
   internal(r.id)
   if(r.type!==type||!canonicalPublicId(r.publicId)||pubs.has(r.publicId)||!isSlug(r.slug)||!text(r.title,240,true)||!text(r.summary,320)||!text(r.markdown,limits.markdown)||!states.includes(r.publication)||r.visibility!=='development'||!['open','authenticated'].includes(r.access)||!Array.isArray(r.classification)||r.classification.length>limits.classificationCount||new Set(r.classification).size!==r.classification.length||r.classification.some(c=>!text(c,limits.classificationLength,true)||c!==c.trim())||(r.assetId!==undefined&&!assets.has(r.assetId)))fail('Invalid '+type+' '+r.publicId)
+  if (type === 'article' && r.publication === 'published') {
+    const draft = edition(r.markdown)
+    if (!draft.text.trim() || !r.classification.length) fail('Article requires text and a category')
+    if (draft.problems.length) fail(draft.problems.join(', '))
+    if (r.access !== 'open' && /!\[/.test(draft.text)) fail('Protected articles require private media')
+  }
   pubs.add(r.publicId)
   if(pubs.size>limits.records)fail('Dataset limit exceeded')
   for(const field of ['solutionMarkdown','notesMarkdown'])if(!optional(r,field,limits.markdown))fail('Invalid optional content section')
