@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhShareNetwork } from '@phosphor-icons/vue'
 import type { ClosingCtaContent, ContentDetailProps } from '../../types/ui'
 import type { DetailRequest } from '../../types/discovery'
 import {contentPath} from '~~/shared/site/navigation'
@@ -100,10 +101,10 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
       <div v-if="section==='articles' && 'editorial' in resolved && resolved.editorial" class="article-meta">
         <span v-if="resolved.editorial.minutes">{{ resolved.editorial.minutes }} min read</span>
         <time v-if="resolved.editorial.date" :datetime="new Date(resolved.editorial.date).toISOString()">{{ new Date(resolved.editorial.date).toLocaleDateString('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'}) }}</time>
-        <button type="button" class="sk-button sk-button--secondary" @click="shareArticle">Share article</button>
+        <button type="button" class="sk-button sk-button--secondary article-share" @click="shareArticle"><PhShareNetwork :size="19" aria-hidden="true" /> Share article</button>
         <span v-if="shareStatus" role="status">{{ shareStatus }}</span>
       </div>
-      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
+      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption reference-caption">Development reference content</p>
       <div class="detail-content" :class="{'classroom-layout':lesson}"><aside v-if="lesson&&'modules' in resolved&&resolved.modules.length" class="classroom-sidebar"><nav aria-label="Course curriculum"><NuxtLink v-if="courseLink" :to="courseLink">Back to course</NuxtLink><details open><summary>Course curriculum</summary><section v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title"><h2>{{m.title}}</h2><ul><li v-for="item in m.lessons" :key="item.url"><NuxtLink :to="item.url" :aria-current="item.url===route.path?'page':undefined">{{item.title}}</NuxtLink></li></ul></section></details></nav></aside><SkCard class="detail-main">
         <p v-if="'language' in resolved&&(resolved.language||resolved.level||resolved.format)" class="sk-caption">{{[resolved.language,resolved.level,resolved.format].filter(Boolean).join(' · ')}}</p>
         <div v-if="!lesson && 'modules' in resolved && resolved.modules[0]?.lessons[0]" class="sk-cta-actions detail-hero-actions">
@@ -118,7 +119,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
         <figure v-if="'illustration' in resolved && (resolved.illustration==='finance'||resolved.illustration==='marketing')" class="reference-illustration"><EducationalIllustration :concept="resolved.illustration"/><figcaption>Illustrative learning diagram</figcaption></figure>
         <div :class="{'sk-editorial':section==='articles'}"><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
         <template v-if="!lesson&&'modules' in resolved&&resolved.modules.length"><h2 id="curriculum-title" class="curriculum-heading">Course curriculum</h2><p class="sk-caption">{{resolved.modules.length}} modules · {{resolved.modules.reduce((count,m)=>count+m.lessons.length,0)}} lessons</p><NuxtLink v-if="resolved.modules[0]?.lessons[0]" class="sk-button" :to="resolved.modules[0].lessons[0].url">Start with the first lesson <SkillorIcon name="arrow" :size="18" /></NuxtLink><details v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title" class="curriculum-module" open><summary>{{m.title}} <span>{{m.lessons.length}} lessons</span></summary><ol><li v-for="item in m.lessons" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ol></details></template>
-        <template v-if="!lesson&&'related' in resolved && resolved.related.length"><h2>{{section==='learn'?'Suggested courses':section==='articles'?'Continue exploring':'Related '+section}}</h2><NuxtLink v-if="section==='articles'" to="/articles">All articles →</NuxtLink><div v-if="section==='articles'" class="suggestions">
+        <template v-if="!lesson&&'related' in resolved && resolved.related.length"><div class="related-heading"><h2>{{section==='learn'?'Suggested courses':section==='articles'?'Continue exploring':'Related '+section}}</h2><NuxtLink v-if="section==='articles'" to="/articles">All articles <SkillorIcon name="arrow" :size="18" /></NuxtLink></div><div v-if="section==='articles'" class="suggestions">
           <ArticleTile v-for="other in resolved.related" :key="other.url" :item="other" :detail="resolved.suggestions?.[other.url]" />
         </div><ul v-else><li v-for="item in resolved.related" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ul></template>
         <details v-if="'notesMarkdown' in resolved&&resolved.notesMarkdown" class="learning-practice"><summary>Lesson notes</summary><ReferenceBody :markdown="resolved.notesMarkdown"/></details><section v-if="'hasSolution' in resolved&&resolved.hasSolution" class="learning-practice"><h2>Suggested approach</h2><details v-if="account&&resolved.solutionMarkdown"><summary>Reveal suggested approach</summary><ReferenceBody :markdown="resolved.solutionMarkdown"/></details><NuxtLink v-else class="sk-button sk-button--secondary" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to view suggested approach</NuxtLink></section><template v-if="'hasPractice' in resolved&&resolved.hasPractice"><D005Practice v-if="account" :key="request.publicId" :public-id="request.publicId" :questions="resolved.questions"/><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to practise</NuxtLink></template>
@@ -138,10 +139,78 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .labels { display:grid; grid-template-columns:minmax(0,7rem) minmax(0,1fr); gap:.5rem; margin-bottom:1rem; font-size:.9rem }
 .labels dt {font-weight:600}
 .labels dd {margin:0;display:flex;gap:.5rem;flex-wrap:wrap;overflow-wrap:anywhere}
-.article-category {font-size:.85rem;font-weight:700;color:#b45309;text-transform:uppercase;margin:0 0 .6rem}
-.article-meta {display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;color:var(--sk-text-muted);margin-bottom:1.25rem;font-size:.9rem}
-.article :deep(h1) {font-size:clamp(1.75rem,3vw,2.25rem)}
-.article .detail-main {border:0;box-shadow:none;padding:clamp(0rem,1vw,.75rem)}
+.article {
+  padding-block: 1.5rem 3.75rem;
+}
+.article :deep(.sk-section-heading), .article-meta, .article .reference-caption, .article .labels {
+  max-width: var(--sk-container-reading);
+  margin-inline: auto;
+}
+.article :deep(.sk-section-heading) { margin-bottom: 1.3rem; }
+.article .detail-breadcrumb { margin-bottom: clamp(1.3rem, 3vw, 2.5rem); }
+.article-category {
+  color: var(--sk-accent-amber);
+  font-size: .88rem;
+  font-weight: 650;
+  margin: 0 0 .65rem !important;
+}
+.article :deep(h1) {
+  font-size: clamp(2.1rem, 4.5vw, 3.5rem);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  font-weight: 700;
+}
+.article :deep(.sk-section-heading .sk-secondary) {
+  font-size: clamp(1.1rem, 1.6vw, 1.3rem);
+  line-height: 1.6;
+  margin-top: 1rem;
+  max-width: 66ch;
+}
+.article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1.2rem;
+  color: var(--sk-text-muted);
+  margin-bottom: .8rem;
+  padding-block: .9rem;
+  border-block: 1px solid var(--sk-border);
+  font-size: .88rem;
+}
+.article-share { margin-inline-start: auto; border-color: var(--sk-border); font-size: .87rem; }
+.article .reference-caption { margin-block: .65rem 1.65rem; }
+.article .detail-main { border: 0; box-shadow: none; padding: 0; }
+.article .sk-editorial { max-inline-size: none; width: 100%; }
+.article .labels {
+  background: var(--sk-surface);
+  padding: 1rem 1.15rem;
+  border-radius: var(--sk-radius-card);
+  margin-bottom: 1.75rem;
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr);
+}
+.article .labels span { background: var(--sk-canvas); border: 1px solid var(--sk-border); }
+.article .reference-illustration {
+  max-width: var(--sk-container-reading);
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius-feature);
+  padding: 1.1rem;
+  background: var(--sk-surface);
+}
+.article .reference-illustration svg { max-height: 14rem; width: auto; margin-inline: auto; }
+.article .reference-illustration figcaption { margin-top: .65rem; }
+.article .related-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  border-top: 1px solid var(--sk-border);
+  padding-top: 1.6rem;
+  margin-top: 3rem;
+  margin-bottom: 1rem;
+}
+.article .related-heading h2 { margin: 0; }
+.article .related-heading a { display: inline-flex; align-items: center; gap: .35rem; font-size: .92rem; font-weight: 650; text-decoration: none; }
 .labels span { background:#f4f6f8; border-radius:1rem; padding:.35rem .75rem; font-size:.88rem; overflow-wrap:anywhere }
 .byline { display:flex; gap:1rem; flex-wrap:wrap; color:var(--sk-text-muted) }
 .suggestions { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
@@ -172,5 +241,14 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .classroom-sidebar li { margin-block:.5rem; }
 .classroom-sidebar a { text-decoration:none; }
 .classroom-sidebar a[aria-current=page] { font-weight:800; color:var(--sk-action); }
-@media(max-width:48rem) { .classroom-layout { grid-template-columns:minmax(0,1fr); } .classroom-sidebar { position:static; max-height:none; } .detail-main { padding:1.25rem; } }
+@media(max-width:48rem) { .classroom-layout { grid-template-columns:minmax(0,1fr); } .classroom-sidebar { position:static; max-height:none; } .detail-main { padding:1.25rem; } .article .detail-main { padding:0; } }
+@media (max-width: 47.99rem) {
+  .article { padding-block: 1rem 2.5rem; }
+  .article-meta { gap: .5rem .85rem; }
+  .article-share { margin-inline-start: 0; }
+  .article .labels { grid-template-columns: minmax(0,1fr); gap:.35rem; }
+  .article .labels dd { margin-bottom:.5rem; }
+  .article .reference-illustration { padding:.7rem; }
+  .article .related-heading { margin-top:1.5rem; }
+}
 </style>
