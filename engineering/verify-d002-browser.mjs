@@ -224,6 +224,64 @@ try{
  assert.equal((await fetch(origin+'/api/v1/discovery?scope=topics')).status,400);
  assert.equal((await fetch(origin+'/api/v1/discovery',{method:'POST'})).status,503);
  assert.equal((await fetch(origin+'/api/private')).status,503);
+ // D007: exercise the actual article catalogue and reader, including hydrated
+ // navigation, mobile controls, educational media and metadata-only discovery.
+ const articlePath='/articles/00000004-9d04-4a17-8b01-54d001d00401/profit-versus-cash';
+ const articleDirectory=await fetch(origin+'/api/v1/discovery?scope=articles').then(r=>r.json());
+ assert.equal(articleDirectory.status,'ready');
+ assert.equal(articleDirectory.total,3);
+ assert.ok(articleDirectory.items.every(item=>articleDirectory.directoryDetails[item.url].readingMinutes>=1));
+ assert.ok(articleDirectory.items.every(item=>!('markdown' in item)&&!('markdown' in articleDirectory.directoryDetails[item.url])));
+ await viewport(1280);
+ await send('Page.navigate',{url:origin+'/articles'});
+ await eventually(()=>evaluate("location.pathname==='/articles' && !!document.querySelector('.article-featured') && document.querySelectorAll('.catalogue-grid h3').length===2"),'D007 featured article or remaining directory cards did not render');
+ assert.equal(await evaluate("document.querySelectorAll('.article-category-tile').length"),3);
+ assert.equal(await evaluate("Array.from(document.querySelectorAll('.article-featured .sk-caption,.catalogue-grid .sk-caption')).filter(el=>el.textContent.includes('min read')).length"),3);
+ await evaluate("(()=>{const el=document.querySelector('#article-sort');el.value='title';el.dispatchEvent(new Event('change',{bubbles:true}))})()");
+ await eventually(()=>evaluate("new URLSearchParams(location.search).get('sort')==='title' && !!document.querySelector('.reset-filters')"),'D007 title sort did not apply');
+ const sortedArticles=await evaluate("Array.from(document.querySelectorAll('.article-featured h3,.catalogue-grid h3')).map(el=>el.textContent.trim())");
+ assert.deepEqual(sortedArticles,[...sortedArticles].sort((a,b)=>a.localeCompare(b)));
+ await evaluate("document.querySelector('.reset-filters').click()");
+ await eventually(()=>evaluate("!location.search && document.querySelector('#article-sort').value==='latest'"),'D007 clear sort did not restore latest');
+ await evaluate("Array.from(document.querySelectorAll('.article-category-tile')).find(el=>el.textContent.includes('Finance')).click()");
+ await eventually(()=>evaluate("new URLSearchParams(location.search).get('category')==='Finance' && document.querySelectorAll('.catalogue-grid h3').length===1 && !!document.querySelector('.catalogue-grid h3 a[href*=\"profit-versus-cash\"]')"),'D007 category tile did not filter to the correct record');
+ await evaluate("document.querySelector('.catalogue-grid h3 a').click()");
+ await eventually(()=>evaluate("location.pathname==="+JSON.stringify(articlePath)+" && !!document.querySelector('.reference-body h3') && !!document.querySelector('.article-references')"),'D007 article reader did not render');
+ assert.ok(await evaluate("document.querySelector('.article-reading-meta').textContent.includes('Finance')&&document.querySelector('.article-reading-meta').textContent.includes('min read')"));
+ const outline=await evaluate("Array.from(document.querySelectorAll('.reference-contents a')).map(a=>({href:a.getAttribute('href'),target:!!document.getElementById(a.hash.slice(1))}))");
+ assert.ok(outline.length>=4 && outline.every(h=>h.target));
+ const initialProgress=await evaluate("Number(document.querySelector('.reference-reading-progress').getAttribute('aria-valuenow'))");
+ await evaluate("document.querySelector('.reference-body').lastElementChild.scrollIntoView({block:'end',behavior:'instant'})");
+ await eventually(()=>evaluate("Number(document.querySelector('.reference-reading-progress').getAttribute('aria-valuenow'))>"+initialProgress),'D007 reading progress did not increase');
+ for(const width of [320,375,768,1024,1280]){
+  await viewport(width);
+  await eventually(()=>evaluate('innerWidth==='+width),'D007 viewport not applied');
+  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'D007 reader horizontal overflow at '+width);
+ }
+ await viewport(375);await eventually(()=>evaluate("innerWidth===375 && getComputedStyle(document.querySelector('.reference-mobile-trigger')).display!=='none'"),'D007 mobile contents control missing');
+ await eventually(async()=>{if(await evaluate("document.querySelector('.reference-mobile-trigger').getAttribute('aria-expanded')==='false'"))await evaluate("document.querySelector('.reference-mobile-trigger').click()");return evaluate("document.querySelector('.reference-mobile-trigger').getAttribute('aria-expanded')==='true'&&!!document.activeElement.closest('.reference-contents')");},'D007 contents did not open or focus a link');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("document.querySelector('.reference-mobile-trigger').getAttribute('aria-expanded')==='false'&&document.activeElement.classList.contains('reference-mobile-trigger')"),'D007 Escape did not restore focus');
+ await evaluate("document.querySelector('.reference-mobile-trigger').click()");
+ await eventually(()=>evaluate("document.querySelector('.reference-contents--open')!==null"),'D007 contents did not reopen');
+ const targetHash=await evaluate("document.querySelector('.reference-contents-subheading a').hash");
+ await evaluate("document.querySelector('.reference-contents-subheading a').click()");
+ await eventually(()=>evaluate("location.hash==="+JSON.stringify(targetHash)+"&&document.activeElement.id===location.hash.slice(1)&&!document.querySelector('.reference-contents--open')"),'D007 heading link did not navigate and focus the heading');
+ await evaluate("document.querySelector('.reference-figure-open').scrollIntoView({block:'center',behavior:'instant'})");
+ await eventually(()=>evaluate("(()=>{const img=document.querySelector('.reference-figure img');return img.complete&&img.naturalWidth>0})()"),'D007 educational image did not load');
+ await evaluate("document.querySelector('.reference-figure-open').focus();document.querySelector('.reference-figure-open').click()");
+ await eventually(()=>evaluate("document.querySelector('.reference-image-viewer').open"),'D007 figure dialog did not open');
+ await evaluate("document.querySelector('.reference-image-viewer button[aria-label=\"Zoom in\"]').click()");
+ await eventually(()=>evaluate("document.querySelector('.reference-image-actions [aria-live]').textContent==='150%'"),'D007 image zoom did not change');
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await eventually(()=>evaluate("!document.querySelector('.reference-image-viewer').open&&document.activeElement.classList.contains('reference-figure-open')"),'D007 figure modal failed to restore its trigger focus');
+ await evaluate("document.querySelector('.reference-code-header button').click()");
+ await eventually(()=>evaluate("!!document.querySelector('.reference-body [role=status]').textContent.trim()"),'D007 code copy produced no accessible feedback');
+ await evaluate("document.querySelector('.article-source-preview summary').click()");
+ assert.ok(await evaluate("document.querySelector('.article-source-preview').open && document.querySelector('.article-source-preview a').hostname==='www.sec.gov'"));
+ console.log('D007_ARTICLE_ACCEPTANCE',{directoryRecords:articleDirectory.total,sort:true,category:true,metadataOnly:true,outline:true,readingProgress:true,mobileContents:true,figureZoom:true,copyFeedback:true,citation:true,reflowWidths:5});
  // Real protected-resource and session flow, not merely a successful HTTP route.
  await viewport(1280);await send('Page.navigate',{url:origin+'/resources'});
  await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('.catalogue-grid a[href*=\"cash-flow-worksheet\"]')"),'Resources catalogue missing');
@@ -292,7 +350,7 @@ try{
  }
  await send('Page.navigate',{url:origin+'/not-a-page'});
  await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('#error-title')"),'Error page did not render');
- await assertClosingCta(null);
+ await assertClosingCta('/');
  await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
  await eventually(()=>evaluate("location.pathname==='/' && !!document.querySelector('.new-home h1')"),'Error recovery CTA did not return home');
  console.log('CLOSING_CTA_ACCEPTANCE',{staticRoutes:13,detailTypes:6,lesson:true,signIn:true,errorRecovery:true,singleAction:true,lastBeforeFooter:true});

@@ -214,7 +214,7 @@ async function reset() { query.value=''; category.value=''; eventStatus.value=''
               <option value="title">Title A–Z</option>
             </select>
           </label>
-          <button v-if="query||category||eventStatus" class="reset-filters" type="button" @click="reset">Clear filters</button>
+          <button v-if="query||category||eventStatus||(section==='articles'&&articleSort!=='latest')" class="reset-filters" type="button" @click="reset">Clear filters</button>
         </div>
       </div>
       

@@ -21,7 +21,7 @@ test('D007 article navigation supports mobile disclosure and unique accessible c
  assert.match(body,/:aria-expanded="mobileContentsOpen"/)
  assert.match(body,/:aria-controls="contentsId"/)
  assert.match(body,/:id="contentsId"/)
- assert.match(body,/@click="dismissContents\(\)"/)
+ assert.match(body,/@click="focusHeading\(h\.id\)"/)
 })
 
 test('D007 category overview uses available categories and real filtered navigation',()=>{
@@ -110,7 +110,6 @@ test('D007 reading progress is bounded, accessible and respects reduced motion',
 })
 
 test('D007 cumulative browser error recovery uses reliable native homepage navigation',()=>{
- assert.match(closingCta,/<SkButton v-if="error"/)
- assert.match(closingCta,/@click="recoverHome"/)
- assert.match(closingCta,/window.location.assign\('\/'\)/)
+ assert.match(closingCta,/<a v-if="error" href="\/"/)
+ assert.doesNotMatch(closingCta,/@click="recoverHome"/)
 })

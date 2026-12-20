@@ -3,6 +3,7 @@ import { prisma } from '../utils/db'
 import { reviewTargetConfirmed } from '../../shared/site/auth-review'
 import {resolveDetail} from '../../shared/site/discovery'
 import {eligiblePublishedAsset} from '../../shared/site/article-access'
+import {articleReadingMinutes} from '../../shared/site/article-reading'
 import {scopedSearch,featuredRecords} from '../../shared/site/d005-content'
 import {d005Limits as limits} from '../../shared/site/d005-limits'
 import type { DatabaseClient, ContentDetailRow } from '../../types/server/database.ts'
@@ -25,7 +26,30 @@ async function body(db:DatabaseClient,type:ContentRecord['type'],id:string){
  return rows[0]||null
 }
 export const d005Postgres={
- async search(request:SearchRequest){guard();return scopedSearch(await list(prisma),request)},
+ async search(request:SearchRequest){
+  guard()
+  if(request.scope!=='articles')return scopedSearch(await list(prisma),request)
+  // Keep the public discovery view metadata-only. Fetch bodies only for the
+  // selected page of open, published articles, then return the duration alone.
+  return prisma.$transaction(async tx=>{
+   const result=scopedSearch(await list(tx),request)
+   const ids=result.items.filter(item=>item.type==='article').map(item=>item.url.split('/')[2])
+   if(!ids.length)return result
+   const articles=await tx.$queryRaw<Pick<ContentRecord,'publicId'|'markdown'>[]>`
+     SELECT public_id::text AS "publicId", markdown
+     FROM skillor_d005_review.article
+     WHERE publication='published' AND visibility='development' AND access='open'
+       AND public_id::text IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))
+   `
+   const byId=new Map(articles.map(article=>[article.publicId,article.markdown]))
+   for(const item of result.items){
+    const markdown=byId.get(item.url.split('/')[2]??'')
+    const details=result.directoryDetails[item.url]
+    if(details&&markdown?.trim())details.readingMinutes=articleReadingMinutes(markdown)
+   }
+   return result
+  },{isolationLevel:'RepeatableRead'})
+ },
  async featured(){
   guard()
   // One bounded metadata-only query. DISTINCT ON elects a single candidate for

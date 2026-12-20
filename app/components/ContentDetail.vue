@@ -18,7 +18,7 @@ if(resolved.status==='redirect')await navigateTo(resolved.location,{redirectCode
 if(resolved.status==='sign-in')await navigateTo({path:'/sign-in',query:{returnTo:resolved.returnTo}})
 const {data:session}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
 if(session.value)account.value=session.value.signedIn
-function publishedDate(value:string|null){if(!value)return '';const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'long',year:'numeric'}).format(date):''}
+function publishedDate(value:string|null){if(!value)return '';const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(date):''}
 function sourceHostname(url:string){try{return new URL(url).hostname}catch{return ''}}
 const articleShareStatus=ref('')
 async function shareArticle(){

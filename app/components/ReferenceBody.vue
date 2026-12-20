@@ -4,7 +4,7 @@ import type { ArticleFigure } from '../../types/markdown'
 import {referenceBlocks} from '~~/shared/site/reference-markdown'
 const props=defineProps<ReferenceBodyProps>()
 const anchorPrefix=useId()
-const anchor=(id:string)=>anchorPrefix+'-'+id
+const anchor=(id:string)=>props.showContents?id:anchorPrefix+'-'+id
 const blocks=computed(()=>referenceBlocks(props.markdown))
 const headings=computed(()=>blocks.value.filter(b=>b.kind==='heading'))
 const mobileContentsOpen=ref(false)
@@ -45,6 +45,14 @@ function dismissContents(restoreFocus=false){
  mobileContentsOpen.value=false
  if(restoreFocus)nextTick(()=>mobileTrigger.value?.focus())
 }
+function focusHeading(id:string){
+ dismissContents()
+ nextTick(()=>document.getElementById(anchor(id))?.focus({preventScroll:true}))
+}
+function handleResize(){
+ if(window.matchMedia('(min-width: 64rem)').matches&&mobileContentsOpen.value)dismissContents()
+ updateActiveHeading()
+}
 function handleEscape(event:KeyboardEvent){
  if(event.key==='Escape'&&mobileContentsOpen.value)dismissContents(true)
  if(event.key==='Tab'&&mobileContentsOpen.value){
@@ -70,6 +78,7 @@ onMounted(()=>{
  window.addEventListener('scroll',updateActiveHeading,{passive:true})
  window.addEventListener('scroll',updateReadingProgress,{passive:true})
  window.addEventListener('resize',updateReadingProgress)
+ window.addEventListener('resize',handleResize)
  updateActiveHeading()
  updateReadingProgress()
 })
@@ -78,15 +87,16 @@ onUnmounted(()=>{
  window.removeEventListener('scroll',updateActiveHeading)
  window.removeEventListener('scroll',updateReadingProgress)
  window.removeEventListener('resize',updateReadingProgress)
+ window.removeEventListener('resize',handleResize)
 })
 </script>
 <template>
-  <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><div class="reference-contents-heading"><h2>In this article</h2><button v-if="mobileContentsOpen" type="button" class="reference-contents-close" aria-label="Close article contents" @click="dismissContents(true)">Close</button></div><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="dismissContents()">{{h.text}}</a></li></ul></nav>
+  <button v-if="showContents&&headings.length>1" ref="mobileTrigger" class="reference-mobile-trigger" type="button" aria-label="Toggle article contents" :aria-expanded="mobileContentsOpen"  :aria-controls="contentsId" @click="mobileContentsOpen=!mobileContentsOpen">In this article <span aria-hidden="true">☰</span></button><button v-if="showContents&&headings.length>1&&mobileContentsOpen" type="button" class="reference-mobile-backdrop" aria-label="Close article contents" @click="dismissContents(true)"></button><nav v-if="showContents&&headings.length>1"  ref="mobilePanel" :id="contentsId" class="reference-contents" :class="{'reference-contents--open':mobileContentsOpen}" aria-label="In this article"><div class="reference-contents-heading"><h2>In this article</h2><button v-if="mobileContentsOpen" type="button" class="reference-contents-close" aria-label="Close article contents" @click="dismissContents(true)">Close</button></div><ul><li v-for="h in headings" :key="h.id" :class="{'reference-contents-subheading':h.level===3}"><a :href="'#'+anchor(h.id)" :aria-current="activeHeading===h.id?'location':undefined" @click="focusHeading(h.id)">{{h.text}}</a></li></ul></nav>
   <div v-if="showContents" class="reference-reading-progress" role="progressbar" aria-label="Article reading progress" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="readingProgress"><span :style="{width:readingProgress+'%'}"></span></div>
   <div ref="articleRoot" class="reference-body"><p class="visually-hidden" role="status">{{codeCopyMessage}}</p>
     <template v-for="(b,i) in blocks" :key="i">
-      <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)">{{b.text}}</h2>
-      <h3 v-else-if="b.kind==='heading'&&b.level===3" :id="anchor(b.id)">{{b.text}}</h3>
+      <h2 v-if="b.kind==='heading'&&b.level===2" :id="anchor(b.id)" tabindex="-1">{{b.text}}</h2>
+      <h3 v-else-if="b.kind==='heading'&&b.level===3" :id="anchor(b.id)" tabindex="-1">{{b.text}}</h3>
       <p v-else-if="b.kind==='paragraph'"><ReferenceInline :text="b.text"/></p>
       <figure v-else-if="b.kind==='image'" class="reference-figure"><button type="button" class="reference-figure-open" :aria-label="'Enlarge image: '+b.alt" @click="openFigure(b)"><img :src="b.src" :alt="b.alt" loading="lazy" decoding="async"/></button><figcaption v-if="b.caption">{{b.caption}}</figcaption></figure>
       <div v-else-if="b.kind==='code'" class="reference-code-example"><div class="reference-code-header"><span>{{b.language||'Code example'}}</span><button type="button" :aria-label="'Copy code example '+(i+1)" @click="copyCode(b.text,i)">{{copiedCodeIndex===i?'Copied':'Copy code'}}</button></div><pre><code>{{b.text}}</code></pre></div>

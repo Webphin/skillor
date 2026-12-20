@@ -4,6 +4,15 @@ import type { ReferenceBlock, InlineToken } from '../../types/markdown.ts'
 export function referenceBlocks(source:string):ReferenceBlock[]{
  const lines=source.slice(0,200000).replace(/\r\n?/g,'\n').split('\n')
  const blocks:ReferenceBlock[]=[];let i=0
+ const usedHeadingIds=new Set<string>()
+ function headingId(title:string){
+  const slug=title.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,'').trim().replace(/[\s-]+/g,'-').slice(0,100)||'section'
+  const base='article-section-'+slug
+  let id=base,index=2
+  while(usedHeadingIds.has(id))id=base+'-'+index++
+  usedHeadingIds.add(id)
+  return id
+ }
  const at=(index:number)=>lines[index]??''
  const cells=(v:string)=>v.trim().replace(/^\||\|$/g,'').split('|').map(s=>s.trim())
  while(i<lines.length){
@@ -33,7 +42,7 @@ export function referenceBlocks(source:string):ReferenceBlock[]{
   }
   if(line.startsWith('> ')){const body:string[]=[];while(i<lines.length&&at(i).trim().startsWith('> '))body.push(at(i++).trim().slice(2));blocks.push({kind:'callout',text:body.join(' ')});continue}
   if(line.startsWith('$$')&&line.endsWith('$$')&&line.length>4){blocks.push({kind:'equation',text:line.slice(2,-2)});i++;continue}
-  if(/^#{1,3}\s+/.test(line)){blocks.push({kind:'heading',text:line.replace(/^#{1,3}\s+/,''),id:'reference-section-'+(blocks.length+1),level:line.startsWith('###')?3:2});i++;continue}
+  if(/^#{1,3}\s+/.test(line)){const title=line.replace(/^#{1,3}\s+/,'').replace(/\s+#+\s*$/,'');blocks.push({kind:'heading',text:title,id:headingId(title),level:line.startsWith('###')?3:2});i++;continue}
   if(line.startsWith('|')&&lines[i+1]?.trim().startsWith('|')&&cells(at(i+1)).every(s=>/^:?-{3,}:?$/.test(s))){
    const headers=cells(line);const rows:string[][]=[];i+=2
    while(i<lines.length&&at(i).trim().startsWith('|')){const row=cells(at(i++));if(row.length===headers.length)rows.push(row)}

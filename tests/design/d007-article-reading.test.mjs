@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {articleReadingMinutes} from '../../shared/site/article-reading.ts'
-import {detailPayload,flatten,metadata} from '../../shared/site/d005-content.ts'
+import {detailPayload,flatten,metadata,scopedSearch} from '../../shared/site/d005-content.ts'
+import {normalizeSearch} from '../../shared/site/discovery.ts'
+import {readFileSync} from 'node:fs'
 import pkg from '../../content/development/d005-content.json' with {type:'json'}
 
 test('Unicode, empty Markdown and bounded reading rates',()=>{
@@ -30,4 +32,19 @@ test('D007 reading estimate excludes tilde fences and handles empty drafts',()=>
  assert.equal(articleReadingMinutes('~~~js\n'+Array(300).fill('hidden').join(' ')+'\n~~~\nVisible words'),1)
  assert.equal(articleReadingMinutes('~~~js\n'+Array(300).fill('hidden').join(' ')+'\n~~~'),1)
  assert.equal(articleReadingMinutes(''),1)
+})
+
+test('D007 public directory durations are projected from the fixture without body leakage',()=>{
+ const rows=flatten(pkg)
+ const fixture=readFileSync(new URL('../../server/services/d005-fixture.ts',import.meta.url),'utf8')
+ assert.match(fixture,/scopedSearch\(rows\(\),request\)/)
+ const result=scopedSearch(rows,normalizeSearch({},'articles'))
+ for(const item of result.items){
+  const record=rows.find(row=>item.url.includes(row.publicId))
+  assert.equal(result.directoryDetails[item.url].readingMinutes,articleReadingMinutes(record.markdown))
+  assert.ok(!('markdown' in item)&&!('markdown' in result.directoryDetails[item.url]))
+ }
+ const locked={...rows.find(row=>row.type==='article'),access:'authenticated'}
+ const protectedResult=scopedSearch([locked],normalizeSearch({},'articles'))
+ assert.equal(protectedResult.directoryDetails[protectedResult.items[0].url].readingMinutes,undefined)
 })

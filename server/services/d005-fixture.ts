@@ -8,7 +8,7 @@ import type { ReviewSelection } from '../../types/server/discovery.ts'
 const pkg=raw as ContentPackage
 const rows=()=>flatten(pkg)
 export const d005Fixture={
- async search(request:SearchRequest){return scopedSearch(metadata(rows()),request)},
+ async search(request:SearchRequest){return scopedSearch(rows(),request)},
  async featured(){return featuredRecords(metadata(rows()))},
  async detail(){return metadata(rows())},
  async select(request:DetailRequest,authenticated:boolean):Promise<ReviewSelection>{

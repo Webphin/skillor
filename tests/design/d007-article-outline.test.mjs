@@ -8,10 +8,10 @@ import pkg from '../../content/development/d005-content.json' with {type:'json'}
 test('D007 article outline is deterministic and ignores code examples',()=>{
  const markdown='## Introduction\n### Why this matters\n## Introduction\n\`\`\`md\n## Hidden\n\`\`\`\n## Résumé'
  assert.deepEqual(articleOutline(markdown),[
-  {level:2,title:'Introduction',anchor:'introduction'},
-  {level:3,title:'Why this matters',anchor:'why-this-matters'},
-  {level:2,title:'Introduction',anchor:'introduction-2'},
-  {level:2,title:'Résumé',anchor:'resume'}
+  {level:2,title:'Introduction',anchor:'article-section-introduction'},
+  {level:3,title:'Why this matters',anchor:'article-section-why-this-matters'},
+  {level:2,title:'Introduction',anchor:'article-section-introduction-2'},
+  {level:2,title:'Résumé',anchor:'article-section-resume'}
  ])
 })
 test('D007 outline only applies to articles, without exposing metadata bodies',()=>{
@@ -52,4 +52,13 @@ test('D007 image after a paragraph remains a separate responsive figure',()=>{
 test('D007 rendering does not load credential-bearing remote figures',()=>{
  const blocks=referenceBlocks('![Private](https://user:pass@example.org/image.png)')
  assert.equal(blocks.some(b=>b.kind==='image'),false)
+})
+
+test('D007 public outline matches rendered IDs and avoids collisions with numbered titles',()=>{
+ const markdown='## Example\n## Example\n## Example-2\n\nA paragraph.\n## Final section'
+ const headings=referenceBlocks(markdown).filter(block=>block.kind==='heading')
+ const outline=articleOutline(markdown)
+ assert.deepEqual(outline.map(h=>h.anchor),headings.map(h=>h.id))
+ assert.equal(new Set(outline.map(h=>h.anchor)).size,outline.length)
+ assert.equal(articleOutline('A new paragraph.\n\n'+markdown)[0].anchor,outline[0].anchor)
 })
