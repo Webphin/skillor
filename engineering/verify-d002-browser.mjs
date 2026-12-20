@@ -183,7 +183,7 @@ try{
  await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Search refinement failed');
  // All six catalogues share the same field and use their own route and filters.
  await send('Page.navigate',{url:origin+'/learn'});
- await eventually(()=>evaluate("location.pathname==='/learn'&&!!document.querySelector('#section-query')&&!!document.querySelector('#section-category')"),'Scoped field and category filter missing');
+ await eventually(()=>evaluate("location.pathname==='/learn'&&!!document.querySelector('#section-query')&&!!document.querySelector('#section-category')&&!!document.querySelector('.catalogue-grid')&&document.querySelectorAll('.catalogue-grid a').length>0"),'Scoped catalogue did not finish loading before interaction');
  await setQuery('section-query','finance');
  await eventually(()=>evaluate("document.querySelector('#section-query').getAttribute('aria-expanded')==='true' && document.querySelectorAll('#section-query-suggestions [role=option]').length>0"),'Scoped suggestions missing');
  await evaluate("document.querySelector('#section-query').form.requestSubmit()");
