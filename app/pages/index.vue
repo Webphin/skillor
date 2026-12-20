@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhNewspaper, PhGraduationCap, PhBriefcase, PhFolderOpen, PhPresentationChart, PhBooks } from '@phosphor-icons/vue'
 import { sections } from '~~/shared/site/navigation'
 
 useHead({ title: 'Skillor | Understand Business. Build Practical Skills.' })
@@ -9,6 +10,14 @@ const { data, status, error, refresh } = await useLazyFetch('/api/v1/discovery/f
 })
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
 const featured = computed(() => data.value?.status === 'ready' ? data.value.items : [])
+const destinationStyle = {
+  learn: { icon: PhGraduationCap, accent: 'var(--sk-accent-teal)', tint: 'var(--sk-accent-teal-bg)' },
+  articles: { icon: PhNewspaper, accent: 'var(--sk-accent-amber)', tint: 'var(--sk-accent-amber-bg)' },
+  careers: { icon: PhBriefcase, accent: 'var(--sk-accent-violet)', tint: 'var(--sk-accent-violet-bg)' },
+  projects: { icon: PhFolderOpen, accent: 'var(--sk-accent-forest)', tint: 'var(--sk-accent-forest-bg)' },
+  webinars: { icon: PhPresentationChart, accent: 'var(--sk-accent-rose)', tint: 'var(--sk-accent-rose-bg)' },
+  resources: { icon: PhBooks, accent: 'var(--sk-accent-royal)', tint: 'var(--sk-accent-royal-bg)' },
+} as const
 const destinations = [
   { key: 'learn', cta: 'Browse courses', action: 'Study a subject in depth', detail: 'Follow structured courses, work through lessons and test your understanding.' },
   { key: 'articles', cta: 'Read articles', action: 'Understand an idea', detail: 'Read clear explanations of business concepts, examples and the reasoning behind decisions.' },
@@ -57,8 +66,8 @@ const subjects = [
         <h2 id="destinations-heading">Choose what you want to achieve</h2>
         <p class="section-intro">There is more than one way to learn. Start wherever your current question or goal takes you.</p>
         <nav class="destination-grid" aria-label="Explore Skillor destinations">
-          <NuxtLink v-for="destination in destinations" :key="destination.key" :to="'/' + destination.key" class="destination-card">
-            <span class="destination-label">{{ sections.find(section => section.key === destination.key)?.label }}</span>
+          <NuxtLink v-for="destination in destinations" :key="destination.key" :to="'/' + destination.key" class="destination-card" :style="{ '--destination-accent': destinationStyle[destination.key].accent, '--destination-tint': destinationStyle[destination.key].tint }">
+            <span class="destination-label"><span class="destination-icon"><component :is="destinationStyle[destination.key].icon" :size="23" aria-hidden="true" /></span>{{ sections.find(section => section.key === destination.key)?.label }}</span>
             <h3>{{ destination.action }}</h3>
             <p>{{ destination.detail }}</p>
             <span class="destination-arrow">{{ destination.cta }} <SkillorIcon name="arrow" :size="20" /></span>
@@ -91,9 +100,7 @@ const subjects = [
         <div v-if="loading" class="content-placeholder" aria-busy="true" role="status"><p>Loading available material…</p></div>
         <div v-else-if="error" class="content-placeholder" role="alert"><p>Learning material could not be loaded right now.</p><button type="button" class="sk-button sk-button--secondary" @click="refresh()">Try again</button></div>
         <div v-else-if="featured.length" class="featured-grid">
-          <NuxtLink v-for="item in featured" :key="item.url" :to="item.url" class="featured-card">
-            <span class="destination-label">{{ item.type }}</span><h3>{{ item.title }}</h3><p>{{ item.summary }}</p><span class="section-link">Explore {{ item.type }} <SkillorIcon name="arrow" :size="16" /></span>
-          </NuxtLink>
+          <ArticleTile v-for="item in featured" :key="item.url" :item="item" />
         </div>
         <p v-else class="content-placeholder">No catalogue material is available here yet. The subject introductions and learning destinations above remain available.</p>
       </SkContainer>
@@ -116,13 +123,13 @@ const subjects = [
 
 <style scoped>
 .new-home { overflow-wrap: anywhere; }
-.home-hero { background: var(--sk-surface); padding-block: clamp(3.5rem, 7vw, 6.5rem); }
+.home-hero { background: var(--sk-surface); border-bottom:1px solid var(--sk-border); padding-block: clamp(2.75rem, 5vw, 4.75rem); }
 .hero-grid, .learning-grid { display: grid; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
-.hero-copy h1 { font-size: clamp(2.8rem, 5.2vw, 5rem); letter-spacing: -.055em; line-height: 1.08; margin: 0 0 1.5rem; color: var(--sk-heading); max-width: 14ch; }
+.hero-copy h1 { font-size: clamp(2.55rem, 4.6vw, 4.15rem); letter-spacing: -.055em; line-height: 1.08; margin: 0 0 1.5rem; color: var(--sk-heading); max-width: 17ch; }
 .hero-copy h1 span { display: block; color: var(--sk-action); }
 .hero-description, .section-intro { color: var(--sk-text-muted); line-height: 1.7; max-width: 48rem; font-size: clamp(1.05rem, 1.4vw, 1.2rem); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
-.hero-case { background: var(--sk-canvas); border: 1px solid var(--sk-border); border-radius: 1.25rem; padding: clamp(1.5rem, 3.2vw, 2.75rem); }
+.hero-case { background: var(--sk-canvas); border: 1px solid var(--sk-border); border-top: 4px solid var(--sk-accent-teal); border-radius: var(--sk-radius-feature); padding: clamp(1.35rem, 2.8vw, 2.3rem); box-shadow: 0 .5rem 2rem rgb(20 44 66 / .04); }
 .case-label, .destination-label { color: var(--sk-action); font-size: .83rem; font-weight: 700; text-transform: capitalize; }
 .case-label { margin: 0 0 1rem; }
 .hero-case h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -.035em; line-height: 1.2; margin: 0 0 1rem; }
@@ -133,18 +140,20 @@ const subjects = [
 .case-metrics dd { font-weight: 800; font-size: clamp(1.3rem, 2.2vw, 1.9rem); margin: .3rem 0; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
 .case-metrics span { display: block; color: var(--sk-text-muted); font-size: .8rem; line-height: 1.4; }
 .case-insight { border-top: 1px solid var(--sk-border); padding-top: 1.25rem; }
-.home-section { padding-block: clamp(3.75rem, 6vw, 6rem); }
-.home-section h2 { font-size: clamp(1.9rem, 3.3vw, 2.8rem); letter-spacing: -.04em; line-height: 1.18; margin: 0 0 .65rem; }
+.home-section { padding-block: clamp(2.5rem, 4.5vw, 4rem); }
+.home-section h2 { font-size: clamp(1.7rem, 2.65vw, 2.25rem); letter-spacing: -.04em; line-height: 1.18; margin: 0 0 .65rem; }
 .section-intro { margin: 0 0 2rem; }
 .section-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
 .section-link { display: inline-flex; gap: .4rem; align-items: center; font-weight: 700; text-decoration: none; color: var(--sk-action); }
 .destination-grid, .subject-grid, .featured-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: clamp(1rem, 2vw, 1.5rem); }
-.destination-card, .subject-card, .featured-card { display: flex; flex-direction: column; gap: .65rem; border: 1px solid var(--sk-border); border-radius: 1rem; padding: clamp(1.5rem, 2.5vw, 2rem); background: var(--sk-canvas); color: var(--sk-heading); text-decoration: none; }
-.destination-card:hover, .featured-card:hover { border-color: var(--sk-action); }
+.destination-card, .subject-card, .featured-card { display: flex; flex-direction: column; gap: .65rem; border: 1px solid var(--sk-border); border-radius: var(--sk-radius-card); padding: clamp(1.2rem, 2vw, 1.6rem); background: var(--sk-canvas); color: var(--sk-heading); text-decoration: none; }
+.destination-card:hover, .featured-card:hover { border-color: var(--sk-action); box-shadow: 0 .4rem 1.15rem rgb(20 44 66 / .09); }
 .destination-card h3, .subject-card h3, .featured-card h3 { font-size: 1.25rem; line-height: 1.3; margin: 0; }
 .destination-card p, .subject-card p, .featured-card p { color: var(--sk-text-muted); line-height: 1.65; margin: 0; flex: 1; }
-.destination-arrow { align-self: flex-end; color: var(--sk-action); }
-.subject-section, .learning-section { background: var(--sk-surface); }
+.destination-label { display: flex; align-items: center; gap: .65rem; font-size: .9rem; color: var(--destination-accent); }
+.destination-icon { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; color: var(--destination-accent); background: var(--destination-tint); border-radius: .55rem; flex: none; }
+.destination-arrow { align-self: stretch; justify-content: space-between; color: var(--sk-action); border-top:1px solid var(--sk-border); padding-top:.85rem; margin-top:.3rem; font-size:.92rem; }
+.subject-section, .learning-section { background: var(--sk-surface); border-block:1px solid var(--sk-border); }
 .subject-card .subject-question { color: var(--sk-heading); font-weight: 600; border-top: 1px solid var(--sk-border); padding-block: 1rem .5rem; }
 .featured-grid { margin-top: 1rem; }
 .featured-card .section-link { margin-top: .7rem; }
@@ -159,7 +168,7 @@ const subjects = [
   .learning-grid { grid-template-columns: .8fr 1.2fr; }
   .destination-grid, .subject-grid, .featured-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 25rem) { .case-metrics { grid-template-columns: 1fr; } }
+@media (max-width: 25rem) { .case-metrics { grid-template-columns: 1fr; } .hero-actions a { flex: 1 1 100%; } }
 .destination-arrow { display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; }
 .destination-arrow svg { flex-shrink: 0; }
 </style>
