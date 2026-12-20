@@ -2,7 +2,7 @@
 import type { ArticleTileProps, IconName } from '../../types/ui'
 
 const props = defineProps<ArticleTileProps>()
-const style = computed(() => ({
+const appearances = {
   course: { icon:'learning', accent:'#147d80', tint:'#e8f5f3', action:'View course' },
   lesson: { icon:'learning', accent:'#147d80', tint:'#e8f5f3', action:'View lesson' },
   article: { icon:'learning', accent:'#b45309', tint:'#fff3e3', action:'Read article' },
@@ -10,7 +10,8 @@ const style = computed(() => ({
   project: { icon:'technology', accent:'#39734d', tint:'#edf5ed', action:'View project' },
   webinar: { icon:'play', accent:'#a34b63', tint:'#fbeff3', action:'View webinar' },
   resource: { icon:'download', accent:'#0054df', tint:'#eaf2ff', action:'View resource' },
-}[props.item.type] as const))
+} as const
+const style = computed(() => appearances[props.item.type])
 const subject = computed(() => props.detail?.subjects?.[0]?.toLowerCase())
 const symbol = computed<IconName>(() => {
   if (props.item.type !== 'article') return style.value.icon

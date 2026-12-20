@@ -92,8 +92,24 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   <div v-if="resolved.status === 'found'">
   <SkContainer :width="lesson?'classroom':section==='articles'?'standard':section==='careers'?'reading':'focused'">
     <SkSection :class="{article:section==='articles'}" heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
-      <template v-if="section==='articles'" #before-heading>
-        <div class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
+      <template #before-heading>
+        <div v-if="section==='articles'" class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
+        <p v-if="section==='articles' && 'editorial' in resolved && resolved.editorial?.subjects?.length" class="article-category">{{ resolved.editorial.subjects.join(' · ') }}</p>
+      </template>
+      <div v-if="section!=='articles'" class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
+      <div v-if="section==='articles' && 'editorial' in resolved && resolved.editorial" class="article-meta">
+        <span v-if="resolved.editorial.minutes">{{ resolved.editorial.minutes }} min read</span>
+        <time v-if="resolved.editorial.date" :datetime="new Date(resolved.editorial.date).toISOString()">{{ new Date(resolved.editorial.date).toLocaleDateString('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'}) }}</time>
+        <button type="button" class="sk-button sk-button--secondary" @click="shareArticle">Share article</button>
+        <span v-if="shareStatus" role="status">{{ shareStatus }}</span>
+      </div>
+      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption">Development reference content</p>
+      <div class="detail-content" :class="{'classroom-layout':lesson}"><aside v-if="lesson&&'modules' in resolved&&resolved.modules.length" class="classroom-sidebar"><nav aria-label="Course curriculum"><NuxtLink v-if="courseLink" :to="courseLink">Back to course</NuxtLink><details open><summary>Course curriculum</summary><section v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title"><h2>{{m.title}}</h2><ul><li v-for="item in m.lessons" :key="item.url"><NuxtLink :to="item.url" :aria-current="item.url===route.path?'page':undefined">{{item.title}}</NuxtLink></li></ul></section></details></nav></aside><SkCard class="detail-main">
+        <p v-if="'language' in resolved&&(resolved.language||resolved.level||resolved.format)" class="sk-caption">{{[resolved.language,resolved.level,resolved.format].filter(Boolean).join(' · ')}}</p>
+        <div v-if="!lesson && 'modules' in resolved && resolved.modules[0]?.lessons[0]" class="sk-cta-actions detail-hero-actions">
+          <NuxtLink class="sk-button sk-button--prominent" :to="resolved.modules[0].lessons[0].url">Start learning <SkillorIcon name="arrow" :size="20" /></NuxtLink>
+          <a class="sk-button sk-button--secondary" href="#curriculum-title">View course curriculum</a>
+        </div>
         <dl v-if="'taxonomy' in resolved && resolved.taxonomy && (resolved.taxonomy.format || resolved.taxonomy.children.length || resolved.taxonomy.tags.length)" class="labels">
           <template v-if="resolved.taxonomy.format"><dt>Article type</dt><dd>{{ resolved.taxonomy.format }}</dd></template>
           <template v-if="resolved.taxonomy.children.length"><dt>Subcategory</dt><dd><div v-for="child in resolved.taxonomy.children" :key="child.parent + '/' + child.name">{{ child.parent }} › {{ child.name }}</div></dd></template>
