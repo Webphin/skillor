@@ -97,9 +97,12 @@ try{
    const readActive=()=>evaluate(`Array.from(document.querySelectorAll(${selectorText}+' a[aria-current="location"]')).map(a=>decodeURIComponent(a.hash.slice(1)))`);
    const assertActive=async id=>{
      await eventually(async()=>JSON.stringify(await readActive())===JSON.stringify([id]),label+' current section did not follow '+id);
-     const highlight=await evaluate(`(()=>{const a=document.querySelector(${selectorText}+' a[aria-current="location"]');const c=getComputedStyle(a);return {background:c.backgroundColor,color:c.color,indicator:c.boxShadow}})()`);
-     assert.notEqual(highlight.background,'rgba(0, 0, 0, 0)',label+' active section needs a visible fill');
-     assert.notEqual(highlight.indicator,'none',label+' active section needs a visible indicator');
+     // The reactive ARIA state can update before the CSS transition is painted.
+     // Wait for the real selected background and indicator, not just the attribute.
+     await eventually(async()=>{
+       const highlight=await evaluate(`(()=>{const a=document.querySelector(${selectorText}+' a[aria-current="location"]');if(!a)return null;const c=getComputedStyle(a);return {background:c.backgroundColor,color:c.color,indicator:c.boxShadow}})()`);
+       return highlight && highlight.background!=='rgba(0, 0, 0, 0)' && highlight.indicator!=='none';
+     },label+' active section '+id+' does not have a visible fill and indicator');
    };
    for(const index of [0,Math.floor(ids.length/2),ids.length-1,0]){
      const id=ids[index];
