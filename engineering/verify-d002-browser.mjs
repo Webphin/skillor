@@ -89,6 +89,32 @@ try{
    if(expectedHref!==undefined)assert.equal(facts.href,expectedHref,'Closing CTA destination');
    return facts;
  };
+ // The reader's visible section, not the last clicked fragment, controls each outline.
+ const assertSectionTracking=async(selector,label)=>{
+   const selectorText=JSON.stringify(selector);
+   const ids=await evaluate(`Array.from(document.querySelectorAll(${selectorText}+' a[href^="#"]:not(.return-catalogue)')).map(a=>decodeURIComponent(a.hash.slice(1)))`);
+   assert.ok(ids.length>=2,label+' must have multiple trackable sections');
+   const readActive=()=>evaluate(`Array.from(document.querySelectorAll(${selectorText}+' a[aria-current="location"]')).map(a=>decodeURIComponent(a.hash.slice(1)))`);
+   const assertActive=async id=>{
+     await eventually(async()=>JSON.stringify(await readActive())===JSON.stringify([id]),label+' current section did not follow '+id);
+     const highlight=await evaluate(`(()=>{const a=document.querySelector(${selectorText}+' a[aria-current="location"]');const c=getComputedStyle(a);return {background:c.backgroundColor,color:c.color,indicator:c.boxShadow}})()`);
+     assert.notEqual(highlight.background,'rgba(0, 0, 0, 0)',label+' active section needs a visible fill');
+     assert.notEqual(highlight.indicator,'none',label+' active section needs a visible indicator');
+   };
+   for(const index of [0,Math.floor(ids.length/2),ids.length-1,0]){
+     const id=ids[index];
+     await evaluate(`(()=>{const heading=document.getElementById(${JSON.stringify(id)});const header=document.querySelector('.app-header');const top=heading.getBoundingClientRect().top+scrollY-(header.getBoundingClientRect().bottom+8);window.scrollTo({top,behavior:'instant'})})()`);
+     await assertActive(id);
+   }
+   const clicked=ids[1];
+   await evaluate(`Array.from(document.querySelectorAll(${selectorText}+' a[href^="#"]:not(.return-catalogue)')).find(a=>decodeURIComponent(a.hash.slice(1))===${JSON.stringify(clicked)}).click()`);
+   await assertActive(clicked);
+   // Manual scrolling must update the state even while the URL still identifies the clicked section.
+   const first=ids[0];
+   await evaluate(`document.getElementById(${JSON.stringify(first)}).scrollIntoView({block:'start',behavior:'instant'})`);
+   await assertActive(first);
+   console.log('SECTION_TRACKING_ACCEPTANCE',{label,sections:ids.length});
+ };
  const assertDropdowns=async(path,minimum=0)=>{
    const controls=await evaluate("Array.from(document.querySelectorAll('main select:not([multiple])')).filter(e=>e.getClientRects().length).map(e=>{const c=getComputedStyle(e);return {appearance:c.appearance,image:c.backgroundImage,positionX:c.backgroundPositionX,positionY:c.backgroundPositionY,padding:parseFloat(c.paddingInlineEnd),inset:c.getPropertyValue('--sk-select-chevron-inset').trim(),size:c.backgroundSize,height:e.getBoundingClientRect().height}})");
    assert.ok(controls.length>=minimum,path+' expected native dropdowns');
@@ -139,6 +165,7 @@ try{
      const homeCtas=await evaluate("Array.from(document.querySelectorAll('.hero-actions a')).map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()}))");
      assert.deepEqual(homeCtas.map(a=>a.href),['/courses','/careers']);
      assert.ok(homeCtas.every(a=>a.label.length>0),'Homepage actions require visible labels');
+     await assertSectionTracking('.handbook-nav','Homepage handbook');
    }else if(entry.path!=='/search'){
      const landingCtas=await evaluate("(()=>{const primary=document.querySelector('.story-actions a.sk-button--prominent');const secondary=document.querySelector('.story-actions a.sk-button--secondary');return {primary:primary?.getAttribute('href'),label:primary?.textContent.trim(),secondary:secondary?.getAttribute('href'),target:!!document.querySelector('#directory-title'),guide:!!document.querySelector('#guide-title'),size:primary?.getBoundingClientRect().height||0}})()");
      assert.equal(landingCtas.primary,'#directory-title',entry.path);
@@ -151,6 +178,7 @@ try{
 
      const completeGuide=await evaluate("(()=>{const g=document.querySelector('.detailed-guide .detailed-prose');const sections=[...g.querySelectorAll('.guide-topic')];const links=[...document.querySelectorAll('.guide-outline a[href^=\"#guide-\"]')];return {words:g.innerText.trim().split(/\\s+/).length,sections:sections.length,paragraphs:sections.every(x=>x.querySelectorAll('p').length>=2),links:links.length,targets:links.every(a=>!!document.getElementById(a.hash.slice(1))),visible:!!g.getClientRects().length}})()");
      assert.ok(completeGuide.words>=650 && completeGuide.sections===5 && completeGuide.paragraphs && completeGuide.links===5 && completeGuide.targets && completeGuide.visible,entry.path+' requires a substantial, navigable long-form guide');
+     await assertSectionTracking('.guide-outline',entry.path+' detailed guide');
      if(entry.path==='/courses'){
        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
        const motionTrack=await evaluate(`(async()=>{window.scrollTo({top:0,behavior:'instant'});const target=document.querySelector('#directory-title');const start=scrollY;const distance=target.getBoundingClientRect().top;document.querySelector('.story-actions a.sk-button--prominent').click();const samples=[];for(let i=0;i<24;i++){await new Promise(requestAnimationFrame);samples.push(scrollY)}return {start,distance,samples,behavior:getComputedStyle(document.documentElement).scrollBehavior}})()`);
@@ -283,6 +311,7 @@ try{
  await eventually(()=>evaluate("!document.querySelector('dialog[open]') && document.activeElement.matches('button.contents')"),'Contents dismissal failed');
  await evaluate("document.querySelector('button.contents').click();document.querySelector('dialog.sheet a:nth-of-type(2)').click()");
  await eventually(()=>evaluate("!!location.hash && document.activeElement.id===location.hash.slice(1)"),'Heading navigation failed');
+ await eventually(()=>evaluate("document.querySelector('dialog.sheet a[aria-current=location]')?.hash===location.hash"),'Mobile contents active section did not follow the heading');
  const assertVerticalIllustration=async label=>{
    const facts=await evaluate("(()=>{const f=document.querySelector('.article .reference-illustration'), i=f?.querySelector('svg'), c=f?.querySelector('figcaption');if(!f||!i||!c)return null;const r=f.getBoundingClientRect(),a=i.getBoundingClientRect(),b=c.getBoundingClientRect();return {layout:getComputedStyle(f).flexDirection,figureWidth:r.width,imageWidth:a.width,imageHeight:a.height,gap:b.top-a.bottom,imageCentered:Math.abs(a.left+a.width/2-r.left-r.width/2)<2,captionCentered:Math.abs(b.left+b.width/2-r.left-r.width/2)<2,within:a.left>=r.left-1&&a.right<=r.right+1}})()");
    assert.ok(facts&&facts.layout==='column'&&facts.gap>=8&&facts.imageCentered&&facts.captionCentered&&facts.within,label+' must stack the image above its centred caption');
@@ -298,6 +327,7 @@ try{
  assert.equal(await evaluate("getComputedStyle(document.querySelector('nav.outline')).position"),'sticky');
  const readingLayout = await evaluate("(()=>{const r=document.querySelector('.reference-body').getBoundingClientRect(),n=document.querySelector('nav.outline').getBoundingClientRect();return {width:r.width, separated:r.left>n.right, sidebar:n.width}})()");
  assert.ok(readingLayout.width>=680 && readingLayout.width<=800 && readingLayout.separated && readingLayout.sidebar>=190,'Article reading column must remain independently spacious beside desktop contents');
+ await assertSectionTracking('nav.outline','Article reading outline');
 
  assert.ok(await evaluate("document.querySelector('#source-statements a').hostname==='www.sec.gov'"));
  await evaluate("document.querySelector('button.citation').focus();document.querySelector('button.citation').click()");

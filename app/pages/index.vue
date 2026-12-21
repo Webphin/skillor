@@ -31,6 +31,14 @@ const subjects = [
   { title: 'Marketing and customers', query: 'Marketing', description: 'Explore customer needs, segmentation, research and how businesses decide which audiences to serve.', question: 'How do you know whether customers need a new product?' },
   { title: 'Operations and problem-solving', query: 'Operations', description: 'Understand capacity, processes, constraints and the trade-offs behind improving how work gets done.', question: 'Why can one slow step delay an entire business process?' },
 ] as const
+const handbookContents = [
+  { id: 'home-goal', label: 'Start with a learning goal' },
+  { id: 'home-foundations', label: 'Build understanding from foundations' },
+  { id: 'home-connection', label: 'Connect subjects through a business situation' },
+  { id: 'home-practice', label: 'Check your understanding through practice' },
+  { id: 'home-next', label: 'Choose your own next step' },
+] as const
+const handbookCurrent = useSectionProgress(() => handbookContents.map(item => item.id))
 </script>
 
 <template>
@@ -126,12 +134,9 @@ const subjects = [
           <p class="section-intro">Skillor brings together different ways to build knowledge. The starting point depends on the question you want to answer, the skill you want to develop and the work you want to understand.</p>
         </header>
         <div class="handbook-layout">
-          <nav class="handbook-nav" aria-label="Learning guide contents">
-            <a href="#home-goal">Start with a learning goal</a>
-            <a href="#home-foundations">Build understanding from foundations</a>
-            <a href="#home-connection">Connect subjects through a business situation</a>
-            <a href="#home-practice">Check your understanding through practice</a>
-            <a href="#home-next">Choose your own next step</a>
+          <nav class="handbook-nav sk-section-nav" aria-label="Learning guide contents">
+            <a v-for="item in handbookContents" :key="item.id" :href="'#' + item.id"
+              :aria-current="handbookCurrent === item.id ? 'location' : undefined">{{ item.label }}</a>
           </nav>
           <div class="handbook-prose">
             <section aria-labelledby="home-goal">
@@ -215,14 +220,14 @@ const subjects = [
 .handbook-layout { display:grid; grid-template-columns:minmax(0,13.5rem) minmax(0,1fr); gap:clamp(1.5rem,4vw,3.5rem); align-items:start; }
 .handbook-nav { display:grid; gap:.25rem; padding:.65rem; background:var(--sk-surface); border-radius:var(--sk-radius-card); }
 .handbook-nav a { padding:.75rem .85rem; color:var(--sk-text-muted); line-height:1.45; text-decoration:none; font-size:.88rem; min-height:44px; border-radius:var(--sk-radius-control); }
-.handbook-nav a:hover { background:var(--sk-canvas); color:var(--sk-action); }
+.handbook-nav a:not([aria-current]):hover { background:var(--sk-canvas); color:var(--sk-action); }
 .handbook-prose { min-width:0; max-width:var(--sk-container-reading); }
 .handbook-prose section + section { margin-top:2.8rem; }
 .handbook-prose h3 { margin:0 0 1rem; font-size:clamp(1.4rem,2.3vw,1.85rem); letter-spacing:-.025em; line-height:1.25; }
 .handbook-prose p { font-family:var(--sk-font-editorial); font-size:var(--sk-type-reading); line-height:1.85; margin:0 0 1em; }
 @media(min-width:60rem) { .hero-grid { grid-template-columns:1.05fr .95fr; align-items:center; } .learning-grid { grid-template-columns:.85fr 1.15fr; } .destination-grid,.subject-grid,.featured-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media(min-width:64rem) { .handbook-nav { position:sticky; top:calc(var(--sk-header-height) + 1.5rem); } }
-@media(min-width:64rem) and (max-width:79.99rem) { .handbook-nav { top:calc(var(--sk-header-height) * 2 + 1rem); } }
+@media(min-width:64rem) { .handbook-nav { position:sticky; top:calc(var(--sk-header-height) + 1.5rem); max-height:calc(100dvh - var(--sk-header-height) - 3rem); overflow:auto; } }
+@media(min-width:64rem) and (max-width:79.99rem) { .handbook-nav { top:calc(var(--sk-header-height) * 2 + 1rem); max-height:calc(100dvh - var(--sk-header-height) * 2 - 2rem); } }
 @media(max-width:63.99rem) { .handbook-layout { grid-template-columns:1fr; } }
 @media(max-width:25rem) { .case-metrics { grid-template-columns:1fr; } .hero-actions a { flex:1 1 100%; } }
 </style>

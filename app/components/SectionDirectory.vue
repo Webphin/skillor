@@ -188,6 +188,7 @@ const purpose = {
 const story = computed(() => editorial[props.section])
 const system = computed(() => purpose[props.section])
 const detailedGuide = computed(() => sectionGuides[props.section])
+const guideCurrent = useSectionProgress(() => detailedGuide.value.topics.map(topic => 'guide-' + topic.id))
 const catalogueAction = {
   courses: 'Browse courses',
   articles: 'Find articles',
@@ -365,9 +366,10 @@ function submit() {
           <p>{{ detailedGuide.lead }}</p>
         </header>
         <div class="guide-layout">
-          <nav class="guide-outline" aria-label="Detailed guide contents">
+          <nav class="guide-outline sk-section-nav" aria-label="Detailed guide contents">
             <h3>In this guide</h3>
-            <a v-for="topic in detailedGuide.topics" :key="topic.id" :href="'#guide-' + topic.id">{{ topic.heading }}</a>
+            <a v-for="topic in detailedGuide.topics" :key="topic.id" :href="'#guide-' + topic.id"
+              :aria-current="guideCurrent === 'guide-' + topic.id ? 'location' : undefined">{{ topic.heading }}</a>
             <a class="return-catalogue" href="#directory-title">{{ catalogueAction[section] }} <PhArrowRight :size="16" /></a>
           </nav>
           <div class="detailed-prose">
@@ -440,7 +442,7 @@ select { flex:0 1 auto; min-height:3.5rem; min-width:11rem; max-width:100%; bord
 .guide-outline { display:grid; gap:.25rem; min-width:0; background:var(--sk-surface); padding:1rem; border-radius:var(--sk-radius-card); }
 .guide-outline h3 { font-size:.9rem; margin:.25rem .65rem .55rem; }
 .guide-outline a { display:flex; align-items:center; gap:.4rem; padding:.7rem .65rem; border-radius:var(--sk-radius-control); color:var(--sk-text-muted); font-size:.88rem; line-height:1.45; text-decoration:none; min-height:44px; }
-.guide-outline a:hover,.guide-outline a:focus-visible { color:var(--sk-action); background:var(--sk-canvas); }
+.guide-outline a:not([aria-current]):hover,.guide-outline a:not([aria-current]):focus-visible { color:var(--sk-action); background:var(--sk-canvas); }
 .guide-outline .return-catalogue { color:var(--sk-action); font-weight:600; margin-top:.6rem; border-top:1px solid var(--sk-border); border-radius:0; }
 .guide-outline svg { flex:none; }
 .detailed-prose { min-width:0; max-width:var(--sk-container-reading); }

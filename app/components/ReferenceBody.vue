@@ -22,26 +22,11 @@ const sheet = ref<HTMLDialogElement>()
 const viewer = ref<HTMLDialogElement>()
 const selected = ref<Extract<ReferenceBlock, Record<'kind', 'figure'>>>()
 const scale = ref(1)
-const current = ref('')
-let frame = 0
+const current = useSectionProgress(() => showOutline.value ? headings.value.map(heading => anchor(heading.id)) : [])
 let start = 0
 
-function track() {
-  if (frame) return
-  frame = requestAnimationFrame(() => {
-    frame = 0
-    const threshold = document.querySelector('.app-header')?.getBoundingClientRect().bottom || 72
-    let found = headings.value[0]?.id
-    for (const heading of headings.value) {
-      const node = document.getElementById(anchor(heading.id))
-      if (node && node.getBoundingClientRect().top <= threshold + 28) found = heading.id
-    }
-    current.value = found || ''
-  })
-}
 function resize() {
   if (matchMedia('(min-width: 64rem)').matches) sheet.value?.close()
-  track()
 }
 function jump(id: string) {
   sheet.value?.close()
@@ -69,34 +54,30 @@ async function enlarge(figure: typeof selected.value) {
 }
 onMounted(() => {
   if (!props.showContents) return
-  window.addEventListener('scroll', track, { passive: true })
   window.addEventListener('resize', resize)
-  track()
 })
 onUnmounted(() => {
-  window.removeEventListener('scroll', track)
   window.removeEventListener('resize', resize)
-  cancelAnimationFrame(frame)
 })
 </script>
 
 <template>
   <div :class="{ spread: showOutline }">
     <template v-if="showOutline">
-      <nav class="outline" aria-label="On this page">
+      <nav class="outline sk-section-nav" aria-label="On this page">
         <strong>In this article</strong>
         <a v-for="h in headings" :key="h.id" :class="{ nested: h.nested }" :href="'#'+anchor(h.id)"
-          :aria-current="current === h.id ? 'location' : undefined" @click.prevent="jump(h.id)">{{ h.text }}</a>
+          :aria-current="current === anchor(h.id) ? 'location' : undefined" @click.prevent="jump(h.id)">{{ h.text }}</a>
         <button type="button" class="back-top" @click="backToTop"><PhArrowUp :size="17" /> Back to top</button>
       </nav>
       <button class="contents" type="button" aria-haspopup="dialog" @click="sheet?.showModal()"><PhList :size="19" /> In this article <PhCaretUp :size="15" /></button>
       <dialog ref="sheet" class="sheet" aria-label="In this article" @click.self="sheet?.close()"
         @touchstart="start = $event.touches[0]?.clientY || 0" @touchend="finishSwipe">
-        <nav>
+        <nav class="sk-section-nav">
           <div class="sheet-handle" aria-hidden="true"></div>
           <header class="sheet-title"><strong><PhList :size="22" /> In this article</strong><button type="button" aria-label="Close contents" @click="sheet?.close()"><PhX :size="22" /></button></header>
           <a v-for="h in headings" :key="h.id" :class="{ nested: h.nested }" :href="'#'+anchor(h.id)"
-            :aria-current="current === h.id ? 'location' : undefined" @click.prevent="jump(h.id)"><span>{{ h.text }}</span><PhCheck v-if="current === h.id" :size="17" /><PhCaretRight v-else :size="17" /></a>
+            :aria-current="current === anchor(h.id) ? 'location' : undefined" @click.prevent="jump(h.id)"><span>{{ h.text }}</span><PhCheck v-if="current === anchor(h.id)" :size="17" /><PhCaretRight v-else :size="17" /></a>
           <button type="button" class="back-top" @click="backToTop"><PhArrowUp :size="17" /> Back to top</button>
         </nav>
       </dialog>
@@ -168,9 +149,8 @@ figcaption { color:var(--sk-text-muted); font-size:.85rem; line-height:1.5; marg
 nav { font-size:.9rem; overflow-wrap:anywhere; }
 nav strong { display:block; font-size:.9rem; font-weight:650; color:var(--sk-heading); margin:.25rem .75rem .6rem; }
 nav a { display:block; padding:.7rem .75rem; border-radius:var(--sk-radius-control); color:var(--sk-text-muted); line-height:1.45; text-decoration:none; }
-nav a:hover { color:var(--sk-action); background:var(--sk-canvas); }
+nav a:not([aria-current]):hover { color:var(--sk-action); background:var(--sk-canvas); }
 nav .nested { padding-inline-start:1.5rem; font-size:.83rem; }
-nav [aria-current] { color:var(--sk-action); background:var(--sk-surface-selected); font-weight:650; }
 button { background:var(--sk-canvas); color:var(--sk-heading); border:1px solid var(--sk-border); border-radius:var(--sk-radius-control); min-height:44px; padding:.55rem .9rem; cursor:pointer; }
 button:hover { color:var(--sk-action); border-color:var(--sk-action); }
 .contents { display:none; }
