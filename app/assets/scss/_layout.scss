@@ -47,6 +47,32 @@ img,video { max-inline-size:100%; height:auto; }
 .sk-field { display:grid; gap:var(--sk-space-2); min-inline-size:0; }
 .sk-field label { font-weight:600; color:var(--sk-heading); }
 .sk-field :where(input:not([type=checkbox]):not([type=radio]),select,textarea) { width:100%; min-height:var(--sk-control-standard); border:1px solid var(--sk-control-border); border-radius:var(--sk-radius-control); background:var(--sk-canvas); color:var(--sk-text); padding:var(--sk-space-2) var(--sk-space-3); }
+/* One native dropdown treatment for all current and future single-select filters.
+   Keep native popup, keyboard interaction and accessibility semantics. */
+select:not([multiple]):not([size]),
+select[size="1"]:not([multiple]) {
+  --sk-select-chevron-size: 1rem;
+  --sk-select-chevron-inset: .9rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23142C42' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--sk-select-chevron-inset) center;
+  background-size: var(--sk-select-chevron-size) var(--sk-select-chevron-size);
+  padding-inline-end: 2.75rem;
+  cursor: pointer;
+}
+select:not([multiple]):not([size]):dir(rtl),
+select[size="1"]:not([multiple]):dir(rtl) {
+  background-position: left var(--sk-select-chevron-inset) center;
+}
+select:disabled { cursor: not-allowed; }
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]), select[size="1"]:not([multiple]) {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: .75rem;
+  }
+}
 .sk-field [aria-invalid=true] { border-color:var(--sk-error); }
 .sk-table-scroll { max-width:100%; overflow-x:auto; }
 .sk-table-scroll table { border-collapse:collapse; width:100%; text-align:start; }

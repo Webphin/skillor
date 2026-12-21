@@ -118,6 +118,51 @@ const subjects = [
         </div>
       </SkContainer>
     </section>
+
+    <section class="home-section home-handbook" aria-labelledby="handbook-heading">
+      <SkContainer width="focused">
+        <header class="handbook-heading">
+          <h2 id="handbook-heading">How to make Skillor part of your learning journey</h2>
+          <p class="section-intro">Skillor brings together different ways to build knowledge. The starting point depends on the question you want to answer, the skill you want to develop and the work you want to understand.</p>
+        </header>
+        <div class="handbook-layout">
+          <nav class="handbook-nav" aria-label="Learning guide contents">
+            <a href="#home-goal">Start with a learning goal</a>
+            <a href="#home-foundations">Build understanding from foundations</a>
+            <a href="#home-connection">Connect subjects through a business situation</a>
+            <a href="#home-practice">Check your understanding through practice</a>
+            <a href="#home-next">Choose your own next step</a>
+          </nav>
+          <div class="handbook-prose">
+            <section aria-labelledby="home-goal">
+              <h3 id="home-goal">Start with a learning goal</h3>
+              <p>Consider a question you would like to answer or something you would like to be able to do. A student preparing for management studies may want to understand the language of business before entering a classroom. Someone exploring a professional role may want to know what work the role involves. A learner who has encountered a difficult concept might need an explanation that makes it concrete.</p>
+              <p>These goals call for different kinds of learning. A question about a single idea may be best approached through an article. A subject that requires several foundations can be studied through a structured course. A career guide helps you examine professional work, while practical projects and resources can give you a way to apply what you understand. There is no compulsory route through all these learning systems.</p>
+            </section>
+            <section aria-labelledby="home-foundations">
+              <h3 id="home-foundations">Build understanding from foundations</h3>
+              <p>Business concepts are connected to everyday questions. Revenue describes what a business earns from its activities, costs describe what it uses to perform those activities, and cash flow describes the movement of money. A learner does not need to begin with advanced terminology to investigate how these ideas relate. Start with a simple situation, learn the relevant terms, and gradually introduce the additional information that the question requires.</p>
+              <p>Previous academic experience can be helpful, but it should not determine whether someone can participate in a learning experience. The same practical example can provide a common foundation for learners from different backgrounds. Those who already understand the basic idea can examine assumptions, alternative methods and more difficult applications. Those encountering it for the first time can revisit the foundations without being excluded from the subject.</p>
+            </section>
+            <section aria-labelledby="home-connection">
+              <h3 id="home-connection">Connect subjects through a business situation</h3>
+              <p>Imagine a small business considering whether to introduce a new product. Marketing helps investigate who might want the product and what evidence supports that demand. Finance helps estimate costs, expected revenue and the cash needed to begin. Operations helps consider how the product will be made, delivered and supported. Each discipline answers a different part of the same decision.</p>
+              <p>A useful learning exercise is to choose one question from the situation, examine the information provided, then identify which other questions remain. For example, strong customer interest does not establish that the business has sufficient capacity or cash. A recommendation is more reliable when it considers the relevant constraints and makes its assumptions explicit. This is why professional knowledge becomes more useful when concepts are connected to practical decisions.</p>
+            </section>
+            <section aria-labelledby="home-practice">
+              <h3 id="home-practice">Check your understanding through practice</h3>
+              <p>After studying a concept, try explaining it to someone without simply repeating the original wording. Reproduce a calculation with different numbers, identify an assumption in a worked example, compare two possible approaches or organise your findings into a small deliverable. A useful outcome might be a short analysis, a clear question for further research, or an improved way of explaining a decision.</p>
+              <p>Many professional problems have more than one defensible answer. An answer becomes stronger when its reasoning is clear, evidence is appropriate and limitations are recognised. Practice is an opportunity to discover what needs improvement, not simply a way to accumulate correct answers. Return to a foundation when a difficulty reveals that you have misunderstood an earlier idea.</p>
+            </section>
+            <section aria-labelledby="home-next">
+              <h3 id="home-next">Choose your own next step</h3>
+              <p>Explore a course when you want to study systematically, read an article when you have a question, or try a project when you want to put an idea into practice. Use career exploration to learn about the work behind a role, sessions to encounter guided explanations where available, and resources to organise specific tasks. Each section explains its own system and contains independent material.</p>
+              <p>You can begin wherever your interest takes you. As you develop understanding, use search and the individual catalogues to find the next relevant learning experience. Skillor's role is educational: it supports deeper understanding and practical reasoning rather than promising a particular qualification, job or business outcome.</p>
+            </section>
+          </div>
+        </div>
+      </SkContainer>
+    </section>
   </div>
 </template>
 
@@ -171,4 +216,18 @@ const subjects = [
 @media (max-width: 25rem) { .case-metrics { grid-template-columns: 1fr; } .hero-actions a { flex: 1 1 100%; } }
 .destination-arrow { display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; }
 .destination-arrow svg { flex-shrink: 0; }
+
+.home-handbook { background: var(--sk-canvas); }
+.handbook-heading { margin-bottom: 1.5rem; }
+.handbook-layout { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.handbook-nav { display: grid; gap: .2rem; border-inline-start: 1px solid var(--sk-border); padding-inline-start: .8rem; }
+.handbook-nav a { display: block; padding: .6rem .5rem; color: var(--sk-text-muted); font-size: .9rem; text-decoration: none; line-height: 1.45; min-height: 2.75rem; }
+.handbook-nav a:hover { color: var(--sk-action); background: var(--sk-surface-selected); }
+.handbook-prose { min-width: 0; max-width: var(--sk-container-reading); }
+.handbook-prose section + section { border-top: 1px solid var(--sk-border); margin-top: 2rem; padding-top: 1.75rem; }
+.handbook-prose h3 { margin: 0 0 .9rem; font-size: clamp(1.3rem, 2vw, 1.65rem); line-height: 1.3; letter-spacing: -.025em; }
+.handbook-prose p { font-family: var(--sk-font-editorial); font-size: var(--sk-type-reading); line-height: 1.8; margin: 0 0 1em; color: var(--sk-text); }
+@media (min-width: 64rem) { .handbook-nav { position: sticky; top: calc(var(--sk-header-height) + 1.25rem); } }
+@media (min-width: 64rem) and (max-width: 79.99rem) { .handbook-nav { top: calc(var(--sk-header-height) * 2 + 1rem); } }
+@media (max-width: 63.99rem) { .handbook-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .handbook-nav { background: var(--sk-surface); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-card); padding: .75rem; } }
 </style>

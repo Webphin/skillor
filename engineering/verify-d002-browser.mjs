@@ -89,6 +89,18 @@ try{
    if(expectedHref!==undefined)assert.equal(facts.href,expectedHref,'Closing CTA destination');
    return facts;
  };
+ const assertDropdowns=async(path,minimum=0)=>{
+   const controls=await evaluate("Array.from(document.querySelectorAll('main select:not([multiple])')).filter(e=>e.getClientRects().length).map(e=>{const c=getComputedStyle(e);return {appearance:c.appearance,image:c.backgroundImage,positionX:c.backgroundPositionX,positionY:c.backgroundPositionY,padding:parseFloat(c.paddingInlineEnd),inset:c.getPropertyValue('--sk-select-chevron-inset').trim(),size:c.backgroundSize,height:e.getBoundingClientRect().height}})");
+   assert.ok(controls.length>=minimum,path+' expected native dropdowns');
+   for(const control of controls){
+     assert.equal(control.appearance,'none',path+' customised native dropdown');
+     assert.ok(control.image.includes('data:image/svg+xml'),path+' shared chevron asset');
+     assert.equal(control.positionY,'50%',path+' vertically centred chevron');
+     assert.ok(control.positionX!=='100%' && control.positionX!=='0%',path+' inset chevron positioning');
+     assert.ok(control.padding>=40 && control.size==='16px 16px' && control.height>=44,path+' chevron spacing and control sizing');
+     assert.equal(control.inset,'.9rem',path+' shared chevron inset');
+   }
+ };
  const deferredRoutes=[
   {path:'/',heading:'.new-home h1',grid:'.featured-grid',minWords:150},
   {path:'/learn',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
@@ -103,6 +115,8 @@ try{
    const ssr=await fetch(origin+entry.path).then(r=>r.text());
    assert.match(ssr,/<h1\b[^>]*>/,entry.path+' should render its heading in SSR');
    assert.ok(!ssr.includes('class="'+entry.grid.slice(1)+'"'),entry.path+' SSR must not await catalogue data');
+   const guideMarker=entry.path==='/'?'handbook-heading':entry.path==='/search'?'search-guide-title':'detailed-guide-title';
+   assert.ok(ssr.includes('id="'+guideMarker+'"'),entry.path+' full editorial guide must be server-rendered');
    await viewport(1280);
    await send('Fetch.enable',{patterns:[{urlPattern:origin+'/api/v1/discovery*',requestStage:'Request'}]});
    try{
@@ -117,7 +131,11 @@ try{
      await send('Fetch.disable');
    }
    await eventually(()=>evaluate('!!document.querySelector('+JSON.stringify(entry.grid+' a')+')'),entry.path+' deferred catalogue did not load');
+   if(entry.path!=='/'){
+     await assertDropdowns(entry.path,entry.path==='/articles'||entry.path==='/webinars'?2:1);
+   }
    if(entry.path==='/'){
+     assert.ok(await evaluate("document.querySelector('.handbook-prose').innerText.trim().split(/\\s+/).length>=580 && document.querySelectorAll('.handbook-prose section').length===5"), 'Homepage requires a detailed learning handbook');
      const homeCtas=await evaluate("Array.from(document.querySelectorAll('.hero-actions a')).map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()}))");
      assert.deepEqual(homeCtas.map(a=>a.href),['/learn','/careers']);
      assert.ok(homeCtas.every(a=>a.label.length>0),'Homepage actions require visible labels');
@@ -131,12 +149,15 @@ try{
      const guide = await evaluate("(()=>{const g=document.querySelector('.system-guide'), d=document.querySelector('.library'), e=document.querySelector('.section-story .example');return {guideBeforeCatalogue:g.compareDocumentPosition(d)&Node.DOCUMENT_POSITION_FOLLOWING, explanation:g.innerText.trim().split(/\\s+/).length, example:e.innerText.trim().split(/\\s+/).length, criteria:g.querySelectorAll('.method h4').length, buttons:document.querySelectorAll('.story-actions a').length}})()");
      assert.ok(guide.guideBeforeCatalogue && guide.explanation >= 65 && guide.example >= 25 && guide.criteria === 3 && guide.buttons === 2,entry.path+' requires a substantial educational introduction independent of catalogue data');
 
+     const completeGuide=await evaluate("(()=>{const g=document.querySelector('.detailed-guide .detailed-prose');const sections=[...g.querySelectorAll('.guide-topic')];const links=[...document.querySelectorAll('.guide-outline a[href^=\"#guide-\"]')];return {words:g.innerText.trim().split(/\\s+/).length,sections:sections.length,paragraphs:sections.every(x=>x.querySelectorAll('p').length>=2),links:links.length,targets:links.every(a=>!!document.getElementById(a.hash.slice(1))),visible:!!g.getClientRects().length}})()");
+     assert.ok(completeGuide.words>=650 && completeGuide.sections===5 && completeGuide.paragraphs && completeGuide.links===5 && completeGuide.targets && completeGuide.visible,entry.path+' requires a substantial, navigable long-form guide');
      if(entry.path==='/projects'){
        await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
        await eventually(()=>evaluate("location.hash==='#directory-title'"),'Projects closing CTA did not navigate to catalogue');
      }
    }else{
      assert.ok(await evaluate("Array.from(document.querySelectorAll('.result-cta')).every(el=>el.textContent.trim().length>0)"),'Search result actions must be labelled');
+     assert.ok(await evaluate("document.querySelector('.search-guide').innerText.trim().split(/\\s+/).length>=225"), 'Search requires its own substantive guidance');
    }
  }
  console.log('CTA_ACCEPTANCE',{home:true,landingRoutes:6,fragmentNavigation:true,search:true,closing:true});
@@ -213,6 +234,7 @@ try{
    await viewport(width);await eventually(()=>evaluate('innerWidth==='+width),'Viewport not applied');
    const facts=await evaluate("({scroll:document.documentElement.scrollWidth,main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,header:document.querySelectorAll('.app-header').length,footer:document.querySelectorAll('.app-footer').length})");
    assert.ok(facts.scroll<=width+1,path+' overflow at '+width);assert.deepEqual([facts.main,facts.h1,facts.header,facts.footer],[1,1,1,1],path+' landmarks');
+   await assertDropdowns(path+' at '+width);
   }
  }
  const featuredResponse=await fetch(origin+'/api/v1/discovery/featured');

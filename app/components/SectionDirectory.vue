@@ -2,6 +2,7 @@
 import { PhNewspaper, PhGraduationCap, PhBriefcase, PhFolderOpen, PhPresentationChart, PhBooks, PhArrowRight, PhCheckCircle } from '@phosphor-icons/vue'
 import { normalizeSearch } from '~~/shared/site/discovery'
 import { boundedQuery } from '~~/shared/site/navigation'
+import { sectionGuides } from '~~/shared/site/section-guides'
 
 import type { WebinarStatus } from '../../types/discovery'
 import type { SectionDirectoryProps } from '../../types/ui'
@@ -186,6 +187,7 @@ const purpose = {
 } as const
 const story = computed(() => editorial[props.section])
 const system = computed(() => purpose[props.section])
+const detailedGuide = computed(() => sectionGuides[props.section])
 const catalogueAction = {
   learn: 'Browse courses',
   articles: 'Find articles',
@@ -276,6 +278,7 @@ function submit() {
             </div>
           </div>
         </div>
+        <a class="guide-read-link" href="#detailed-guide-title">Read the detailed guide <PhArrowRight :size="18" /></a>
       </SkContainer>
     </section>
 
@@ -354,6 +357,28 @@ function submit() {
         </template>
       </SkContainer>
     </section>
+
+    <section class="detailed-guide" aria-labelledby="detailed-guide-title">
+      <SkContainer>
+        <header class="detailed-heading">
+          <h2 id="detailed-guide-title">{{ detailedGuide.title }}</h2>
+          <p>{{ detailedGuide.lead }}</p>
+        </header>
+        <div class="guide-layout">
+          <nav class="guide-outline" aria-label="Detailed guide contents">
+            <h3>In this guide</h3>
+            <a v-for="topic in detailedGuide.topics" :key="topic.id" :href="'#guide-' + topic.id">{{ topic.heading }}</a>
+            <a class="return-catalogue" href="#directory-title">{{ catalogueAction[section] }} <PhArrowRight :size="16" /></a>
+          </nav>
+          <div class="detailed-prose">
+            <section v-for="topic in detailedGuide.topics" :key="topic.id" :aria-labelledby="'guide-' + topic.id" class="guide-topic">
+              <h3 :id="'guide-' + topic.id">{{ topic.heading }}</h3>
+              <p v-for="(paragraph, index) in topic.paragraphs" :key="index">{{ paragraph }}</p>
+            </section>
+          </div>
+        </div>
+      </SkContainer>
+    </section>
   </div>
 </template>
 
@@ -426,7 +451,7 @@ p { color: var(--sk-text-muted); line-height: 1.65; }
 .reference-notice { font-size: .82rem; font-weight: 500; }
 .tools { display: flex; align-items: stretch; flex-wrap: wrap; gap: .75rem; }
 .tools :deep(.discovery-field) { flex: 1 1 22rem; max-width: none; }
-select { flex: 0 1 auto; min-height: 3.5rem; min-width: 10rem; max-width: 100%; border: 1px solid var(--sk-control-border); border-radius: var(--sk-radius-control); padding: .65rem 2rem .65rem .8rem; background: var(--sk-canvas); color: var(--sk-heading); font-size: .92rem; }
+select { flex: 0 1 auto; min-height: 3.5rem; min-width: 10rem; max-width: 100%; border: 1px solid var(--sk-control-border); border-radius: var(--sk-radius-control); padding-block: .65rem; padding-inline-start: .8rem; background-color: var(--sk-canvas); color: var(--sk-heading); font-size: .92rem; }
 .subjects { display: flex; align-items: baseline; flex-wrap: wrap; gap: .6rem 1rem; margin-top: 1.1rem; }
 .subjects > span { font-size: .86rem; font-weight: 650; color: var(--sk-text-muted); }
 .subjects nav { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -459,5 +484,95 @@ select { flex: 0 1 auto; min-height: 3.5rem; min-width: 10rem; max-width: 100%; 
   .method { padding-top: .9rem; }
   .tools :deep(.discovery-field) { flex-basis: 100%; }
   .tools select { flex: 1 1 9rem; min-width: 0; }
+}
+
+.guide-read-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--sk-action);
+  font-weight: 650;
+  text-decoration: none;
+  margin-top: 1.5rem;
+  min-height: 2.75rem;
+}
+.guide-read-link:hover { color: var(--sk-action-hover); }
+.detailed-guide {
+  border-top: 1px solid var(--sk-border);
+  padding-block: clamp(2.75rem, 5vw, 4.5rem);
+}
+.detailed-heading { max-width: 52rem; margin-bottom: 2rem; }
+.detailed-heading h2 {
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  margin-bottom: .8rem;
+}
+.detailed-heading p { font-size: 1.1rem; max-width: 68ch; }
+.guide-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, var(--sk-container-reading));
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+}
+.guide-outline {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--sk-border);
+}
+.guide-outline h3 { font-size: .95rem; margin-bottom: .5rem; }
+.guide-outline a {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+  padding: .55rem .65rem;
+  color: var(--sk-text-muted);
+  font-size: .9rem;
+  line-height: 1.45;
+  text-decoration: none;
+  border-radius: var(--sk-radius-small);
+  min-height: 2.75rem;
+}
+.guide-outline a:hover, .guide-outline a:focus-visible { color: var(--sk-action); background: var(--sk-surface-selected); }
+.guide-outline .return-catalogue { color: var(--sk-action); font-weight: 650; margin-top: .6rem; }
+.guide-outline svg { flex: none; }
+.detailed-prose { min-width: 0; max-width: var(--sk-container-reading); }
+.guide-topic + .guide-topic {
+  margin-top: 2.4rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--sk-border);
+}
+.guide-topic h3 {
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  letter-spacing: -.025em;
+  line-height: 1.3;
+  margin-bottom: 1rem;
+  scroll-margin-top: .75rem;
+}
+.guide-topic p {
+  font-family: var(--sk-font-editorial);
+  font-size: var(--sk-type-reading);
+  color: var(--sk-text);
+  line-height: 1.8;
+}
+.guide-topic p + p { margin-top: 1.1em; }
+@media (min-width: 64rem) {
+  .guide-outline {
+    position: sticky;
+    top: calc(var(--sk-header-height) + 1.25rem);
+    max-height: calc(100dvh - var(--sk-header-height) - 2.5rem);
+    overflow: auto;
+  }
+}
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .guide-outline { top: calc(var(--sk-header-height) * 2 + 1rem); max-height: calc(100dvh - var(--sk-header-height) * 2 - 2rem); }
+}
+@media (max-width: 63.99rem) {
+  .guide-layout { grid-template-columns: minmax(0, 1fr); }
+  .guide-outline { background: var(--sk-surface); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-card); padding: .85rem 1rem; }
+  .guide-outline h3 { margin-bottom: .15rem; }
+  .guide-outline a { padding-inline: .25rem; }
 }
 </style>

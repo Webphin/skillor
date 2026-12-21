@@ -69,6 +69,29 @@ useHead({title:'Search | Skillor'})
         <nav v-if="results?.status==='ready'&&results.total>results.pageSize" class="pagination" aria-label="Search result pages"><NuxtLink v-if="results.page>1" :to="{path:'/search',query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:'/search',query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <section v-if="navigationMatches.length" class="matching-destinations" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Related destinations</h2><div class="destination-grid"><NuxtLink v-for="item in navigationMatches" :key="item.path" :to="item.path"><strong>{{item.label}}</strong><span>{{item.description}}</span></NuxtLink></div></section>
       </div>
+
+      <section class="search-guide" aria-labelledby="search-guide-title">
+        <h2 id="search-guide-title">Find the learning material that fits your question</h2>
+        <p>Skillor's search covers the published material across its independent learning systems. Use it when you have a topic in mind but have not decided whether an article, a course, a career guide or another format will be most useful. The results give you a title, a summary and a way to open the individual content page.</p>
+        <div class="search-guide-grid">
+          <div>
+            <h3>Begin with a subject or question</h3>
+            <p>Try a short phrase such as cash flow, customer segments or business operations. If the results are too broad, replace the phrase with a more specific concept. If no result matches, try a related term or explore a relevant section directly.</p>
+          </div>
+          <div>
+            <h3>Choose the type of material</h3>
+            <p>Use the content-type filters to narrow results to the format you want. A course can support structured study; an article can explain a specific idea; a career guide can describe professional work. Projects, sessions and resources provide other ways to explore and apply knowledge.</p>
+          </div>
+          <div>
+            <h3>Use category filters thoughtfully</h3>
+            <p>Categories group material by subject or classification within the available results. Choose a category when you know the area you want to investigate. If you are exploring unfamiliar topics, leave the category open and compare the titles and descriptions across areas.</p>
+          </div>
+          <div>
+            <h3>Check the individual content page</h3>
+            <p>Open a result to read its full details, learning scope and any stated access conditions. Search does not replace the content itself, and the absence of a matching result does not mean that a subject is unimportant. Refine your search, clear the filters or use the educational guide in the relevant section.</p>
+          </div>
+        </div>
+      </section>
     </SkContainer>
   </div>
 </template>
@@ -82,7 +105,7 @@ useHead({title:'Search | Skillor'})
 .type-filters button { flex:none; border:1px solid var(--sk-border); border-radius:999px; background:white; color:var(--sk-heading); padding:.65rem 1rem; font:inherit; font-size:.9rem; cursor:pointer; }
 .type-filters button.selected { background:var(--sk-heading); color:white; border-color:var(--sk-heading); }
 .results-filter { display:grid; gap:.4rem; width:fit-content; max-width:100%; margin:0 0 1.25rem; font-size:.85rem; font-weight:600; color:var(--sk-heading); }
-.results-filter select { min-height:var(--sk-control-standard); min-width:min(12rem,100%); max-width:100%; font:inherit; border:1px solid var(--sk-control-border); border-radius:.6rem; padding:.55rem .75rem; background:var(--sk-canvas); color:var(--sk-heading); cursor:pointer; }
+.results-filter select { min-height:var(--sk-control-standard); min-width:min(12rem,100%); max-width:100%; font:inherit; border:1px solid var(--sk-control-border); border-radius:.6rem; padding-block:.55rem; padding-inline-start:.75rem; background-color:var(--sk-canvas); color:var(--sk-heading); cursor:pointer; }
 .results-toolbar { display:flex; justify-content:space-between; align-items:end; gap:1rem; flex-wrap:wrap; border-top:1px solid var(--sk-border); padding-block:2rem 1.25rem; }
 .results-toolbar h2 { font-size:clamp(1.35rem,2.5vw,2rem); margin:0; letter-spacing:-.035em; }
 .results-toolbar p { color:var(--sk-text-muted); margin:.4rem 0 0; }
@@ -101,4 +124,13 @@ useHead({title:'Search | Skillor'})
 .destination-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(14rem,1fr)); gap:1rem; }
 .destination-grid a { display:grid; gap:.5rem; padding:1.5rem; border:1px solid var(--sk-border); border-radius:.75rem; text-decoration:none; }
 .destination-grid span { color:var(--sk-text-muted); }
+
+.search-guide { margin-top: 3rem; padding-top: 2.25rem; border-top: 1px solid var(--sk-border); }
+.search-guide > p { max-width: 75ch; color: var(--sk-text-muted); line-height: 1.75; }
+.search-guide h2 { margin: 0 0 .85rem; letter-spacing: -.025em; }
+.search-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2rem; margin-top: 1.75rem; }
+.search-guide-grid > div { border-top: 1px solid var(--sk-border); padding-top: 1rem; }
+.search-guide-grid h3 { margin: 0 0 .6rem; font-size: 1.15rem; }
+.search-guide-grid p { color: var(--sk-text-muted); margin: 0; line-height: 1.7; }
+@media (max-width: 47.99rem) { .search-guide-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

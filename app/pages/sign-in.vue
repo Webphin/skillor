@@ -25,7 +25,13 @@ useHead({title:'Sign in | Skillor'})
       <p v-if="failed" role="alert">Sign-in could not be completed. Please try again.</p>
       <p class="sk-secondary">This is a private development session, not a live Auth0 account.</p>
     </SkCard>
+    <section class="signin-help" aria-labelledby="signin-help-title">
+      <h2 id="signin-help-title">Why some learning actions need an account</h2>
+      <p>You can browse public content and explore the learning systems before signing in. Certain learning material, practice activities, resource downloads or session actions may require an account when the individual page states that access condition.</p>
+      <p>Start from the relevant content page and follow its sign-in instruction. After signing in, Skillor attempts to return you to the requested local page. If you want to explore before signing in, visit <NuxtLink to="/learn">Learn</NuxtLink>, <NuxtLink to="/articles">Articles</NuxtLink> or the <NuxtLink to="/search">search page</NuxtLink>.</p>
+      <p>Keep passwords and authentication codes private. In a private development environment, use the appropriate review account rather than production credentials.</p>
+    </section>
   </SkSection></SkContainer>
 </template>
-<style scoped>.signin-card{max-inline-size:32rem}.signin-card p:first-child{margin-block-start:0}.auth-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sk-space-3)}</style>
+<style scoped>.signin-card{max-inline-size:32rem}.signin-card p:first-child{margin-block-start:0}.auth-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sk-space-3)}.signin-help{max-width:47rem;margin-top:2.25rem;border-top:1px solid var(--sk-border);padding-top:1.5rem}.signin-help h2{margin-top:0}.signin-help p{color:var(--sk-text-muted);line-height:1.75}</style>
 
