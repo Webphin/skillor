@@ -50,7 +50,7 @@ export function featuredRecords(rows: readonly ContentRecord[]): PublicResult[] 
 }
 
 export function scopedSearch(rows: readonly ContentRecord[], req: SearchRequest): ScopedSearchPage {
-  const results = searchRecords(rows, req.scope === 'learn' ? { ...req, type: 'course' } : req, true)
+  const results = searchRecords(rows, req.scope === 'courses' ? { ...req, type: 'course' } : req, true)
   const directoryDetails: Record<string, DirectoryDetail> = {}
   if (!req.scope || !results.items.length) return { ...results, directoryDetails }
 

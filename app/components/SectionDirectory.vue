@@ -11,7 +11,7 @@ const props = defineProps<SectionDirectoryProps>()
 const dataSection = computed(() => sectionFor(props.section))
 const config = useRuntimeConfig()
 const appearance = {
-  learn: { icon: PhGraduationCap, tint: '#e8f5f3', accent: '#147d80', label: 'course' },
+  courses: { icon: PhGraduationCap, tint: '#e8f5f3', accent: '#147d80', label: 'course' },
   articles: { icon: PhNewspaper, tint: '#fff3e3', accent: '#b45309', label: 'article' },
   careers: { icon: PhBriefcase, tint: '#f1ecfa', accent: '#7355ad', label: 'career guide' },
   projects: { icon: PhFolderOpen, tint: '#edf5ed', accent: '#39734d', label: 'project' },
@@ -20,7 +20,7 @@ const appearance = {
 } as const
 const theme = computed(() => appearance[props.section])
 const editorial = {
-  "learn": {
+  "courses": {
     "headline": "Study a subject. Build a skill.",
     "intro": "Courses organise a subject into modules and lessons so you can follow a coherent sequence rather than piece together disconnected information. Start from your current knowledge, work through examples and practise what you learn.",
     "exampleTitle": "What a learning path can look like",
@@ -148,7 +148,7 @@ const editorial = {
   }
 } as const
 const purpose = {
-  learn: {
+  courses: {
     what: 'Each course has an overview, a curriculum broken into modules and individual lessons. The course outline lets you understand the sequence before you begin; a lesson is a focused unit of study.',
     result: 'Useful when you want to develop a capability systematically, rather than answer a single question. Work at your own pace and revisit concepts when you need to.',
     guideAction: 'How courses work',
@@ -189,7 +189,7 @@ const story = computed(() => editorial[props.section])
 const system = computed(() => purpose[props.section])
 const detailedGuide = computed(() => sectionGuides[props.section])
 const catalogueAction = {
-  learn: 'Browse courses',
+  courses: 'Browse courses',
   articles: 'Find articles',
   careers: 'Explore career paths',
   projects: 'Find a project',
@@ -344,7 +344,7 @@ function submit() {
           </section>
           <p v-if="!page.total" class="catalogue-state">{{ request.q || request.category || request.eventStatus ? 'No matches. Try another subject or search phrase.' : 'No published content is available yet.' }}</p>
           <template v-else>
-            <h3 v-if="featured" class="collection-heading">More {{ dataSection.label.toLowerCase() === 'learn' ? 'courses' : dataSection.label.toLowerCase() }}</h3>
+            <h3 v-if="featured" class="collection-heading">More {{ dataSection.label.toLowerCase() }}</h3>
             <div class="catalogue-grid" :class="{ filtered: request.q || request.category, 'short-row': collection.length < 3 }">
               <ArticleTile v-for="item in collection" :key="item.url" :item="item" :detail="page.directoryDetails[item.url]" :compact="Boolean(request.q || request.category)" />
             </div>

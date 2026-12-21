@@ -1,8 +1,8 @@
 // Original, independently usable explanations for the six approved learning systems.
 // These are editorial landing-page content, not published catalogue records.
 export const sectionGuides = {
-  "learn": {
-    "title": "A complete guide to learning with Skillor",
+  "courses": {
+    "title": "A complete guide to courses on Skillor",
     "lead": "Structured learning is not a race to finish a syllabus. It is a way to build understanding in an order that makes later tasks easier. Use this guide to decide where to begin, what to practise and how to recognise progress.",
     "topics": [
       {

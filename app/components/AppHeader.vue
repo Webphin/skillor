@@ -76,9 +76,9 @@ watch(() => route.fullPath, () => { closePanels(); headerQuery.value = '' })
         <BrandLogo />
         <nav class="desktop-nav" aria-label="Primary navigation">
           <div class="learn-entry">
-            <button ref="learnButton" class="learn-toggle" type="button" :class="{'is-active':active('/learn')||active('/resources')}" :aria-controls="learnOpen ? 'learn-panel' : undefined" :aria-expanded="learnOpen" @click="toggleLearn"><span>Learn</span><SkillorIcon name="expand" :size="18"/></button>
+            <button ref="learnButton" class="learn-toggle" type="button" :class="{'is-active':active('/courses')||active('/resources')}" :aria-controls="learnOpen ? 'learn-panel' : undefined" :aria-expanded="learnOpen" @click="toggleLearn"><span>Learn</span><SkillorIcon name="expand" :size="18"/></button>
             <div v-if="learnOpen" id="learn-panel" class="learn-panel">
-              <NuxtLink to="/learn" :aria-current="route.path==='/learn'?'page':active('/learn')?'location':undefined">Learn</NuxtLink>
+              <NuxtLink to="/courses" :aria-current="route.path==='/courses'?'page':active('/courses')?'location':undefined">Courses</NuxtLink>
               <NuxtLink to="/resources" :aria-current="route.path==='/resources'?'page':active('/resources')?'location':undefined">Resources</NuxtLink>
             </div>
           </div>

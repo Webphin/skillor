@@ -1,12 +1,12 @@
 import { classify } from './editorial.ts'
 // D004 public discovery and URL contracts. The later persistence adapter owns
 // authoritative record retrieval. This module never exposes protected bodies.
-import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes } from './navigation.ts'
+import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes, sectionFor } from './navigation.ts'
 
 import type { SearchType, SectionKey } from '../../types/navigation.ts'
 import type { PublicRecord, SearchRequest, PublicResult, DetailRequest, SearchPage, DetailResolution } from '../../types/discovery.ts'
 const sectionByType: Record<SearchType, SectionKey> = {
-  course:'learn', lesson:'learn', article:'articles', career:'careers',
+  course:'courses', lesson:'courses', article:'articles', career:'careers',
   project:'projects', webinar:'webinars', resource:'resources'
 }
 const isType = (v: unknown): v is SearchType => typeof v === 'string' && (searchTypes as readonly string[]).includes(v)
@@ -94,7 +94,7 @@ export function resolveDetail(records: readonly PublicRecord[], req: DetailReque
   const missing={status:'not-found' as const}
   if(!isSection(req.section)||!isPublicId(req.publicId)||!isSlug(req.slug))return missing
   const nested=req.coursePublicId!==undefined||req.courseSlug!==undefined
-  if(nested&&(req.section!=='learn'||!isPublicId(req.coursePublicId)||!isSlug(req.courseSlug)))return missing
+  if(nested&&(req.section!=='courses'||!isPublicId(req.coursePublicId)||!isSlug(req.courseSlug)))return missing
   const r=records.find(item=>discoverable(item,allowDevelopment)&&sectionByType[item.type]===req.section&&
     item.publicId.toLowerCase()===req.publicId.toLowerCase()&&(nested?item.type==='lesson':item.type!=='lesson'))
   if(!r)return missing
@@ -103,10 +103,10 @@ export function resolveDetail(records: readonly PublicRecord[], req: DetailReque
   const parent=r.type==='lesson'?parentOf(r,records,allowDevelopment):undefined
   if(nested&&(!parent||parent.publicId.toLowerCase()!==req.coursePublicId?.toLowerCase()))return missing
   const protectedContent=r.access==='authenticated'||parent?.access==='authenticated'
-  const requested=nested?'/learn/'+req.coursePublicId+'/'+req.courseSlug+'/lessons/'+req.publicId+'/'+req.slug:'/'+req.section+'/'+req.publicId+'/'+req.slug
+  const requested=nested?'/courses/'+req.coursePublicId+'/'+req.courseSlug+'/lessons/'+req.publicId+'/'+req.slug:'/'+req.section+'/'+req.publicId+'/'+req.slug
   if(protectedContent&&!authenticated)return {status:'sign-in' as const,returnTo:result.url}
   if(requested!==result.url)return {status:'redirect' as const,location:result.url}
-  const sectionLabel=({learn:'Learn',articles:'Articles',careers:'Careers',projects:'Projects',webinars:'Webinars',resources:'Resources'} as const)[req.section]
-  const breadcrumbs=[{label:'Home',to:'/'},{label:sectionLabel,to:'/'+req.section},...(parent?[{label:parent.title,to:contentPath('learn',parent.publicId,parent.slug)}]:[]),{label:result.title}]
+  const destination=sectionFor(req.section)
+  const breadcrumbs=[{label:'Home',to:'/'},{label:destination.label,to:destination.path},...(parent?[{label:parent.title,to:contentPath('courses',parent.publicId,parent.slug)}]:[]),{label:result.title}]
   return {status:'found' as const,metadata:result,breadcrumbs}
 }

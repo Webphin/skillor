@@ -26,7 +26,7 @@ useHead(() => ({
         <section aria-labelledby="formats-title">
           <h2 id="formats-title">Different ways to explore knowledge</h2>
           <dl class="support-list">
-            <div><dt><NuxtLink to="/learn">Learn</NuxtLink></dt><dd>Follow course outlines, modules and lessons to study a subject systematically.</dd></div>
+            <div><dt><NuxtLink to="/courses">Courses</NuxtLink></dt><dd>Follow course outlines, modules and lessons to study a subject systematically.</dd></div>
             <div><dt><NuxtLink to="/articles">Articles</NuxtLink></dt><dd>Examine concepts, explanations and the reasoning behind business decisions.</dd></div>
             <div><dt><NuxtLink to="/careers">Careers</NuxtLink></dt><dd>Explore professional roles, responsibilities and relevant capabilities.</dd></div>
             <div><dt><NuxtLink to="/projects">Projects</NuxtLink></dt><dd>Apply knowledge to a practical problem and develop a reasoned outcome.</dd></div>
@@ -60,7 +60,7 @@ useHead(() => ({
         <section aria-labelledby="questions-title">
           <h2 id="questions-title">Questions to help you plan</h2>
           <dl class="support-list">
-            <div><dt>What am I trying to learn?</dt><dd>Define a concrete outcome, such as interpreting a financial statement or understanding customer research. <NuxtLink to="/learn">Explore courses.</NuxtLink></dd></div>
+            <div><dt>What am I trying to learn?</dt><dd>Define a concrete outcome, such as interpreting a financial statement or understanding customer research. <NuxtLink to="/courses">Explore courses.</NuxtLink></dd></div>
             <div><dt>What kind of work interests me?</dt><dd>Compare the responsibilities of different roles, then try a related task. <NuxtLink to="/careers">Explore careers.</NuxtLink></dd></div>
             <div><dt>How can I check my progress?</dt><dd>Choose a practice exercise or project and explain the reasoning behind your result. <NuxtLink to="/projects">Explore projects.</NuxtLink></dd></div>
           </dl>
@@ -91,7 +91,7 @@ useHead(() => ({
         <section aria-labelledby="help-title">
           <h2 id="help-title">Find your starting point</h2>
           <dl class="support-list">
-            <div><dt>Learning or course questions</dt><dd><NuxtLink to="/learn">Explore the course overviews and learning material.</NuxtLink></dd></div>
+            <div><dt>Learning or course questions</dt><dd><NuxtLink to="/courses">Explore the course overviews and learning material.</NuxtLink></dd></div>
             <div><dt>Career or education planning</dt><dd><NuxtLink to="/guidance">Use the guidance questions to clarify your next step.</NuxtLink></dd></div>
             <div><dt>Platform information</dt><dd><NuxtLink to="/about">Understand Skillor's purpose and learning areas.</NuxtLink></dd></div>
           </dl>

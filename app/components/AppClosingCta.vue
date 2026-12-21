@@ -9,12 +9,12 @@ const home: ClosingCtaContent = {
   title: 'Your next step starts with learning.',
   description: 'Choose a subject that interests you and build your understanding through structured lessons and practical examples.',
   label: 'Explore courses',
-  to: '/learn',
+  to: '/courses',
 }
 
 const pages: Record<string, ClosingCtaContent> = {
   '/': home,
-  '/learn': {
+  '/courses': {
     title: 'Ready to build a new skill?',
     description: 'Find a course that fits your interests, review its curriculum and study at a pace that works for you.',
     label: 'Browse courses',
@@ -54,13 +54,13 @@ const pages: Record<string, ClosingCtaContent> = {
     title: 'Not sure where to begin?',
     description: 'Explore structured learning paths and choose a subject that gives your next search a clearer purpose.',
     label: 'Explore courses',
-    to: '/learn',
+    to: '/courses',
   },
   '/about': {
     title: 'Make your learning more purposeful.',
     description: 'Discover how structured courses and practical examples can help you develop a deeper understanding of business.',
-    label: 'Explore learning',
-    to: '/learn',
+    label: 'Explore courses',
+    to: '/courses',
   },
   '/guidance': {
     title: 'Take the next step in your own direction.',
@@ -90,7 +90,7 @@ const pages: Record<string, ClosingCtaContent> = {
     title: 'Prefer to explore first?',
     description: 'Browse course overviews and decide what you would like to learn before signing in.',
     label: 'Browse courses',
-    to: '/learn',
+    to: '/courses',
   },
 }
 

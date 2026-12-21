@@ -28,7 +28,7 @@ useHead({title:'Sign in | Skillor'})
     <section class="signin-help" aria-labelledby="signin-help-title">
       <h2 id="signin-help-title">Why some learning actions need an account</h2>
       <p>You can browse public content and explore the learning systems before signing in. Certain learning material, practice activities, resource downloads or session actions may require an account when the individual page states that access condition.</p>
-      <p>Start from the relevant content page and follow its sign-in instruction. After signing in, Skillor attempts to return you to the requested local page. If you want to explore before signing in, visit <NuxtLink to="/learn">Learn</NuxtLink>, <NuxtLink to="/articles">Articles</NuxtLink> or the <NuxtLink to="/search">search page</NuxtLink>.</p>
+      <p>Start from the relevant content page and follow its sign-in instruction. After signing in, Skillor attempts to return you to the requested local page. If you want to explore before signing in, visit <NuxtLink to="/courses">Courses</NuxtLink>, <NuxtLink to="/articles">Articles</NuxtLink> or the <NuxtLink to="/search">search page</NuxtLink>.</p>
       <p>Keep passwords and authentication codes private. In a private development environment, use the appropriate review account rather than production credentials.</p>
     </section>
   </SkSection></SkContainer>

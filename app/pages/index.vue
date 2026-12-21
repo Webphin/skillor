@@ -11,7 +11,7 @@ const { data, status, error, refresh } = await useLazyFetch('/api/v1/discovery/f
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
 const featured = computed(() => data.value?.status === 'ready' ? data.value.items : [])
 const destinationStyle = {
-  learn: { icon: PhGraduationCap, accent: 'var(--sk-accent-teal)', tint: 'var(--sk-accent-teal-bg)' },
+  courses: { icon: PhGraduationCap, accent: 'var(--sk-accent-teal)', tint: 'var(--sk-accent-teal-bg)' },
   articles: { icon: PhNewspaper, accent: 'var(--sk-accent-amber)', tint: 'var(--sk-accent-amber-bg)' },
   careers: { icon: PhBriefcase, accent: 'var(--sk-accent-violet)', tint: 'var(--sk-accent-violet-bg)' },
   projects: { icon: PhFolderOpen, accent: 'var(--sk-accent-forest)', tint: 'var(--sk-accent-forest-bg)' },
@@ -19,7 +19,7 @@ const destinationStyle = {
   resources: { icon: PhBooks, accent: 'var(--sk-accent-royal)', tint: 'var(--sk-accent-royal-bg)' },
 } as const
 const destinations = [
-  { key: 'learn', cta: 'Browse courses', action: 'Study a subject in depth', detail: 'Follow structured courses, work through lessons and test your understanding.' },
+  { key: 'courses', cta: 'Browse courses', action: 'Study a subject in depth', detail: 'Follow structured courses, work through lessons and test your understanding.' },
   { key: 'articles', cta: 'Read articles', action: 'Understand an idea', detail: 'Read clear explanations of business concepts, examples and the reasoning behind decisions.' },
   { key: 'careers', cta: 'Explore career paths', action: 'Investigate a career', detail: 'Explore what professionals do, the capabilities they use and ways to test your interest.' },
   { key: 'projects', cta: 'Find a project', action: 'Apply what you know', detail: 'Work through realistic problems and create a practical deliverable.' },
@@ -42,7 +42,7 @@ const subjects = [
             <h1 id="home-heading">Understand business.<span>Build practical skills.</span></h1>
             <p class="hero-description">Skillor is an independent educational platform for exploring business, developing professional knowledge and putting what you learn into practice. Start with a question, study a subject in depth or explore the work behind a career.</p>
             <div class="hero-actions sk-cta-actions">
-              <NuxtLink class="sk-button sk-button--prominent" to="/learn">Explore learning <SkillorIcon name="arrow" :size="20" /></NuxtLink>
+              <NuxtLink class="sk-button sk-button--prominent" to="/courses">Explore courses <SkillorIcon name="arrow" :size="20" /></NuxtLink>
               <NuxtLink class="sk-button sk-button--secondary" to="/careers">Explore careers</NuxtLink>
             </div>
           </div>

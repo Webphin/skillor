@@ -22,3 +22,6 @@ Owner naming amendment: for a navigation dropdown that also has a main page, its
 Review recovery amendment: isolate the Node server in its own session, persist lifecycle stage markers and server log in private workspace state, and verify readiness after the launch SSH connection has ended. Do not confuse historical verification with current availability. Cold resume test is a distinct controller acceptance gate; no keepalive or timeout extension.
 
 Review infrastructure v2 alignment: same native resume bridge, controller templates and tests as infrastructure-only PR54. No product design or content changes. Existing private runtime, exact development target and billing policy preserved. Verify the actual provider and native restart separately from CI.
+
+
+Owner amendment (21 December 2026, D007 review): The desktop Learn disclosure remains the parent, but its course destination is labelled Courses. The mobile navigation, footer, catalogue, metadata, search, breadcrumbs and all course/lesson routes use Courses (`/courses`). The prior `/learn` routes are retired without aliases or redirects. Public content UUIDs, slugs and database identities are unchanged. This supersedes the earlier submenu naming amendment above.

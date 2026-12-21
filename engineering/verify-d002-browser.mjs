@@ -43,7 +43,7 @@ try{
  })()`);
  assert.ok(facts.loaded.every(Boolean));assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);
  assert.ok(facts.buttonHeight>=44,'Usable homepage action');assert.equal(facts.mainCount,1);assert.equal(facts.h1Count,1);assert.equal(facts.legacyViews,0);
- for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources'])assert.ok(facts.links.includes(path),'Home lacks '+path);
+ for(const path of ['/courses','/articles','/careers','/projects','/webinars','/resources'])assert.ok(facts.links.includes(path),'Home lacks '+path);
  for(const [path,method,status] of [['/api/v1/health','GET',200],['/api/v1/health','HEAD',200],['/auth/login','GET',503],['/api/private','GET',503],['/','POST',503]]){
    const res=await fetch(origin+path,{method,redirect:'manual'});assert.equal(res.status,status,method+' '+path);assert.equal(res.headers.get('x-robots-tag'),'noindex, nofollow');
  }
@@ -103,7 +103,7 @@ try{
  };
  const deferredRoutes=[
   {path:'/',heading:'.new-home h1',grid:'.featured-grid',minWords:150},
-  {path:'/learn',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
+  {path:'/courses',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
   {path:'/articles',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
   {path:'/careers',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
   {path:'/projects',heading:'.section-story h1',grid:'.catalogue-grid',minWords:60},
@@ -125,7 +125,7 @@ try{
      await eventually(()=>evaluate("location.pathname==="+path+" && !!document.querySelector("+selector+") && document.querySelector('main').innerText.trim().split(/\\s+/).length>"+entry.minWords),entry.path+' meaningful page unavailable while catalogue held');
      await eventually(()=>pausedDiscovery.length>0,entry.path+' did not defer discovery to browser');
      assert.equal(await evaluate("document.querySelectorAll("+grid+").length"),0,entry.path+' catalogue present before delayed response');
-     await assertClosingCta(entry.path==='/'||entry.path==='/search'?'/learn':'#directory-title');
+     await assertClosingCta(entry.path==='/'||entry.path==='/search'?'/courses':'#directory-title');
    }finally{
      for(const id of pausedDiscovery.splice(0))await send('Fetch.continueRequest',{requestId:id});
      await send('Fetch.disable');
@@ -137,7 +137,7 @@ try{
    if(entry.path==='/'){
      assert.ok(await evaluate("document.querySelector('.handbook-prose').innerText.trim().split(/\\s+/).length>=580 && document.querySelectorAll('.handbook-prose section').length===5"), 'Homepage requires a detailed learning handbook');
      const homeCtas=await evaluate("Array.from(document.querySelectorAll('.hero-actions a')).map(a=>({href:a.getAttribute('href'),label:a.textContent.trim()}))");
-     assert.deepEqual(homeCtas.map(a=>a.href),['/learn','/careers']);
+     assert.deepEqual(homeCtas.map(a=>a.href),['/courses','/careers']);
      assert.ok(homeCtas.every(a=>a.label.length>0),'Homepage actions require visible labels');
    }else if(entry.path!=='/search'){
      const landingCtas=await evaluate("(()=>{const primary=document.querySelector('.story-actions a.sk-button--prominent');const secondary=document.querySelector('.story-actions a.sk-button--secondary');return {primary:primary?.getAttribute('href'),label:primary?.textContent.trim(),secondary:secondary?.getAttribute('href'),target:!!document.querySelector('#directory-title'),guide:!!document.querySelector('#guide-title'),size:primary?.getBoundingClientRect().height||0}})()");
@@ -175,14 +175,20 @@ try{
  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...learnPoint});
  await eventually(()=>evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor!=='rgba(0, 0, 0, 0)'"),'Unified Learn hover highlight missing');
  await evaluate("document.querySelector('.learn-toggle span').click()");
- await eventually(()=>evaluate("document.querySelector('.learn-toggle').getAttribute('aria-expanded')==='true' && !!document.querySelector('#learn-panel a[href=\"/resources\"]') && !!document.querySelector('#learn-panel a[href=\"/learn\"]')"),'Learn label click did not open dropdown');
+ await eventually(()=>evaluate("document.querySelector('.learn-toggle').getAttribute('aria-expanded')==='true' && !!document.querySelector('#learn-panel a[href=\"/resources\"]') && !!document.querySelector('#learn-panel a[href=\"/courses\"]')"),'Learn label click did not open dropdown');
  await evaluate("document.querySelector('.learn-toggle svg').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
  await eventually(()=>evaluate("!document.querySelector('#learn-panel')"),'Arrow click did not close dropdown');
  await evaluate("document.querySelector('.learn-toggle').click()");
  await eventually(()=>evaluate("!!document.querySelector('#learn-panel')"),'Learn button click failed');
- assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#learn-panel a')).map(a=>a.textContent.trim())"),['Learn','Resources']);
- await evaluate("document.querySelector('#learn-panel a[href=\"/learn\"]').click()");
- await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('.learn-toggle').classList.contains('is-active') && !document.querySelector('#learn-panel')"),'Learn catalogue navigation failed');
+ assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#learn-panel a')).map(a=>a.textContent.trim())"),['Courses','Resources']);
+ await evaluate("document.querySelector('#learn-panel a[href=\"/courses\"]').click()");
+ await eventually(()=>evaluate("location.pathname==='/courses' && document.querySelector('.learn-toggle').classList.contains('is-active') && !document.querySelector('#learn-panel')"),'Courses catalogue navigation failed');
+ assert.equal(await evaluate("document.querySelector('main h1').textContent.trim()"),'Courses');
+ assert.equal(await evaluate("document.title"),'Courses | Skillor');
+ assert.equal(await evaluate("document.querySelector('#section-query').placeholder"),'Search courses…');
+ assert.equal(await evaluate("document.querySelector('#section-category').getAttribute('aria-label')"),'Courses category');
+ assert.equal(await evaluate("document.querySelector('.app-footer a[href=\"/courses\"]').textContent.trim()"),'Courses');
+
  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:850});
  assert.equal(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).boxShadow"),'none');
  assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.learn-toggle')).backgroundColor"),'rgba(0, 0, 0, 0)');
@@ -191,14 +197,14 @@ try{
  assert.equal(await evaluate("document.querySelectorAll('#header-query[role=combobox]').length"),1);
  assert.equal(await evaluate("document.querySelectorAll('.header-search-link').length"),0);
  await setQuery('header-query','finance');
- await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('#header-query').getAttribute('aria-expanded')==='true' && document.querySelectorAll('#header-query-suggestions [role=option]').length>0"),'Global suggestions did not open on the current page');
+ await eventually(()=>evaluate("location.pathname==='/courses' && document.querySelector('#header-query').getAttribute('aria-expanded')==='true' && document.querySelectorAll('#header-query-suggestions [role=option]').length>0"),'Global suggestions did not open on the current page');
  await evaluate("document.querySelector('#header-query').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))");
  await eventually(()=>evaluate("!!document.querySelector('#header-query').getAttribute('aria-activedescendant')"),'Search keyboard selection failed');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
- await eventually(()=>evaluate("location.pathname==='/learn' && document.querySelector('#header-query').getAttribute('aria-expanded')==='false'"),'Escape should dismiss suggestions without navigation');
+ await eventually(()=>evaluate("location.pathname==='/courses' && document.querySelector('#header-query').getAttribute('aria-expanded')==='false'"),'Escape should dismiss suggestions without navigation');
  await evaluate("document.querySelector('#header-query').form.requestSubmit()");
- await eventually(()=>evaluate("location.pathname==='/learn' && !!document.querySelector('.header-search .discovery-all-link') && document.querySelectorAll('#header-query-suggestions [role=option]').length>0"),'Header submit unexpectedly left the current page');
+ await eventually(()=>evaluate("location.pathname==='/courses' && !!document.querySelector('.header-search .discovery-all-link') && document.querySelectorAll('#header-query-suggestions [role=option]').length>0"),'Header submit unexpectedly left the current page');
  await evaluate("document.querySelector('.header-search .discovery-all-link').click()");
  await eventually(()=>evaluate("location.pathname==='/search' && location.search.includes('q=finance') && !!document.querySelector('#search-q')"),'Explicit full results navigation failed');
  const filters=await evaluate("Array.from(document.querySelectorAll('.type-filters button')).map(b=>b.textContent.trim())");
@@ -207,29 +213,30 @@ try{
  await evaluate("document.querySelector('#search-q').form.requestSubmit()");
  await eventually(()=>evaluate("location.pathname==='/search'&&location.search.includes('q=articles')&&!!document.querySelector('#navigation-matches')"),'Search refinement failed');
  // All six catalogues share the same field and use their own route and filters.
- await send('Page.navigate',{url:origin+'/learn'});
- await eventually(()=>evaluate("location.pathname==='/learn'&&!!document.querySelector('#section-query')&&!!document.querySelector('#section-category')&&!!document.querySelector('.catalogue-grid')&&document.querySelectorAll('.catalogue-grid a').length>0"),'Scoped catalogue did not finish loading before interaction');
+ await send('Page.navigate',{url:origin+'/courses'});
+ await eventually(()=>evaluate("location.pathname==='/courses'&&!!document.querySelector('#section-query')&&!!document.querySelector('#section-category')&&!!document.querySelector('.catalogue-grid')&&document.querySelectorAll('.catalogue-grid a').length>0"),'Scoped catalogue did not finish loading before interaction');
  await setQuery('section-query','finance');
  await eventually(()=>evaluate("document.querySelector('#section-query').getAttribute('aria-expanded')==='true' && document.querySelectorAll('#section-query-suggestions [role=option]').length>0"),'Scoped suggestions missing');
  await evaluate("document.querySelector('#section-query').form.requestSubmit()");
- await eventually(()=>evaluate("location.pathname==='/learn'&&location.search.includes('q=finance')"),'Scoped search should stay on its catalogue');
+ await eventually(()=>evaluate("location.pathname==='/courses'&&location.search.includes('q=finance')"),'Scoped search should stay on its catalogue');
  await evaluate("(()=>{const el=document.querySelector('#section-category');if(el.options.length<2)throw Error('Expected published categories');el.selectedIndex=1;el.dispatchEvent(new Event('change',{bubbles:true}));})()");
- await eventually(()=>evaluate("location.pathname==='/learn'&&new URLSearchParams(location.search).has('category')"),'Scoped category filter did not update the same route');
+ await eventually(()=>evaluate("location.pathname==='/courses'&&new URLSearchParams(location.search).has('category')"),'Scoped category filter did not update the same route');
  console.log('DISCOVERY_INTERACTION_ACCEPTANCE',{inlineGlobal:true,keyboard:true,explicitFullResults:true,scopedSearch:true,category:true});
  await viewport(375);await eventually(()=>evaluate('innerWidth===375'),'Mobile viewport restored');
  await evaluate("document.querySelector('.menu-toggle').click()");
  await eventually(()=>evaluate("!!document.querySelector('#mobile-navigation a[href=\"/articles\"]') && !!document.activeElement.closest('#mobile-navigation')"),'Mobile menu failed or focus not placed');
+ assert.equal(await evaluate("document.querySelector('#mobile-navigation a[href=\"/courses\"]').textContent.trim()"),'Courses');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await eventually(()=>evaluate("!document.querySelector('#mobile-navigation')&&document.activeElement.classList.contains('menu-toggle')"),'Mobile menu focus restoration failed');
- for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/guidance','/about','/contact','/privacy','/terms','/search']){const res=await fetch(origin+path);assert.equal(res.status,200,path);const html=await res.text();assert.ok(html.includes('app-header')&&html.includes('app-footer'),path+' shared shell');}
- for(const path of ['/not-a-page','/topics/finance','/articles/42/title','/articles/550e8400-e29b-41d4-a716-446655440000/title','/learn/550e8400-e29b-41d4-a716-446655440000/finance/lessons/7c499a13-705d-40ca-8a55-965b1c2350aa/lesson']){const res=await fetch(origin+path);assert.equal(res.status,404,path);}
+ for(const path of ['/courses','/articles','/careers','/projects','/webinars','/resources','/guidance','/about','/contact','/privacy','/terms','/search']){const res=await fetch(origin+path);assert.equal(res.status,200,path);const html=await res.text();assert.ok(html.includes('app-header')&&html.includes('app-footer'),path+' shared shell');}
+ for(const path of ['/learn','/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance','/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/00000003-9d04-4a17-8b01-54d001d00401/working-capital-practice','/not-a-page','/topics/finance','/articles/42/title','/articles/550e8400-e29b-41d4-a716-446655440000/title','/courses/550e8400-e29b-41d4-a716-446655440000/finance/lessons/7c499a13-705d-40ca-8a55-965b1c2350aa/lesson']){const res=await fetch(origin+path);assert.equal(res.status,404,path);}
  // Every actual static route gets the same cumulative shell and responsive checks.
- for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/search','/about','/guidance','/contact','/privacy','/terms']){
+ for(const path of ['/courses','/articles','/careers','/projects','/webinars','/resources','/search','/about','/guidance','/contact','/privacy','/terms']){
   await send('Page.navigate',{url:origin+path});
   await eventually(()=>evaluate("location.pathname==="+JSON.stringify(path)+" && document.readyState==='complete' && !!document.querySelector('main h1')"),'Route did not render '+path);
   await assertClosingCta();
   assert.equal(await evaluate("document.querySelectorAll('#header-query[role=combobox]').length"),1,path+' global search');
-  if(['/learn','/articles','/careers','/projects','/webinars','/resources'].includes(path))assert.equal(await evaluate("document.querySelectorAll('#section-query[role=combobox]').length"),1,path+' scoped search');
+  if(['/courses','/articles','/careers','/projects','/webinars','/resources'].includes(path))assert.equal(await evaluate("document.querySelectorAll('#section-query[role=combobox]').length"),1,path+' scoped search');
   for(const width of [320,768,1024,1280]){
    await viewport(width);await eventually(()=>evaluate('innerWidth==='+width),'Viewport not applied');
    const facts=await evaluate("({scroll:document.documentElement.scrollWidth,main:document.querySelectorAll('main').length,h1:document.querySelectorAll('main h1').length,header:document.querySelectorAll('.app-header').length,footer:document.querySelectorAll('.app-footer').length})");
@@ -299,7 +306,7 @@ try{
  assert.equal((await fetch(origin+downloadPath)).status,401);
  await evaluate("[...document.querySelectorAll('main a')].find(a=>a.textContent.includes('Sign in to download')).click()");
  await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Sign in page did not open');
- await assertClosingCta('/learn');
+ await assertClosingCta('/courses');
  await eventually(async()=>{const current=await evaluate("location.pathname");if(current==='/sign-in')await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(resourcePath)+" && !!document.querySelector('main a[href*=\"review-download\"]')");},'Sign-in return or download action failed');
  await assertClosingCta(downloadPath);
  const downloaded=await evaluate("(async()=>{const r=await fetch("+JSON.stringify(downloadPath)+");return {status:r.status,text:await r.text(),disposition:r.headers.get('content-disposition')}})()");
@@ -315,9 +322,10 @@ try{
  await eventually(()=>evaluate("location.pathname==='/' && document.querySelector('.account-link').textContent.trim()==='Sign in'"),'Sign out failed');
  assert.equal(await evaluate("(async()=> (await fetch("+JSON.stringify(downloadPath)+")).status)()"),401);
  assert.equal((await fetch(origin+'/api/v1/review-sign-in',{method:'POST'})).status,403);
- const protectedLesson='/learn/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/00000003-9d04-4a17-8b01-54d001d00401/working-capital-practice';
+ const protectedLesson='/courses/00000001-9d04-4a17-8b01-54d001d00401/business-finance/lessons/00000003-9d04-4a17-8b01-54d001d00401/working-capital-practice';
  const guest=await fetch(origin+protectedLesson,{redirect:'manual'});assert.ok([301,302,303,307,308].includes(guest.status));assert.match(guest.headers.get('location'),/sign-in/);
- const detailGuest=await fetch(origin+'/api/v1/discovery-detail?section=learn&publicId=00000003-9d04-4a17-8b01-54d001d00401&slug=working-capital-practice&coursePublicId=00000001-9d04-4a17-8b01-54d001d00401&courseSlug=business-finance').then(r=>r.json());assert.equal(detailGuest.status,'sign-in');assert.ok(!('body' in detailGuest));
+ assert.equal((await fetch(origin+'/api/v1/discovery?scope=learn')).status,400,'Retired discovery scope');
+ const detailGuest=await fetch(origin+'/api/v1/discovery-detail?section=courses&publicId=00000003-9d04-4a17-8b01-54d001d00401&slug=working-capital-practice&coursePublicId=00000001-9d04-4a17-8b01-54d001d00401&courseSlug=business-finance').then(r=>r.json());assert.equal(detailGuest.status,'sign-in');assert.ok(!('body' in detailGuest));
  // D005 authenticated classroom: sign in through the existing flow independently of the D004 profile regression.
  const lessonId='00000003-9d04-4a17-8b01-54d001d00401';
  const lessonUrl=protectedLesson;

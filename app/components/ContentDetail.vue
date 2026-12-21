@@ -9,7 +9,7 @@ const config=useRuntimeConfig()
 const account=useState<boolean>('review-account',()=>false)
 const value=(v:unknown)=>typeof v==='string'?v:''
 const request:DetailRequest=props.lesson?{section:props.section,publicId:value(route.params.lessonPublicId),slug:value(route.params.lessonSlug),coursePublicId:value(route.params.coursePublicId),courseSlug:value(route.params.courseSlug)}:{section:props.section,publicId:value(route.params.publicId??route.params.coursePublicId),slug:value(route.params.slug??route.params.courseSlug)}
-const courseLink=props.lesson&&request.coursePublicId&&request.courseSlug?contentPath('learn',request.coursePublicId,request.courseSlug):null
+const courseLink=props.lesson&&request.coursePublicId&&request.courseSlug?contentPath('courses',request.coursePublicId,request.courseSlug):null
 const {data,error}=await useFetch('/api/v1/discovery-detail',{query:request})
 if(error.value)throw createError({statusCode:error.value.statusCode===404?404:503,statusMessage:error.value.statusCode===404?'Page not found':'Content temporarily unavailable'})
 const resolved=data.value
@@ -41,8 +41,8 @@ async function registerWebinar(){
   try{const r=await $fetch('/api/v1/review-webinar-registration',{method:'POST',headers:{'x-skillor-review-action':'1'},body:{publicId:request.publicId}});registration.value=r.registered===true}catch{registrationError.value=true}finally{registrationPending.value=false}
 }
 const nextSteps = {
-  learn: { title: 'Find a learning path that fits your goals.', description: 'Explore other course outlines and choose a subject with learning material that matches your interests.', label: 'Browse courses', to: '/learn' },
-  articles: { title: 'Go deeper into the subject.', description: 'Build on the ideas you have explored with structured lessons and practical examples.', label: 'Explore courses', to: '/learn' },
+  courses: { title: 'Find a learning path that fits your goals.', description: 'Explore other course outlines and choose a subject with learning material that matches your interests.', label: 'Browse courses', to: '/courses' },
+  articles: { title: 'Go deeper into the subject.', description: 'Build on the ideas you have explored with structured lessons and practical examples.', label: 'Explore courses', to: '/courses' },
   careers: { title: 'Start developing the skills that matter.', description: 'Explore practical problems to apply your knowledge and learn more about the work involved in different roles.', label: 'Explore projects', to: '/projects' },
   projects: { title: 'Prepare for the practical work.', description: 'Find supporting guides, worksheets and templates that can help you approach your next project.', label: 'Browse resources', to: '/resources' },
   webinars: { title: 'Keep exploring learning sessions.', description: 'Discover other session details and topics that match your interests.', label: 'View other sessions', to: '/webinars' },
@@ -64,7 +64,7 @@ const closingContent = computed<ClosingCtaContent>(() => {
       to: courseLink,
     }
   }
-  if (props.section === 'learn' && 'modules' in resolved) {
+  if (props.section === 'courses' && 'modules' in resolved) {
     const firstLesson = resolved.modules.flatMap(module => module.lessons)[0]
     if (firstLesson) return {
       title: 'Ready to start learning?',
@@ -119,7 +119,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
         <figure v-if="'illustration' in resolved && (resolved.illustration==='finance'||resolved.illustration==='marketing')" class="reference-illustration"><EducationalIllustration :concept="resolved.illustration"/><figcaption>Illustrative learning diagram</figcaption></figure>
         <div :class="{'sk-editorial':section==='articles'}"><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
         <template v-if="!lesson&&'modules' in resolved&&resolved.modules.length"><h2 id="curriculum-title" class="curriculum-heading">Course curriculum</h2><p class="sk-caption">{{resolved.modules.length}} modules · {{resolved.modules.reduce((count,m)=>count+m.lessons.length,0)}} lessons</p><NuxtLink v-if="resolved.modules[0]?.lessons[0]" class="sk-button" :to="resolved.modules[0].lessons[0].url">Start with the first lesson <SkillorIcon name="arrow" :size="18" /></NuxtLink><details v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title" class="curriculum-module" open><summary>{{m.title}} <span>{{m.lessons.length}} lessons</span></summary><ol><li v-for="item in m.lessons" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ol></details></template>
-        <template v-if="!lesson&&'related' in resolved && resolved.related.length"><div class="related-heading"><h2>{{section==='learn'?'Suggested courses':section==='articles'?'Continue exploring':'Related '+section}}</h2><NuxtLink v-if="section==='articles'" to="/articles">All articles <SkillorIcon name="arrow" :size="18" /></NuxtLink></div><div v-if="section==='articles'" class="suggestions">
+        <template v-if="!lesson&&'related' in resolved && resolved.related.length"><div class="related-heading"><h2>{{section==='courses'?'Suggested courses':section==='articles'?'Continue exploring':'Related '+section}}</h2><NuxtLink v-if="section==='articles'" to="/articles">All articles <SkillorIcon name="arrow" :size="18" /></NuxtLink></div><div v-if="section==='articles'" class="suggestions">
           <ArticleTile v-for="other in resolved.related" :key="other.url" :item="other" :detail="resolved.suggestions?.[other.url]" />
         </div><ul v-else><li v-for="item in resolved.related" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ul></template>
         <details v-if="'notesMarkdown' in resolved&&resolved.notesMarkdown" class="learning-practice"><summary>Lesson notes</summary><ReferenceBody :markdown="resolved.notesMarkdown"/></details><section v-if="'hasSolution' in resolved&&resolved.hasSolution" class="learning-practice"><h2>Suggested approach</h2><details v-if="account&&resolved.solutionMarkdown"><summary>Reveal suggested approach</summary><ReferenceBody :markdown="resolved.solutionMarkdown"/></details><NuxtLink v-else class="sk-button sk-button--secondary" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to view suggested approach</NuxtLink></section><template v-if="'hasPractice' in resolved&&resolved.hasPractice"><D005Practice v-if="account" :key="request.publicId" :public-id="request.publicId" :questions="resolved.questions"/><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to practise</NuxtLink></template>
