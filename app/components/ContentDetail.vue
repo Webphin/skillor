@@ -241,7 +241,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   margin: 0 auto 2rem;
   text-align: center;
 }
-.reference-illustration svg { display: block; width: 100%; height: auto; }
+.reference-illustration svg { display: block; width: 100%; height: auto; aspect-ratio: 12 / 7; flex: 0 0 auto; }
 .reference-illustration figcaption {
   margin: 0;
   max-width: 100%;

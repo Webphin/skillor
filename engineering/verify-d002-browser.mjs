@@ -316,10 +316,12 @@ try{
  await eventually(()=>evaluate("!!location.hash && document.activeElement.id===location.hash.slice(1)"),'Heading navigation failed');
  await eventually(()=>evaluate("document.querySelector('dialog.sheet a[aria-current=location]')?.hash===location.hash"),'Mobile contents active section did not follow the heading');
  const assertVerticalIllustration=async label=>{
+   // Allow viewport changes to complete a layout/paint cycle before measuring the SVG.
+   await evaluate('(async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)})()');
    const facts=await evaluate("(()=>{const f=document.querySelector('.article .reference-illustration'), i=f?.querySelector('svg'), c=f?.querySelector('figcaption');if(!f||!i||!c)return null;const r=f.getBoundingClientRect(),a=i.getBoundingClientRect(),b=c.getBoundingClientRect();return {layout:getComputedStyle(f).flexDirection,figureWidth:r.width,imageWidth:a.width,imageHeight:a.height,gap:b.top-a.bottom,imageCentered:Math.abs(a.left+a.width/2-r.left-r.width/2)<2,captionCentered:Math.abs(b.left+b.width/2-r.left-r.width/2)<2,within:a.left>=r.left-1&&a.right<=r.right+1}})()");
    assert.ok(facts&&facts.layout==='column'&&facts.gap>=8&&facts.imageCentered&&facts.captionCentered&&facts.within,label+' must stack the image above its centred caption');
    assert.ok(facts.imageWidth>=Math.min(facts.figureWidth-2,500),label+' illustration must use useful reading width');
-   assert.ok(Math.abs(facts.imageHeight/facts.imageWidth-140/240)<.01,label+' illustration must preserve aspect ratio');
+   assert.ok(Math.abs(facts.imageHeight/facts.imageWidth-140/240)<.01,label+' illustration must preserve aspect ratio: '+JSON.stringify(facts));
  };
  for(const width of [320,768,1024,1440]){
    await viewport(width);
