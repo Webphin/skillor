@@ -197,7 +197,23 @@ try{
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await eventually(()=>evaluate("!document.querySelector('#mobile-navigation')&&document.activeElement.classList.contains('menu-toggle')"),'Mobile menu focus restoration failed');
  for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/guidance','/about','/contact','/privacy','/terms','/search']){const res=await fetch(origin+path);assert.equal(res.status,200,path);const html=await res.text();assert.ok(html.includes('app-header')&&html.includes('app-footer'),path+' shared shell');}
- for(const path of ['/not-a-page','/topics/finance','/articles/42/title','/articles/550e8400-e29b-41d4-a716-446655440000/title','/learn/550e8400-e29b-41d4-a716-446655440000/finance/lessons/7c499a13-705d-40ca-8a55-965b1c2350aa/lesson']){const res=await fetch(origin+path);assert.equal(res.status,404,path);}
+ const testPublicId='550e8400-e29b-41d4-a716-446655440000';
+ const testLessonId='7c499a13-705d-40ca-8a55-965b1c2350aa';
+ const invalidDetailPaths=[
+  '/not-a-page',
+  '/topics/finance',
+  '/articles/'+testPublicId+'/title',
+  '/learn/'+testPublicId+'/finance/lessons/'+testLessonId+'/lesson',
+  ...['learn','articles','careers','projects','webinars','resources'].flatMap(section=>[
+   '/'+section+'/42/title',
+   '/'+section+'/'+testPublicId+'/invalid_slug'
+  ]),
+  '/learn/42/finance/lessons/'+testLessonId+'/lesson',
+  '/learn/'+testPublicId+'/invalid_slug/lessons/'+testLessonId+'/lesson',
+  '/learn/'+testPublicId+'/finance/lessons/42/lesson',
+  '/learn/'+testPublicId+'/finance/lessons/'+testLessonId+'/invalid_slug',
+ ];
+ for(const path of invalidDetailPaths){const res=await fetch(origin+path,{redirect:'manual'});assert.equal(res.status,404,path);}
  // Every actual static route gets the same cumulative shell and responsive checks.
  for(const path of ['/learn','/articles','/careers','/projects','/webinars','/resources','/search','/about','/guidance','/contact','/privacy','/terms']){
   await send('Page.navigate',{url:origin+path});
@@ -299,7 +315,7 @@ try{
  console.log('D005_CLASSROOM_ACCEPTANCE',{practice:practiceResult.status,feedback:true,csrf:403,mobile:true,profile:true});
  console.log('D004_FUNCTIONAL_ACCEPTANCE',{resourceDownload:200,guestDownload:401,signInReturn:true,signOut:true,protectedLesson:true});
  console.log('D004_STATIC_ROUTE_REFLOW',48);
- console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:5}));
+ console.log('D004_NAVIGATION_ACCEPTANCE',JSON.stringify({primary:nav,staticRoutes:12,invalidOrUnpublished:invalidDetailPaths.length}));
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
  assert.deepEqual(errors,[],'Browser runtime exceptions');
  console.log('CUMULATIVE_BROWSER_ACCEPTANCE',JSON.stringify({facts,d003Widths,d003Zoom,motion,fontRequests,remoteRequests}));
