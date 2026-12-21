@@ -116,7 +116,4 @@ html { scroll-behavior:smooth; scroll-padding-block-start:calc(var(--sk-header-h
 nav.sk-section-nav a[aria-current="location"] {
   background:var(--sk-surface-selected);
   color:var(--sk-action);
-  font-weight:650;
-  box-shadow:inset 3px 0 0 var(--sk-action);
 }
-nav.sk-section-nav:dir(rtl) a[aria-current="location"] { box-shadow:inset -3px 0 0 var(--sk-action); }

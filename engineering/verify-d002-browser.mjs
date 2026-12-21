@@ -90,6 +90,14 @@ try{
    return facts;
  };
  // The reader's visible section, not the last clicked fragment, controls each outline.
+ const assertCleanHighlight=async(selector,state,label)=>{
+   const activeSelector=JSON.stringify(selector+' a[aria-current="'+state+'"]');
+   const peerSelector=JSON.stringify(selector+' a:not([aria-current]):not(.return-catalogue)');
+   await eventually(async()=>{
+     const highlight=await evaluate(`(()=>{const a=document.querySelector(${activeSelector}),p=document.querySelector(${peerSelector});if(!a||!p)return null;const c=getComputedStyle(a),n=getComputedStyle(p);return {background:c.backgroundColor,weight:c.fontWeight,peerWeight:n.fontWeight,shadow:c.boxShadow,border:c.borderInlineStartWidth,peerBorder:n.borderInlineStartWidth}})()`);
+     return highlight && highlight.background!=='rgba(0, 0, 0, 0)' && Number(highlight.weight)<=400 && highlight.weight===highlight.peerWeight && highlight.shadow==='none' && highlight.border===highlight.peerBorder;
+   },label+' requires the selected fill, unchanged normal font weight and no left indicator');
+ };
  const assertSectionTracking=async(selector,label)=>{
    const selectorText=JSON.stringify(selector);
    const ids=await evaluate(`Array.from(document.querySelectorAll(${selectorText}+' a[href^="#"]:not(.return-catalogue)')).map(a=>decodeURIComponent(a.hash.slice(1)))`);
@@ -98,11 +106,8 @@ try{
    const assertActive=async id=>{
      await eventually(async()=>JSON.stringify(await readActive())===JSON.stringify([id]),label+' current section did not follow '+id);
      // The reactive ARIA state can update before the CSS transition is painted.
-     // Wait for the real selected background and indicator, not just the attribute.
-     await eventually(async()=>{
-       const highlight=await evaluate(`(()=>{const a=document.querySelector(${selectorText}+' a[aria-current="location"]');if(!a)return null;const c=getComputedStyle(a);return {background:c.backgroundColor,color:c.color,indicator:c.boxShadow}})()`);
-       return highlight && highlight.background!=='rgba(0, 0, 0, 0)' && highlight.indicator!=='none';
-     },label+' active section '+id+' does not have a visible fill and indicator');
+     // Wait for the selected fill, and enforce an unembellished, normal-weight active link.
+     await assertCleanHighlight(selector,'location',label+' active section '+id);
    };
    for(const index of [0,Math.floor(ids.length/2),ids.length-1,0]){
      const id=ids[index];
@@ -315,6 +320,7 @@ try{
  await evaluate("document.querySelector('button.contents').click();document.querySelector('dialog.sheet a:nth-of-type(2)').click()");
  await eventually(()=>evaluate("!!location.hash && document.activeElement.id===location.hash.slice(1)"),'Heading navigation failed');
  await eventually(()=>evaluate("document.querySelector('dialog.sheet a[aria-current=location]')?.hash===location.hash"),'Mobile contents active section did not follow the heading');
+ await assertCleanHighlight('dialog.sheet','location','Mobile contents');
  const assertVerticalIllustration=async label=>{
    // Allow viewport changes to complete a layout/paint cycle before measuring the SVG.
    await evaluate('(async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)})()');
@@ -393,6 +399,7 @@ try{
  await eventually(()=>evaluate("location.pathname==='/sign-in' && !!document.querySelector('main button')"),'Protected classroom sign-in prompt missing');
  await eventually(async()=>{if(await evaluate("location.pathname==='/sign-in'"))await evaluate("(()=>{const b=document.querySelector('main button');if(b&&!b.disabled)b.click()})()");return evaluate("location.pathname==="+JSON.stringify(lessonUrl)+" && !!document.querySelector('.classroom-sidebar') && document.querySelectorAll('.practice-question').length===3");},'D005 classroom or three practice types unavailable');
  assert.equal(await evaluate("document.querySelectorAll('.classroom-sidebar a[aria-current=page]').length"),1);
+ await assertCleanHighlight('.classroom-sidebar','page','Classroom current lesson');
  await assertClosingCta();
  const practiceResult=await evaluate("(async()=>{const r=await fetch('/api/v1/review-practice',{method:'POST',headers:{'Content-Type':'application/json','x-skillor-review-action':'1'},body:JSON.stringify({publicId:"+JSON.stringify(lessonId)+",questionId:'cash-three',response:['8000']})});return {status:r.status,body:await r.json()}})()");
  assert.equal(practiceResult.status,200);assert.equal(practiceResult.body.correct,true);

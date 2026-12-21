@@ -268,7 +268,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .classroom-sidebar ul { padding-inline-start:1.1rem; }
 .classroom-sidebar li { margin-block:.5rem; }
 .classroom-sidebar a { text-decoration:none; }
-.classroom-sidebar a[aria-current=page] { font-weight:800; color:var(--sk-action); }
+.classroom-sidebar a[aria-current=page] { color:var(--sk-action); }
 @media(max-width:48rem) { .classroom-layout { grid-template-columns:minmax(0,1fr); } .classroom-sidebar { position:static; max-height:none; } .detail-main { padding:1.25rem; } .article .detail-main { padding:0; } }
 @media (max-width: 47.99rem) {
   .article { padding-block: 1rem 2.5rem; }
