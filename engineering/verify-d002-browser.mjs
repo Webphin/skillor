@@ -273,10 +273,17 @@ try{
  await eventually(()=>evaluate("!document.querySelector('dialog[open]') && document.activeElement.matches('button.contents')"),'Contents dismissal failed');
  await evaluate("document.querySelector('button.contents').click();document.querySelector('dialog.sheet a:nth-of-type(2)').click()");
  await eventually(()=>evaluate("!!location.hash && document.activeElement.id===location.hash.slice(1)"),'Heading navigation failed');
+ const assertVerticalIllustration=async label=>{
+   const facts=await evaluate("(()=>{const f=document.querySelector('.article .reference-illustration'), i=f?.querySelector('svg'), c=f?.querySelector('figcaption');if(!f||!i||!c)return null;const r=f.getBoundingClientRect(),a=i.getBoundingClientRect(),b=c.getBoundingClientRect();return {layout:getComputedStyle(f).flexDirection,figureWidth:r.width,imageWidth:a.width,imageHeight:a.height,gap:b.top-a.bottom,imageCentered:Math.abs(a.left+a.width/2-r.left-r.width/2)<2,captionCentered:Math.abs(b.left+b.width/2-r.left-r.width/2)<2,within:a.left>=r.left-1&&a.right<=r.right+1}})()");
+   assert.ok(facts&&facts.layout==='column'&&facts.gap>=8&&facts.imageCentered&&facts.captionCentered&&facts.within,label+' must stack the image above its centred caption');
+   assert.ok(facts.imageWidth>=Math.min(facts.figureWidth-2,500),label+' illustration must use useful reading width');
+   assert.ok(Math.abs(facts.imageHeight/facts.imageWidth-140/240)<.01,label+' illustration must preserve aspect ratio');
+ };
  for(const width of [320,768,1024,1440]){
    await viewport(width);
    await eventually(()=>evaluate('innerWidth==='+width),'Article viewport missing');
    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'Article overflow at '+width);
+   await assertVerticalIllustration('Finance article at '+width+'px');
  }
  assert.equal(await evaluate("getComputedStyle(document.querySelector('nav.outline')).position"),'sticky');
  const readingLayout = await evaluate("(()=>{const r=document.querySelector('.reference-body').getBoundingClientRect(),n=document.querySelector('nav.outline').getBoundingClientRect();return {width:r.width, separated:r.left>n.right, sidebar:n.width}})()");
@@ -292,6 +299,13 @@ try{
  await eventually(()=>evaluate("!!document.querySelector('.reference-body dialog[open] input[type=range]')"),'Chart did not enlarge');
  await evaluate("document.querySelector('.reference-body dialog[open] button').click()");
  await eventually(()=>evaluate("!document.querySelector('dialog[open]')"),'Chart did not close');
+ // The second illustration corresponds to the reported marketing-diagram layout.
+ await send('Page.navigate',{url:origin+'/articles/00000005-9d04-4a17-8b01-54d001d00401/customer-segments'});
+ await eventually(()=>evaluate("location.pathname.endsWith('/customer-segments') && !!document.querySelector('.reference-illustration svg.marketing')"),'Marketing article illustration missing');
+ await assertVerticalIllustration('Marketing article at desktop');
+ await viewport(320);
+ await eventually(()=>evaluate('innerWidth===320'),'Marketing article mobile viewport missing');
+ await assertVerticalIllustration('Marketing article on mobile');
  console.log('EDITORIAL_BROWSER_PASS' ,links.length);
  // Real protected-resource and session flow, not merely a successful HTTP route.
  await viewport(1280);await send('Page.navigate',{url:origin+'/resources'});

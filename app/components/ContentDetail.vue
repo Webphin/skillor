@@ -192,19 +192,12 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 }
 .article .labels span { background: var(--sk-canvas); border: 1px solid var(--sk-border); }
 .article .reference-illustration {
-  display: flex;
-  align-items: center;
-  gap: .85rem;
   max-width: var(--sk-container-reading);
-  border: 1px solid var(--sk-border);
-  border-radius: var(--sk-radius-card);
-  padding: .7rem;
   margin-bottom: 1.75rem;
-  background: var(--sk-surface);
-  text-align: start;
+  padding: 0;
 }
-.article .reference-illustration svg { width: min(50%, 13rem); height: auto; flex: none; }
-.article .reference-illustration figcaption { margin: 0; color: var(--sk-text-muted); }
+.article .reference-illustration svg { width: min(100%, 34rem); height: auto; }
+.article .reference-illustration figcaption { color: var(--sk-text-muted); }
 @media (min-width: 64rem) {
   .article:has(.spread) :deep(.sk-section-heading),
   .article:has(.spread) .article-meta,
@@ -238,8 +231,24 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .detail-main :deep(h2) { font-size:clamp(1.35rem,2.3vw,1.85rem); letter-spacing:-.03em; margin-block:2.5rem 1.25rem; }
 .detail-main :deep(p) { line-height:1.75; }
 .detail-main li { margin-block:.65rem; }
-.reference-illustration { max-width:26rem; margin:0 auto 2rem; text-align:center; }
-.reference-illustration figcaption { font-size:var(--sk-type-secondary); color:var(--sk-text-muted); }
+.reference-illustration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .75rem;
+  max-width: 26rem;
+  margin: 0 auto 2rem;
+  text-align: center;
+}
+.reference-illustration svg { display: block; width: 100%; height: auto; }
+.reference-illustration figcaption {
+  margin: 0;
+  max-width: 100%;
+  font-size: var(--sk-type-secondary);
+  line-height: 1.5;
+  color: var(--sk-text-muted);
+  overflow-wrap: anywhere;
+}
 .curriculum-heading { border-block-start:1px solid var(--sk-border); padding-block-start:2rem; }
 .curriculum-module { border:1px solid var(--sk-border); border-radius:.75rem; margin-block:1rem; overflow:hidden; }
 .curriculum-module summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem 1.5rem; background:var(--sk-surface); font-weight:800; cursor:pointer; }
@@ -266,7 +275,6 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   .article-share { margin-inline-start: 0; }
   .article .labels { grid-template-columns: minmax(0,1fr); gap:.35rem; }
   .article .labels dd { margin-bottom:.5rem; }
-  .article .reference-illustration { padding:.65rem; } .article .reference-illustration figcaption { font-size:.75rem; }
   .article .related-heading { margin-top:1.5rem; }
 }
 </style>
