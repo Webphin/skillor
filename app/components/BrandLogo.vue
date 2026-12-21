@@ -4,8 +4,8 @@
   </NuxtLink>
 </template>
 <style scoped>
-.brand-link { display:inline-flex; align-items:center; min-height:var(--sk-control-standard); text-decoration:none; flex:none; }
-.brand-wordmark { font-family:var(--sk-font-ui); color:var(--sk-brand); font-size:1.5rem; font-weight:600; letter-spacing:-.04em; line-height:1.2; white-space:nowrap; }
-.brand-wordmark span { color:var(--sk-action); font-size:1.08em; font-weight:750; }
-@media(min-width:64rem) { .brand-wordmark { font-size:1.875rem; } }
+.brand-link { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; flex:none; }
+.brand-wordmark { font-family:var(--sk-font-ui); color:var(--sk-brand); font-size:1.65rem; font-weight:650; line-height:1; letter-spacing:-.065em; white-space:nowrap; }
+.brand-wordmark span { color:var(--sk-action); font-weight:720; }
+@media(min-width:64rem) { .brand-wordmark { font-size:1.85rem; } }
 </style>

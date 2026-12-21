@@ -39,15 +39,16 @@ const size = ref(100)
   </figure>
 </template>
 <style scoped>
-figure { margin:1.75rem 0; padding:1rem; border:1px solid var(--sk-border); border-radius:1rem; font-family:Inter,sans-serif; overflow-wrap:anywhere }
-button { padding:.6rem; border:1px solid var(--sk-border); border-radius:.5rem; background:white; color:var(--sk-action); cursor:pointer; min-height:44px }
-figure > button { float:right }
-:global(body:has(.study-preview[open])) {overflow:hidden}
-.data { max-height:68vh; overflow:auto; clear:both }
-table { width:100%; table-layout:fixed; text-align:left; font-variant-numeric:tabular-nums }
-td,th { padding:.6rem; border-bottom:1px solid var(--sk-border) }
-.bar { display:block; height:.7em; background:#19756e; border-radius:.2rem }
-figcaption { margin-top:1rem; font-size:.9rem }
-dialog { width:95vw; border:none; border-radius:1rem }
-dialog::backdrop { background:#10243899 }
+figure { margin:2rem 0; padding:clamp(1rem,3vw,1.5rem); border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); font-family:var(--sk-font-ui); overflow-wrap:anywhere; }
+button { padding:.6rem .85rem; border:1px solid var(--sk-border); border-radius:var(--sk-radius-control); background:var(--sk-canvas); color:var(--sk-action); cursor:pointer; min-height:44px; }
+figure > button { float:right; }
+:global(body:has(.study-preview[open])) { overflow:hidden; }
+.data { max-height:68vh; overflow:auto; clear:both; }
+table { width:100%; table-layout:fixed; text-align:start; font-variant-numeric:tabular-nums; }
+td,th { padding:.85rem .6rem; border-bottom:1px solid var(--sk-border); }
+.bar { display:block; height:.75em; background:var(--sk-accent-teal); border-radius:.25rem; }
+figcaption { margin-top:1rem; font-size:.85rem; color:var(--sk-text-muted); text-align:center; }
+dialog { width:min(95vw,70rem); border:1px solid var(--sk-border); border-radius:var(--sk-radius-feature); box-shadow:var(--sk-shadow-overlay); }
+dialog[open] { animation:sk-reveal var(--sk-motion-overlay) var(--sk-ease) both; }
+dialog::backdrop { background:rgb(25 43 56 / 48%); }
 </style>

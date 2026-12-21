@@ -18,19 +18,19 @@ const activeSocials = socialPlatforms.flatMap(platform => {
   </footer>
 </template>
 <style scoped>
-.app-footer { background:#17243e; color:#d7e1f3; }
-.footer-brand { background:#edf1fa; padding-block:2.5rem; }
-.footer-brand-inner { display:flex; align-items:center; flex-wrap:wrap; gap:1rem 2.5rem; }
-.footer-brand-inner p { color:#596781; margin:0; }
-.footer-lower { background:#17243e; color:#d7e1f3; padding-block:clamp(3rem,5vw,5rem) 2rem; }
-.footer-intro { color:white; font-size:clamp(1.5rem,3vw,2rem); font-weight:800; letter-spacing:-.035em; margin:0 0 2.5rem; }
-.footer-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:2.5rem; }
-.footer-grid h2 { color:white; font-size:1rem; font-weight:800; margin:0 0 1rem; }
+.app-footer { background:var(--sk-brand); color:#DCE5EB; }
+.footer-brand { padding-block:2.25rem; border-top:1px solid var(--sk-border); background:var(--sk-canvas); }
+.footer-brand-inner { display:flex; flex-wrap:wrap; align-items:center; gap:1rem 2.25rem; }
+.footer-brand-inner p { margin:0; color:var(--sk-text-muted); }
+.footer-lower { padding-block:clamp(3rem,5vw,4.5rem) 1.8rem; }
+.footer-intro { color:white; font-family:var(--sk-font-editorial); font-weight:550; font-size:clamp(1.7rem,3vw,2.6rem); letter-spacing:-.035em; margin:0 0 2rem; }
+.footer-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:2rem; }
+.footer-grid h2 { color:white; font-size:1rem; font-weight:650; margin:0 0 .7rem; letter-spacing:0; }
 .footer-grid ul { list-style:none; padding:0; margin:0; }
-.footer-grid li { margin-block:.25rem; }
-.footer-lower a { color:#d7e1f3; text-decoration:none; display:inline-flex; align-items:center; min-height:2.5rem; }
-.footer-lower a:hover { color:white; text-decoration:none; }
+.footer-grid li { margin:.15rem 0; }
+.footer-lower a { color:#DCE5EB; display:inline-flex; align-items:center; min-height:2.5rem; font-size:.9rem; text-decoration:none; }
+.footer-lower a:hover { color:white; text-decoration:underline; text-underline-offset:.28em; }
 .footer-lower a:focus-visible { outline-color:white; }
-.footer-bottom { margin-block-start:3rem; border-block-start:1px solid #52617b; padding-block-start:1.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem; color:#c6d2e6; }
+.footer-bottom { margin-top:3rem; border-top:1px solid #526472; padding-top:1.3rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
 .footer-bottom nav { display:flex; flex-wrap:wrap; gap:1rem; }
 </style>

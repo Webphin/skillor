@@ -140,7 +140,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .labels dt {font-weight:600}
 .labels dd {margin:0;display:flex;gap:.5rem;flex-wrap:wrap;overflow-wrap:anywhere}
 .article {
-  padding-block: 1.5rem 3.75rem;
+  padding-block: 2rem 5rem;
   --reader-sidebar: 15rem;
   --reader-gap: clamp(1.5rem, 3vw, 3rem);
 }
@@ -151,16 +151,17 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .article :deep(.sk-section-heading) { margin-bottom: 1.3rem; }
 .article .detail-breadcrumb { margin-bottom: clamp(1.3rem, 3vw, 2.5rem); }
 .article-category {
-  color: var(--sk-accent-amber);
+  color: var(--sk-text-muted);
   font-size: .88rem;
   font-weight: 650;
   margin: 0 0 .65rem !important;
 }
 .article :deep(h1) {
-  font-size: clamp(2.1rem, 4.5vw, 3.5rem);
+  font-family: var(--sk-font-editorial);
+  font-size: clamp(2.5rem, 4.8vw, 4.1rem);
   line-height: 1.12;
   letter-spacing: -.045em;
-  font-weight: 700;
+  font-weight: 550;
 }
 .article :deep(.sk-section-heading .sk-secondary) {
   font-size: clamp(1.1rem, 1.6vw, 1.3rem);
@@ -176,7 +177,7 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   color: var(--sk-text-muted);
   margin-bottom: .8rem;
   padding-block: .9rem;
-  border-block: 1px solid var(--sk-border);
+  border-bottom: 1px solid var(--sk-border);
   font-size: .88rem;
 }
 .article-share { margin-inline-start: auto; border-color: var(--sk-border); font-size: .87rem; }
@@ -222,12 +223,12 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 }
 .article .related-heading h2 { margin: 0; }
 .article .related-heading a { display: inline-flex; align-items: center; gap: .35rem; font-size: .92rem; font-weight: 650; text-decoration: none; }
-.labels span { background:#f4f6f8; border-radius:1rem; padding:.35rem .75rem; font-size:.88rem; overflow-wrap:anywhere }
+.labels span { background:var(--sk-surface); border-radius:var(--sk-radius-control); padding:.35rem .75rem; font-size:.88rem; overflow-wrap:anywhere }
 .byline { display:flex; gap:1rem; flex-wrap:wrap; color:var(--sk-text-muted) }
 .suggestions { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
 .detail-breadcrumb { margin-block:0 1.5rem; font-size:.9rem; }
 .detail-content { max-inline-size:100%; min-inline-size:0; }
-.detail-main { border:1px solid var(--sk-border); border-radius:1.25rem; background:white; padding:clamp(1.75rem,4vw,3.25rem); box-shadow:0 .6rem 2rem rgb(24 36 60 / .035); }
+.detail-main { border:1px solid var(--sk-border); border-radius:var(--sk-radius-feature); background:var(--sk-canvas); padding:clamp(1.75rem,4vw,3.25rem); box-shadow:none; }
 .detail-main :deep(h2) { font-size:clamp(1.35rem,2.3vw,1.85rem); letter-spacing:-.03em; margin-block:2.5rem 1.25rem; }
 .detail-main :deep(p) { line-height:1.75; }
 .detail-main li { margin-block:.65rem; }
@@ -250,10 +251,10 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   overflow-wrap: anywhere;
 }
 .curriculum-heading { border-block-start:1px solid var(--sk-border); padding-block-start:2rem; }
-.curriculum-module { border:1px solid var(--sk-border); border-radius:.75rem; margin-block:1rem; overflow:hidden; }
-.curriculum-module summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem 1.5rem; background:var(--sk-surface); font-weight:800; cursor:pointer; }
+.curriculum-module { border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); margin-block:1rem; overflow:hidden; }
+.curriculum-module summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem 1.5rem; background:var(--sk-surface); font-weight:650; cursor:pointer; }
 .curriculum-module summary span { font-size:.8rem; color:var(--sk-text-muted); font-weight:600; white-space:nowrap; }
-.curriculum-module ol { margin:0; padding:1rem 1.5rem 1rem 3rem; }
+.curriculum-module ol { margin:0; padding:1rem 1.5rem 1rem 2.5rem; }
 .curriculum-module li a { text-decoration:none; }
 .learning-practice,.lesson-navigation { margin-block-start:2rem; border-block-start:1px solid var(--sk-border); padding-block-start:1.5rem; }
 .lesson-navigation { display:flex; flex-wrap:wrap; justify-content:space-between; gap:1rem; }
@@ -261,9 +262,9 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .detail-hero-actions { margin-block: 1.5rem 2rem; }
 .classroom-layout { display:grid; grid-template-columns:minmax(14rem,19rem) minmax(0,1fr); gap:clamp(1.5rem,3vw,3rem); align-items:start; min-inline-size:0; }
 .classroom-layout>* { min-inline-size:0; max-inline-size:100%; }
-.classroom-sidebar { overflow-wrap:anywhere; padding:1.25rem; background:var(--sk-surface); border:1px solid var(--sk-border); border-radius:1rem; position:sticky; top:calc(var(--sk-header-height) + 1rem); max-height:calc(100vh - var(--sk-header-height) - 2rem); overflow-y:auto; }
+.classroom-sidebar { overflow-wrap:anywhere; padding:1.25rem; background:var(--sk-surface); border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); position:sticky; top:calc(var(--sk-header-height) + 1rem); max-height:calc(100vh - var(--sk-header-height) - 2rem); overflow-y:auto; }
 .classroom-sidebar h2 { font-size:1rem; margin-block:1rem .5rem; }
-.classroom-sidebar summary { cursor:pointer; font-weight:800; margin-block:1rem; }
+.classroom-sidebar summary { cursor:pointer; font-weight:650; margin-block:1rem; }
 .classroom-sidebar ul { padding-inline-start:1.1rem; }
 .classroom-sidebar li { margin-block:.5rem; }
 .classroom-sidebar a { text-decoration:none; }
@@ -277,4 +278,15 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
   .article .labels dd { margin-bottom:.5rem; }
   .article .related-heading { margin-top:1.5rem; }
 }
+
+.curriculum-module summary { list-style:none; }
+.curriculum-module summary::-webkit-details-marker { display:none; }
+.curriculum-module summary::after { content:''; width:.5rem; height:.5rem; flex:none; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); transition:transform var(--sk-motion-card) var(--sk-ease); }
+.curriculum-module[open] summary::after { transform:rotate(225deg); }
+.curriculum-module summary span { margin-inline-start:auto; }
+.classroom-sidebar ul { list-style:none; padding:0; margin:.25rem 0 1rem; }
+.classroom-sidebar li { margin:0; }
+.classroom-sidebar li a { display:block; border-radius:var(--sk-radius-control); padding:.6rem .65rem; }
+.classroom-sidebar li a:hover,.classroom-sidebar a[aria-current=page] { background:var(--sk-surface-selected); }
+@media(min-width:64rem) and (max-width:79.99rem) { .classroom-sidebar { top:calc(var(--sk-header-height) * 2 + 1rem); max-height:calc(100vh - var(--sk-header-height) * 2 - 2rem); } }
 </style>

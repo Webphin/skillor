@@ -1,27 +1,27 @@
 :root {
   color-scheme: light;
-  --palette-navy: #142C42;
+  --palette-navy: #192B38;
   --palette-cyan: #10D5EF;
   --palette-bright-blue: #087CF0;
-  --palette-royal: #0054DF;
-  --palette-deep-blue: #0045BA;
+  --palette-royal: #2457B5;
+  --palette-deep-blue: #163E88;
   --palette-white: #FFFFFF;
-  --palette-cool: #F5F7FA;
-  --palette-warm: #F7F5F0;
-  --palette-selected: #EAF2FF;
-  --palette-charcoal: #263442;
-  --palette-slate: #526477;
-  --palette-border: #DCE3EB;
+  --palette-cool: #F3F5F6;
+  --palette-warm: #F8F5EE;
+  --palette-selected: #E8EFFA;
+  --palette-charcoal: #273743;
+  --palette-slate: #536472;
+  --palette-border: #DCE2E5;
   --palette-teal: #147D80;
   --palette-teal-soft: #E8F5F3;
-  --palette-amber: #B45309;
-  --palette-amber-soft: #FFF3E3;
-  --palette-violet: #7355AD;
-  --palette-violet-soft: #F1ECFA;
-  --palette-rose: #A34B63;
-  --palette-rose-soft: #FBEFF3;
-  --palette-forest: #39734D;
-  --palette-forest-soft: #EDF5ED;
+  --palette-amber: #965016;
+  --palette-amber-soft: #FBF1E1;
+  --palette-violet: #664C99;
+  --palette-violet-soft: #F2EDF8;
+  --palette-rose: #91465B;
+  --palette-rose-soft: #FAEEF1;
+  --palette-forest: #356B47;
+  --palette-forest-soft: #EAF3EB;
   --palette-success: #15803D;
   --palette-success-soft: #F0FDF4;
   --palette-warning-soft: #FFFBEB;
@@ -72,7 +72,8 @@
   --sk-accent-royal: var(--palette-royal);
   --sk-accent-royal-bg: var(--palette-selected);
 }
-body { margin:0; color:var(--sk-text); background:var(--sk-canvas); }
+body { margin: 0; color:var(--sk-text); background:var(--sk-canvas); }
 a { color:var(--sk-action); }
 a:hover { color:var(--sk-action-hover); }
-:focus-visible { outline:3px solid var(--sk-focus); outline-offset:3px; }
+:focus-visible { outline: 2px solid var(--sk-focus); outline-offset: 4px; }
+::selection { background: var(--sk-surface-selected); color: var(--sk-heading); }

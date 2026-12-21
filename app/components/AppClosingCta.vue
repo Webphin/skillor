@@ -130,34 +130,12 @@ const content = computed(() => error.value
 </template>
 
 <style scoped>
-.closing-cta {
-  background: var(--sk-surface-selected);
-  border-block-start: 1px solid var(--sk-border);
-  padding-block: clamp(2rem, 4vw, 3.5rem);
-}
-.closing-cta-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(1rem, 4vw, 3rem);
-}
-.closing-cta-copy { min-width: 0; }
-.closing-cta h2 {
-  font-size: clamp(1.65rem, 2.8vw, 2.35rem);
-  line-height: 1.2;
-  letter-spacing: -.035em;
-  margin: 0 0 .6rem;
-}
-.closing-cta p {
-  color: var(--sk-text-muted);
-  font-size: 1.02rem;
-  line-height: 1.65;
-  margin: 0;
-  max-inline-size: 66ch;
-}
-.closing-cta-button { padding-inline: clamp(1.25rem, 3vw, 2rem); justify-self: start; }
-.closing-cta-button :deep(svg) { flex-shrink: 0; }
-@media (max-width: 47.99rem) {
-  .closing-cta-content { grid-template-columns: minmax(0, 1fr); }
-}
+.closing-cta { padding-block:clamp(2rem,5vw,4rem); background:var(--sk-canvas); }
+.closing-cta-content { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:clamp(1.5rem,4vw,3rem); background:var(--sk-surface-warm); border-radius:var(--sk-radius-feature); padding:clamp(1.5rem,4.5vw,3.5rem); }
+.closing-cta-copy { min-width:0; }
+.closing-cta h2 { margin:0 0 .65rem; font-family:var(--sk-font-editorial); font-size:clamp(1.85rem,3.3vw,2.8rem); font-weight:550; line-height:1.17; letter-spacing:-.04em; }
+.closing-cta p { margin:0; color:var(--sk-text-muted); max-width:65ch; line-height:1.7; }
+.closing-cta-button { justify-self:start; padding-inline:clamp(1.25rem,3vw,2rem); }
+.closing-cta-button :deep(svg) { flex:none; }
+@media(max-width:47.99rem) { .closing-cta-content { grid-template-columns:minmax(0,1fr); } }
 </style>

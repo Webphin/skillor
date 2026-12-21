@@ -151,6 +151,16 @@ try{
 
      const completeGuide=await evaluate("(()=>{const g=document.querySelector('.detailed-guide .detailed-prose');const sections=[...g.querySelectorAll('.guide-topic')];const links=[...document.querySelectorAll('.guide-outline a[href^=\"#guide-\"]')];return {words:g.innerText.trim().split(/\\s+/).length,sections:sections.length,paragraphs:sections.every(x=>x.querySelectorAll('p').length>=2),links:links.length,targets:links.every(a=>!!document.getElementById(a.hash.slice(1))),visible:!!g.getClientRects().length}})()");
      assert.ok(completeGuide.words>=650 && completeGuide.sections===5 && completeGuide.paragraphs && completeGuide.links===5 && completeGuide.targets && completeGuide.visible,entry.path+' requires a substantial, navigable long-form guide');
+     if(entry.path==='/courses'){
+       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+       const motionTrack=await evaluate(`(async()=>{window.scrollTo({top:0,behavior:'instant'});const target=document.querySelector('#directory-title');const start=scrollY;const distance=target.getBoundingClientRect().top;document.querySelector('.story-actions a.sk-button--prominent').click();const samples=[];for(let i=0;i<24;i++){await new Promise(requestAnimationFrame);samples.push(scrollY)}return {start,distance,samples,behavior:getComputedStyle(document.documentElement).scrollBehavior}})()`);
+       assert.equal(motionTrack.behavior,'smooth','Default fragment navigation should be smooth');
+       assert.ok(motionTrack.samples.some(y=>y>motionTrack.start+2&&y<motionTrack.distance-220),'Fragment should pass through intermediate positions, not teleport');
+       await eventually(()=>evaluate("Math.abs(document.querySelector('#directory-title').getBoundingClientRect().top-document.querySelector('.app-header').getBoundingClientRect().bottom)<110"),'Smooth catalogue scroll did not settle');
+       await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+       assert.equal(await evaluate("getComputedStyle(document.documentElement).scrollBehavior"),'auto','Reduced-motion fragment navigation should be immediate');
+       console.log('SMOOTH_FRAGMENT_ACCEPTANCE',motionTrack);
+     }
      if(entry.path==='/projects'){
        await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
        await eventually(()=>evaluate("location.hash==='#directory-title'"),'Projects closing CTA did not navigate to catalogue');

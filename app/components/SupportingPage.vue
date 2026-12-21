@@ -125,15 +125,15 @@ useHead(() => ({
 </template>
 
 <style scoped>
-.support-content { display: grid; gap: clamp(2rem, 5vw, 4rem); }
-.support-content section { max-width: 48rem; }
-.support-content h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); letter-spacing: -.03em; margin: 0 0 1rem; }
-.support-content p, .support-list dd { color: var(--sk-text-muted); line-height: 1.75; }
-.support-content > section > p { font-family: var(--sk-font-editorial); font-size: var(--sk-type-reading); color: var(--sk-text); }
-.support-list { margin: 1.5rem 0 0; }
-.support-list > div { border-top: 1px solid var(--sk-border); padding-block: 1.1rem; }
-.support-list dt { font-weight: 700; color: var(--sk-heading); }
-.support-list dd { margin: .35rem 0 0; }
-.support-list a, .support-content p a { text-decoration: none; font-weight: 600; }
-.support-list a:hover, .support-content p a:hover { color: var(--sk-action-hover); }
+.support-content { display:grid; gap:clamp(2.5rem,5vw,4.5rem); }
+.support-content section { max-width:48rem; }
+.support-content h2 { font-size:clamp(1.6rem,3vw,2.35rem); letter-spacing:-.035em; margin:0 0 1rem; }
+.support-content p,.support-list dd { color:var(--sk-text-muted); line-height:1.8; }
+.support-content > section > p { font-family:var(--sk-font-editorial); font-size:var(--sk-type-reading); color:var(--sk-text); }
+.support-list { margin:1.75rem 0 0; display:grid; gap:.85rem; }
+.support-list > div { padding:1.2rem 1.4rem; background:var(--sk-surface); border-radius:var(--sk-radius-control); }
+.support-list dt { font-weight:650; color:var(--sk-heading); }
+.support-list dd { margin:.4rem 0 0; }
+.support-list a,.support-content p a { font-weight:600; text-decoration:none; }
+.support-list a:hover,.support-content p a:hover { color:var(--sk-action-hover); }
 </style>

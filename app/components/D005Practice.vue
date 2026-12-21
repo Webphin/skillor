@@ -30,5 +30,13 @@ async function check(q:PracticeQuestion){
  </section>
 </template>
 <style scoped>
-.practice-list{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;margin-block-start:var(--sk-space-6)}.practice-question{min-inline-size:0;max-inline-size:100%;border:1px solid var(--sk-border);border-radius:var(--sk-radius-card);padding:var(--sk-space-4);margin-block:var(--sk-space-4)}fieldset{border:0;padding:0;margin:0 0 var(--sk-space-4);min-inline-size:0;max-inline-size:100%;width:100%}legend{display:block;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;font-weight:600;margin-block-end:var(--sk-space-3)}.practice-option{display:flex;align-items:center;gap:.65rem;margin-block:var(--sk-space-2)}input[type=text]{display:block;max-inline-size:100%;width:100%;min-inline-size:0;padding:.5rem;border:1px solid var(--sk-border);border-radius:var(--sk-radius-control);font:inherit}.practice-option input{flex:none;inline-size:1rem;block-size:1rem}.stimulus,.feedback{background:var(--sk-surface);padding:var(--sk-space-3);border-radius:var(--sk-radius-control)}
+.practice-list { margin-top:2rem; min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.practice-question { border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); padding:clamp(1rem,3vw,1.8rem); margin-block:1.2rem; min-width:0; max-width:100%; }
+fieldset { border:0; padding:0; margin:0 0 1.25rem; min-width:0; max-width:100%; width:100%; }
+legend { display:block; max-width:100%; white-space:normal; overflow-wrap:anywhere; font-weight:650; margin-bottom:1rem; }
+.practice-option { display:flex; align-items:center; gap:.8rem; margin:.6rem 0; min-height:44px; padding:.65rem .85rem; border:1px solid var(--sk-border); border-radius:var(--sk-radius-control); }
+.practice-option:has(input:checked) { background:var(--sk-surface-selected); border-color:var(--sk-action); }
+input[type=text] { display:block; max-width:100%; width:100%; min-width:0; min-height:44px; padding:.65rem .8rem; border:1px solid var(--sk-control-border); border-radius:var(--sk-radius-control); font:inherit; }
+.practice-option input { flex:none; width:1rem; height:1rem; accent-color:var(--sk-action); }
+.stimulus,.feedback { background:var(--sk-surface-warm); padding:1rem 1.2rem; border-radius:var(--sk-radius-control); }
 </style>

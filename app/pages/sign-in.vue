@@ -33,5 +33,12 @@ useHead({title:'Sign in | Skillor'})
     </section>
   </SkSection></SkContainer>
 </template>
-<style scoped>.signin-card{max-inline-size:32rem}.signin-card p:first-child{margin-block-start:0}.auth-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sk-space-3)}.signin-help{max-width:47rem;margin-top:2.25rem;border-top:1px solid var(--sk-border);padding-top:1.5rem}.signin-help h2{margin-top:0}.signin-help p{color:var(--sk-text-muted);line-height:1.75}</style>
+<style scoped>
+.signin-card { max-width:32rem; padding:clamp(1.4rem,4vw,2.5rem); border-radius:var(--sk-radius-feature); box-shadow:var(--sk-shadow-raised); }
+.signin-card p:first-child { margin-block-start:0; }
+.auth-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.85rem; }
+.signin-help { max-width:47rem; margin-top:3rem; border-top:1px solid var(--sk-border); padding-top:2rem; }
+.signin-help h2 { margin-top:0; }
+.signin-help p { color:var(--sk-text-muted); line-height:1.8; }
+</style>
 
