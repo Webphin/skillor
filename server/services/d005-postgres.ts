@@ -1,6 +1,6 @@
 // Isolated D005 development adapter. No production or D004 table access.
 import { prisma } from '../utils/db'
-import { sk010Postgres } from './sk010-postgres'
+import { createSk010Postgres } from './sk010-postgres'
 import { reviewTargetConfirmed } from '../../shared/site/auth-review'
 import {resolveDetail} from '../../shared/site/discovery'
 import {scopedSearch,featuredRecords} from '../../shared/site/d005-content'
@@ -86,6 +86,7 @@ const legacyPostgres={
 
 // Feature reviews keep using the intact source until the merge migration commits.
 // Once the revision exists, failures in the reconstructed store are surfaced, not hidden.
+const sk010Postgres = createSk010Postgres(prisma, guard)
 let reconstructionReady = false
 async function currentStore() {
  guard()

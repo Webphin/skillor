@@ -54,3 +54,4 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/legacy-regression.sql
       - run: node --test tests/design/sk010-migration.test.mjs
       - run: node engineering/sk010/verify-publisher.mjs
+      - run: node engineering/sk010/verify-repository.mjs

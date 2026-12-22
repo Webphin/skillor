@@ -1,15 +1,13 @@
 // Reconstructed development storage. The discovery view contains metadata only.
-import { prisma } from '../utils/db'
-import { reviewTargetConfirmed } from '../../shared/site/auth-review'
-import {resolveDetail} from '../../shared/site/discovery'
-import {scopedSearch,featuredRecords} from '../../shared/site/d005-content'
-import {d005Limits as limits} from '../../shared/site/d005-limits'
+import type { PrismaClient } from '@prisma/client'
+import {resolveDetail} from '../../shared/site/discovery.ts'
+import {scopedSearch,featuredRecords} from '../../shared/site/d005-content.ts'
+import {d005Limits as limits} from '../../shared/site/d005-limits.ts'
 import type { DatabaseClient, ContentDetailRow } from '../../types/server/database.ts'
 import type { ContentRecord, DownloadableAsset } from '../../types/server/content.ts'
 import type { DetailRequest, SearchRequest } from '../../types/discovery.ts'
 import type { ReviewSelection } from '../../types/server/discovery.ts'
 import type { WebinarRegistrationResponse } from '../../types/account.ts'
-function guard(){if(!reviewTargetConfirmed(process.env))throw createError({statusCode:503,statusMessage:'Development target not verified'})}
 async function list(db:DatabaseClient):Promise<ContentRecord[]> {
  const records=await db.$queryRaw<ContentRecord[]>`SELECT minutes, type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus",published_at::text AS "publishedAt",language,level,format,starts_at AS "startsAt",ends_at AS "endsAt",time_zone AS "timeZone",cancelled FROM public.skillor_discovery d ORDER BY public_id LIMIT ${limits.records+1}`
  if(records.length>limits.records)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
@@ -28,7 +26,8 @@ async function body(db: DatabaseClient, type: ContentRecord['type'], id: string)
  `
  return rows[0] || null
 }
-export const sk010Postgres={
+export function createSk010Postgres(prisma: PrismaClient, guard: () => void) {
+ return {
  async search(request:SearchRequest){guard();return scopedSearch(await list(prisma),request)},
  async featured(){
   guard()
@@ -88,4 +87,6 @@ export const sk010Postgres={
    AND NOT w.cancelled AND r.auth_subject=${subject}) AS registered`
   return rows[0]?.registered===true
  }
+}
+
 }
