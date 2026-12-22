@@ -27,3 +27,12 @@ for (const [label, overrides] of Object.entries({
 })) {
   test('refuses '+label, () => assert.throws(() => migrationTarget({ ...allowed, ...overrides })))
 }
+
+test('preserves explicitly required channel binding', () => {
+  assert.equal(migrationTarget({ ...allowed, SKILLOR_DEVELOPMENT_DIRECT_URL: allowed.SKILLOR_DEVELOPMENT_DIRECT_URL+'&channel_binding=require' }).PGCHANNELBINDING, 'require')
+})
+test('refuses conflicting TLS and weakened channel binding', () => {
+  for (const options of ['&sslmode=disable', '&channel_binding=disable', '&channel_binding=require&channel_binding=require']) {
+    assert.throws(() => migrationTarget({ ...allowed, SKILLOR_DEVELOPMENT_DIRECT_URL: allowed.SKILLOR_DEVELOPMENT_DIRECT_URL+options }))
+  }
+})
