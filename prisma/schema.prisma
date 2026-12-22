@@ -156,3 +156,14 @@ model SkillorLegacyRegistration {
   @@id([webinarId, authSubject])
   @@map("skillor_legacy_registration")
 }
+
+model SkillorAccount {
+  id String @id @default(cuid())
+  authSubject String @unique @map("auth_subject")
+  email String?
+  displayName String? @map("display_name")
+  pictureUrl String? @map("picture_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@map("skillor_account")
+}

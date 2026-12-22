@@ -29,7 +29,7 @@ export function migrationTarget(env) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const pg = migrationTarget(process.env)
-  for (const migration of ['content-baseline.sql', 'legacy-reconciliation.sql', 'integrity.sql']) {
+  for (const migration of ['content-baseline.sql', 'legacy-reconciliation.sql', 'integrity.sql', 'accounts.sql']) {
     const result = spawnSync('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '-f',
       fileURLToPath(new URL('./' + migration, import.meta.url))], {
       env: { PATH: process.env.PATH, HOME: process.env.HOME, ...pg },

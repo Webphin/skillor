@@ -41,6 +41,8 @@ jobs:
       - run: npx --no-install prisma generate
       - name: Create historical fixtures in disposable PostgreSQL
         run: |
+          psql -X -v ON_ERROR_STOP=1 -f prisma/migrations/20261128114638_create_user/migration.sql
+          psql -X -v ON_ERROR_STOP=1 -c "INSERT INTO \"User\" (id,\"auth0Id\",email,name,\"updatedAt\") VALUES ('fixture-id','auth0|migration-fixture','fixture@example.invalid','Original fixture',now())"
           psql -X -v ON_ERROR_STOP=1 -f engineering/d005/schema.sql
           psql -X -v ON_ERROR_STOP=1 -f engineering/d005/seed.sql
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/legacy-fixture.sql
@@ -55,6 +57,9 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/integrity.sql
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/integrity.sql
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/integrity-regression.sql
+          psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/accounts.sql
+          psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/accounts.sql
       - run: node --test tests/design/sk010-migration.test.mjs
       - run: node engineering/sk010/verify-publisher.mjs
       - run: node engineering/sk010/verify-repository.mjs
+      - run: node engineering/sk010/verify-accounts.mjs
