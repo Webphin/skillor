@@ -1,5 +1,6 @@
 // Isolated D005 development adapter. No production or D004 table access.
 import { prisma } from '../utils/db'
+import { sk010Postgres } from './sk010-postgres'
 import { reviewTargetConfirmed } from '../../shared/site/auth-review'
 import {resolveDetail} from '../../shared/site/discovery'
 import {scopedSearch,featuredRecords} from '../../shared/site/d005-content'
@@ -26,7 +27,7 @@ async function body(db:DatabaseClient,type:ContentRecord['type'],id:string){
  const rows=await db.$queryRawUnsafe<ContentDetailRow[]>('SELECT markdown,asset_id::text AS "assetId"'+extra+' FROM skillor_d005_review.'+type+' WHERE public_id=$1::uuid AND publication=\'published\'',id)
  return rows[0]||null
 }
-export const d005Postgres={
+const legacyPostgres={
  async search(request:SearchRequest){guard();return scopedSearch(await list(prisma),request)},
  async featured(){
   guard()
@@ -80,4 +81,29 @@ export const d005Postgres={
   guard();const rows=await prisma.$queryRaw<WebinarRegistrationResponse[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar w ON w.id=r.webinar_id WHERE w.public_id=${publicId}::uuid AND w.publication='published' AND w.ends_at>now() AND NOT w.cancelled AND r.auth_subject=${subject}) AS registered`
   return rows[0]?.registered===true
  }
+}
+
+
+// Feature reviews keep using the intact source until the merge migration commits.
+// Once the revision exists, failures in the reconstructed store are surfaced, not hidden.
+let reconstructionReady = false
+async function currentStore() {
+ guard()
+ if (reconstructionReady) return sk010Postgres
+ const [state] = await prisma.$queryRaw<Record<string, boolean>[]>`
+   SELECT to_regclass('public.skillor_discovery') IS NOT NULL AS ready
+ `
+ if (state?.ready) reconstructionReady = true
+ return reconstructionReady ? sk010Postgres : legacyPostgres
+}
+
+export const d005Postgres = {
+ async search(request: SearchRequest) { return (await currentStore()).search(request) },
+ async featured() { return (await currentStore()).featured() },
+ async detail() { return (await currentStore()).detail() },
+ async select(request: DetailRequest, authenticated: boolean) { return (await currentStore()).select(request, authenticated) },
+ async downloadable(id: string) { return (await currentStore()).downloadable(id) },
+ async questions(id: string) { return (await currentStore()).questions(id) },
+ async register(publicId: string, subject: string) { return (await currentStore()).register(publicId, subject) },
+ async registered(publicId: string, subject: string) { return (await currentStore()).registered(publicId, subject) },
 }
