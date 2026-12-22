@@ -25,10 +25,12 @@ export function migrationTarget(env) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const pg = migrationTarget(process.env)
-  const result = spawnSync('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '-f',
-    fileURLToPath(new URL('./content-baseline.sql', import.meta.url))], {
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, ...pg },
-    stdio: ['ignore', 'inherit', 'inherit'],
-  })
-  if (result.status !== 0) throw new Error('Development migration failed')
+  for (const migration of ['content-baseline.sql', 'legacy-reconciliation.sql']) {
+    const result = spawnSync('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '-f',
+      fileURLToPath(new URL('./' + migration, import.meta.url))], {
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, ...pg },
+      stdio: ['ignore', 'inherit', 'inherit'],
+    })
+    if (result.status !== 0) throw new Error('Development migration failed: ' + migration)
+  }
 }

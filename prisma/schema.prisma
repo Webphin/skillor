@@ -57,6 +57,7 @@ model SkillorContent {
   language String?
   level String?
   format String?
+  legacyRecords SkillorLegacyRecord[]
   body SkillorBody?
   modules SkillorModule[]
   lesson SkillorLesson?
@@ -129,4 +130,29 @@ model SkillorRegistration {
   @@id([webinarId, authSubject])
   @@index([authSubject], map: "skillor_registration_subject_idx")
   @@map("skillor_registration")
+}
+
+model SkillorLegacyRecord {
+  id String @id @db.Uuid
+  publicId String @unique @map("public_id") @db.Uuid
+  kind String
+  parentId String? @map("parent_id") @db.Uuid
+  parent SkillorLegacyRecord? @relation("LegacyHierarchy", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children SkillorLegacyRecord[] @relation("LegacyHierarchy")
+  currentContentId String? @map("current_content_id") @db.Uuid
+  currentContent SkillorContent? @relation(fields: [currentContentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payload Json
+  markdown String
+  registrations SkillorLegacyRegistration[]
+  @@index([currentContentId], map: "skillor_legacy_current_idx")
+  @@map("skillor_legacy_record")
+}
+
+model SkillorLegacyRegistration {
+  webinarId String @map("webinar_id") @db.Uuid
+  authSubject String @map("auth_subject")
+  registeredAt DateTime @map("registered_at") @db.Timestamptz(6)
+  webinar SkillorLegacyRecord @relation(fields: [webinarId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([webinarId, authSubject])
+  @@map("skillor_legacy_registration")
 }

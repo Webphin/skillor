@@ -43,10 +43,14 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -f engineering/d005/schema.sql
           psql -X -v ON_ERROR_STOP=1 -f engineering/d005/seed.sql
+          psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/legacy-fixture.sql
       - name: Apply and replay the reconstruction
         run: |
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/content-baseline.sql
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/content-baseline.sql
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/regression.sql
+          psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/legacy-reconciliation.sql
+          psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/legacy-reconciliation.sql
+          psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/legacy-regression.sql
       - run: node --test tests/design/sk010-migration.test.mjs
       - run: node engineering/sk010/verify-publisher.mjs
