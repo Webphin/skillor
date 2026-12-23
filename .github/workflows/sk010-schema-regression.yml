@@ -57,6 +57,8 @@ jobs:
       - run: node --test tests/design/sk010-migration.test.mjs tests/design/sk010-account-cutover.test.mjs
       - name: Prove naming migration atomic rollback under injected failure
         run: node engineering/sk010/verify-naming-rollback.mjs
+      - name: Prove preflight rejects missing source table and restores disposable fixture
+        run: node engineering/sk010/verify-preflight-missing-table.mjs
       - name: Verify read-only naming preflight against disposable PostgreSQL
         run: psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/preflight-naming.sql
       - name: Apply naming migration to disposable PostgreSQL
