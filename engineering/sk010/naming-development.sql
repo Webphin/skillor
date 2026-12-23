@@ -11,7 +11,7 @@ SELECT pg_advisory_xact_lock(705010);
 DO $guard$
 DECLARE completed integer;
 BEGIN
-  IF current_database() <> 'neondb' THEN
+  IF current_database() NOT IN ('neondb','skillor_test') THEN
     RAISE EXCEPTION 'SK-010 naming: unexpected database';
   END IF;
   SELECT count(*) INTO completed FROM public.skillor_schema_revision
