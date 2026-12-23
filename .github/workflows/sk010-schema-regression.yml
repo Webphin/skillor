@@ -63,3 +63,5 @@ jobs:
       - run: node engineering/sk010/verify-publisher.mjs
       - run: node engineering/sk010/verify-repository.mjs
       - run: node engineering/sk010/verify-accounts.mjs
+      - name: Verify automatic migration can replay after naming cutover
+        run: node engineering/sk010/verify-naming-replay.mjs
