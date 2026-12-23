@@ -9,7 +9,7 @@ DECLARE
   source_count bigint;
   mapped_count bigint;
 BEGIN
-  IF current_database() <> 'neondb' THEN
+  IF current_database() NOT IN ('neondb','skillor_test') THEN
     RAISE EXCEPTION 'SK-010 preflight: unexpected database';
   END IF;
   IF to_regclass('public.skillor_schema_revision') IS NULL THEN
