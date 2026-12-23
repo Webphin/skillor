@@ -43,3 +43,10 @@ test('loading state remains responsive, accessible and respects reduced motion',
   assert.match(directory,/@media\(prefers-reduced-motion:reduce\)/)
   assert.match(directory,/\.loading-tile:nth-child\(n\+2\)/)
 })
+
+test('review catalogue is transparently marked without development labels',()=>{
+  const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
+  assert.doesNotMatch(directory,/Development reference material/)
+  assert.match(directory,/Preview catalogue/)
+  assert.match(directory,/Simulated sessions, not live bookings/)
+})
