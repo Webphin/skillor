@@ -40,7 +40,7 @@ try {
   assert.equal(asset.mime, 'text/csv')
   const webinar = await db.skillorContent.findFirst({ where: { kind: 'webinar' } })
   assert.ok(webinar)
-  assert.equal(await repository.register(webinar.publicId, 'auth0|test-no-fake-event'), 0)
+  assert.equal(await db.$transaction(tx => repository.register(webinar.publicId, 'auth0|test-no-fake-event', tx)), 0)
   assert.equal(await repository.registered(webinar.publicId, 'auth0|test-no-fake-event'), false)
   allowed = false
   await assert.rejects(repository.detail(), /target not verified/)

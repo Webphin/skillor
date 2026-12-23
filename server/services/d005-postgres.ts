@@ -74,8 +74,8 @@ const legacyPostgres={
    return (await body(tx,record.type,id))?.practice||[]
   },{isolationLevel:'RepeatableRead'})
  },
- async register(publicId:string,subject:string){
-  guard();return prisma.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND ends_at>now() AND NOT cancelled ON CONFLICT DO NOTHING`
+ async register(publicId:string,subject:string,db:DatabaseClient=prisma){
+  guard();return db.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND ends_at>now() AND NOT cancelled ON CONFLICT DO NOTHING`
  },
  async registered(publicId:string,subject:string){
   guard();const rows=await prisma.$queryRaw<WebinarRegistrationResponse[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar w ON w.id=r.webinar_id WHERE w.public_id=${publicId}::uuid AND w.publication='published' AND w.ends_at>now() AND NOT w.cancelled AND r.auth_subject=${subject}) AS registered`
@@ -88,10 +88,10 @@ const legacyPostgres={
 // Once the revision exists, failures in the reconstructed store are surfaced, not hidden.
 const sk010Postgres = createSk010Postgres(prisma, guard)
 let reconstructionReady = false
-async function currentStore() {
+async function currentStore(db:DatabaseClient=prisma) {
  guard()
  if (reconstructionReady) return sk010Postgres
- const [state] = await prisma.$queryRaw<Record<string, boolean>[]>`
+ const [state] = await db.$queryRaw<Record<string, boolean>[]>`
    SELECT to_regclass('public.skillor_discovery') IS NOT NULL AS ready
  `
  if (state?.ready) reconstructionReady = true
@@ -105,6 +105,12 @@ export const d005Postgres = {
  async select(request: DetailRequest, authenticated: boolean) { return (await currentStore()).select(request, authenticated) },
  async downloadable(id: string) { return (await currentStore()).downloadable(id) },
  async questions(id: string) { return (await currentStore()).questions(id) },
- async register(publicId: string, subject: string) { return (await currentStore()).register(publicId, subject) },
+ async register(publicId: string, subject: string) {
+  guard()
+  return prisma.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(705010) IS NULL AS locked`
+   return (await currentStore(tx)).register(publicId, subject, tx)
+  },{isolationLevel:'ReadCommitted',timeout:15000})
+ },
  async registered(publicId: string, subject: string) { return (await currentStore()).registered(publicId, subject) },
 }

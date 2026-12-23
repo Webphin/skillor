@@ -74,8 +74,8 @@ export function createSk010Postgres(prisma: PrismaClient, guard: () => void) {
    return (await body(tx,record.type,id))?.practice||[]
   },{isolationLevel:'RepeatableRead'})
  },
- async register(publicId:string,subject:string){
-  guard();return prisma.$executeRaw`INSERT INTO public.skillor_registration(webinar_id,auth_subject)
+ async register(publicId:string,subject:string,db:DatabaseClient=prisma){
+  guard();return db.$executeRaw`INSERT INTO public.skillor_registration(webinar_id,auth_subject)
    SELECT c.id,${subject} FROM public.skillor_content c JOIN public.skillor_webinar w ON w.content_id=c.id
    WHERE c.public_id=${publicId}::uuid AND c.publication='published' AND w.verified_at IS NOT NULL
      AND w.ends_at>now() AND NOT w.cancelled ON CONFLICT DO NOTHING`
