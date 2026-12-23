@@ -18,6 +18,8 @@ test('global editorial token resolves to sans-serif without changing CTA layout 
   assert.doesNotMatch(browser,/assert\.match\(facts\.editorial,\/Source Serif 4\/\)/)
   assert.doesNotMatch(browser,/400 19px/)
   assert.match(browser,/const requests=\['400 16px Inter','italic 400 16px Inter'\]/)
+  assert.match(browser,/fontRequests\.length>=2/)
+  assert.doesNotMatch(browser,/fontRequests\.length>=4/)
 })
 
 test('all application Vue and SCSS font-family declarations are sans-serif',()=>{
