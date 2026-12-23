@@ -68,5 +68,5 @@ export const systemJourneys = {
     evidence:'A checked, task-specific output is more useful than a template filled in without understanding.',
   },
 } as const
-export type LearningSystem = keyof typeof systemJourneys
+import type { LearningSystem } from '../../types/system-journeys.ts'
 export function journeyFor(system: LearningSystem) { return systemJourneys[system] }
