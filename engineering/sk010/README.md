@@ -22,7 +22,7 @@ The migration `naming-development.sql` renames six tables in one transaction and
 
 ## Stage-2 deployment protocol
 1. Verify an isolated Neon branch or restorable snapshot with the exact development source and revision state. Confirm that no stale review instance can write through the old schema. Do not assume the disposable CI fixture proves live-data parity.
-2. Confirm `SKILLOR_DEVELOPMENT_DIRECT_URL` is exclusively the development Neon endpoint. The automatic migration workflow must not use the generic `DIRECT_URL` secret. Keep the `skillor-development-naming` GitHub environment protected by owner review.
+2. Confirm `SKILLOR_DEVELOPMENT_DIRECT_URL` is exclusively the development Neon endpoint. The automatic migration workflow must not use the generic `DIRECT_URL` secret. Keep the `skillor-development-naming` GitHub environment protected by owner review. **A workflow's `environment:` declaration does not itself configure required reviewers**; the owner must verify the environment protection rules before the manual cutover can be considered authorized.
 3. Coordinate application deployment and stage-2 naming cutover as a maintenance operation. The manual workflow requires an explicit approval phrase and the development ref. Never dispatch it against main or production. Neither a successful PR merge nor CI authorizes live execution.
 4. Verify table identities, view queryability, integrity functions, publisher, account sync, registration behavior, and replay on the intended development database. Reopen review writes only after all acceptance checks pass.
 5. Preserve historical `User`, D004 and D005 data. Do not drop old schemas or historical migrations; archive reconciliation is a separate approved operation.
