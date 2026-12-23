@@ -87,3 +87,17 @@ test('each of the six systems includes an original actionable exercise and self-
   assert.match(component,/<details><summary>Check your reasoning<\/summary>/)
   assert.match(component,/\.journey-exercise summary\{[^}]*min-height:44px/)
 })
+
+test('numerical learning exercises have correct independently recomputed answers',async()=>{
+  const {systemExercises}=await import('../../shared/site/system-exercises.ts')
+  const grossProfit=80000-52000
+  assert.equal(grossProfit,28000)
+  assert.equal(80000-(52000+4000),24000)
+  assert.match(systemExercises.courses.selfCheck,/₹28,000 initially and ₹24,000/)
+  const breakEven=Math.ceil(6000/(200-120))
+  assert.equal(breakEven,75)
+  assert.match(systemExercises.projects.selfCheck,/75/)
+  assert.equal(12500/50000,0.25)
+  assert.match(systemExercises.resources.selfCheck,/25%/)
+  assert.match(systemExercises.resources.selfCheck,/Dividing by zero is undefined/)
+})
