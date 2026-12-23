@@ -293,7 +293,7 @@ function submit() {
             <p>Choose something relevant to your current question or goal.</p>
           </div>
           <p v-if="config.public.reviewPublicOnly || config.public.reviewAuth" class="reference-notice">
-            Development reference material<span v-if="section === 'webinars'"> · Simulated sessions</span>
+            Preview catalogue<span v-if="section === 'webinars'"> · Simulated sessions, not live bookings</span>
           </p>
         </div>
         <div class="tools">
