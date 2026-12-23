@@ -63,6 +63,8 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/naming-development.sql
       - name: Verify renamed identities, view and integrity triggers
         run: psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/verify-naming.sql
+      - name: Verify read-only preflight rejects already-renamed database without mutation
+        run: node engineering/sk010/verify-preflight-rejection.mjs
       - name: Verify naming replay is rejected without changing migrated state
         run: node engineering/sk010/verify-naming-idempotency.mjs
       - run: node --test tests/design/sk010-naming-readiness.test.mjs
