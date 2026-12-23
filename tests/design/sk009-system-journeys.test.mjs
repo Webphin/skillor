@@ -34,3 +34,12 @@ test('all six landing pages render accessible responsive journey before catalogu
   assert.match(component,/:aria-labelledby=/)
   assert.match(component,/@media\(max-width:700px\)/)
 })
+
+test('loading state remains responsive, accessible and respects reduced motion',()=>{
+  const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
+  assert.match(directory,/class="catalogue-loading" role="status" aria-live="polite"/)
+  assert.match(directory,/aria-label="Loading catalogue results"/)
+  assert.match(directory,/class="loading-preview" aria-hidden="true"/)
+  assert.match(directory,/@media\(prefers-reduced-motion:reduce\)/)
+  assert.match(directory,/\.loading-tile:nth-child\(n\+2\)/)
+})
