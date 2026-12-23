@@ -56,5 +56,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (result.error || result.status !== 0) {
     throw new Error('SK-010 naming failed; verify transaction outcome before retrying')
   }
-  console.log('SK-010 development naming migration committed')
+  const verify = readFileSync(new URL('./verify-naming.sql', import.meta.url), 'utf8')
+  const acceptance = runNaming(pg, verify)
+  if (acceptance.error || acceptance.status !== 0) {
+    throw new Error('SK-010 naming committed but postflight verification failed; do not resume writes')
+  }
+  console.log('SK-010 development naming migration and postflight verification passed')
 }
