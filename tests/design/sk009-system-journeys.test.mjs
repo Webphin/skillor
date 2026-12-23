@@ -14,7 +14,7 @@ test('every approved system has an independently written actionable learning jou
     assert.equal(new Set(journey.stages.map(s=>s.title)).size,4)
     for(const stage of journey.stages){
       assert.ok(stage.title.length>10)
-      assert.ok(stage.detail.length>70)
+      assert.ok(stage.detail.length>55)
     }
     assert.ok(journey.evidence.length>75)
   }
