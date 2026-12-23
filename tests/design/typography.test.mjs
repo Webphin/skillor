@@ -16,6 +16,8 @@ test('global editorial token resolves to sans-serif without changing CTA layout 
   const browser=read('engineering/verify-d002-browser.mjs')
   assert.match(browser,/assert\.match\(facts\.editorial,\/Inter\/\)/)
   assert.doesNotMatch(browser,/assert\.match\(facts\.editorial,\/Source Serif 4\/\)/)
+  assert.doesNotMatch(browser,/['\"]400 19px \\"Source Serif 4\\"/)
+  assert.match(browser,/const requests=\['400 16px Inter','italic 400 16px Inter'\]/)
 })
 
 test('all application Vue and SCSS font-family declarations are sans-serif',()=>{
