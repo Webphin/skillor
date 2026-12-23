@@ -58,9 +58,36 @@ BEGIN
 END
 $preflight$;
 `
+  const postflight = `
+DO $postflight$
+DECLARE relation text;
+BEGIN
+  IF (SELECT count(*) FROM public.skillor_schema_revision WHERE revision IN
+      ('sk010-v1','sk010-d004-history-v1','sk010-integrity-v1','sk010-accounts-v1')) <> 4 THEN
+    RAISE EXCEPTION 'SK-010 revision set incomplete';
+  END IF;
+  FOREACH relation IN ARRAY ARRAY['skillor_asset','skillor_content','skillor_body', 'skillor_module',
+    'skillor_lesson','skillor_webinar','skillor_registration','skillor_discovery','skillor_legacy_record',
+    'skillor_legacy_registration','skillor_account'] LOOP
+    IF to_regclass('public.' || relation) IS NULL THEN
+      RAISE EXCEPTION 'SK-010 required relation missing: %', relation;
+    END IF;
+  END LOOP;
+  IF (SELECT count(*) FROM pg_catalog.pg_trigger t
+      JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+      JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='public' AND t.tgenabled IN ('O','A')
+      AND (c.relname,t.tgname) IN (('skillor_content','skillor_complete_content'),
+        ('skillor_body','skillor_complete_body'),('skillor_lesson','skillor_complete_lesson'),
+        ('skillor_webinar','skillor_complete_webinar'))) <> 4 THEN
+    RAISE EXCEPTION 'SK-010 integrity enforcement missing or disabled';
+  END IF;
+END
+$postflight$;
+`
   return preflight + migrations.map(name => migrationBody(
     readFileSync(new URL('./' + name, import.meta.url), 'utf8')
-  )).join('\n') + '\n'
+  )).join('\n') + '\n' + postflight
 }
 
 export function executeMigration(pg, sql = migrationSql()) {

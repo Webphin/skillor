@@ -84,6 +84,8 @@ async function apply(pkg){
  if(!consistentDatabasePair(process.env)||process.env.SKILLOR_D005_PUBLISH_CONFIRM!=='development'||new URL(process.env.DIRECT_URL).hostname!==process.env.SKILLOR_D005_DEVELOPMENT_HOST)fail('Refusing write: verified matching development database URLs and explicit environment confirmation required')
  const {PrismaClient}=await import('@prisma/client');const db=new PrismaClient()
  try{await db.$transaction(async tx=>{
+  // Coordinate with the cutover before choosing a storage generation.
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(705010) IS NULL AS locked`
   const [reconstruction]=await tx.$queryRaw`SELECT to_regclass('public.skillor_discovery') IS NOT NULL AS ready`
   if(reconstruction?.ready){await publishReconstructed(tx,pkg,groups);return}
   const [guard]=await tx.$queryRaw`SELECT to_regnamespace('skillor_d005_review') IS NOT NULL AS ready`;if(!guard?.ready)fail('Isolated schema not provisioned')

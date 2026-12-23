@@ -22,6 +22,13 @@ function query(sql) {
 }
 const blank = "SELECT to_regclass('public.skillor_discovery') IS NULL AND to_regclass('public.skillor_schema_revision') IS NULL AND to_regclass('public.skillor_account') IS NULL"
 assert.equal(query(blank), 't')
+query('CREATE TABLE public.skillor_schema_revision (revision text PRIMARY KEY)')
+query("INSERT INTO public.skillor_schema_revision VALUES ('sk010-v1')")
+const partial = executeMigration(pg)
+assert.notEqual(partial.status, 0)
+assert.match(partial.stderr, /Partial SK-010 cutover/)
+query('DROP TABLE public.skillor_schema_revision')
+assert.equal(query(blank), 't')
 const sourceCount = query('SELECT count(*) FROM skillor_d005_review.article')
 const failed = executeMigration(pg, migrationSql() + "DO $$ BEGIN RAISE EXCEPTION 'SK010 deliberate rollback'; END $$;\n")
 assert.notEqual(failed.status, 0)
@@ -33,4 +40,8 @@ for (let i = 0; i < 2; i++) {
   assert.equal(result.status, 0, result.stderr)
   assert.equal(query("SELECT count(*) FROM public.skillor_schema_revision WHERE revision IN ('sk010-v1','sk010-d004-history-v1','sk010-integrity-v1','sk010-accounts-v1')"), '4')
 }
-console.log('Atomic rollback, source preservation, complete cutover and replay passed')
+const disabled = executeMigration(pg, 'ALTER TABLE public.skillor_body DISABLE TRIGGER skillor_complete_body;\n' + migrationSql())
+assert.notEqual(disabled.status, 0)
+assert.match(disabled.stderr, /integrity enforcement missing or disabled/)
+assert.equal(query("SELECT tgenabled FROM pg_trigger WHERE tgrelid='public.skillor_body'::regclass AND tgname='skillor_complete_body'"), 'O')
+console.log('Atomic rollback, partial-cutover refusal, source preservation, integrity validation and replay passed')

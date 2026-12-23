@@ -45,6 +45,8 @@ test('deployment strips only outer transaction boundaries and preserves procedur
   const sql = migrationSql()
   assert.doesNotMatch(sql, /^(?:BEGIN|COMMIT|ROLLBACK);\s*$/m)
   assert.match(sql, /Partial SK-010 cutover/)
+  assert.match(sql, /SK-010 integrity enforcement missing or disabled/)
+  assert.match(sql, /SK-010 required relation missing/)
   for (const revision of ['sk010-v1','sk010-d004-history-v1','sk010-integrity-v1','sk010-accounts-v1']) {
     assert.ok(sql.includes("VALUES ('"+revision+"')"), revision)
   }
