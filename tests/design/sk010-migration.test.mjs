@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { migrationTarget } from '../../engineering/sk010/migrate.mjs'
+import { migrationTarget, migrationBody, migrationSql } from '../../engineering/sk010/migrate.mjs'
 
 const allowed = {
   GITHUB_REPOSITORY: 'Webphin/skillor',
@@ -34,5 +34,18 @@ test('preserves explicitly required channel binding', () => {
 test('refuses conflicting TLS and weakened channel binding', () => {
   for (const options of ['&sslmode=disable', '&channel_binding=disable', '&channel_binding=require&channel_binding=require']) {
     assert.throws(() => migrationTarget({ ...allowed, SKILLOR_DEVELOPMENT_DIRECT_URL: allowed.SKILLOR_DEVELOPMENT_DIRECT_URL+options }))
+  }
+})
+
+test('deployment strips only outer transaction boundaries and preserves procedural blocks', () => {
+  assert.equal(migrationBody('BEGIN;\nDO $$ BEGIN\n  NULL;\nEND $$;\nCOMMIT;\n'), 'DO $$ BEGIN\n  NULL;\nEND $$;')
+  for (const sql of ['SELECT 1;', 'BEGIN;\nCOMMIT;\nSELECT 1;\nCOMMIT;','BEGIN;\nROLLBACK;\nCOMMIT;']) {
+    assert.throws(() => migrationBody(sql), /transaction boundary/)
+  }
+  const sql = migrationSql()
+  assert.doesNotMatch(sql, /^(?:BEGIN|COMMIT|ROLLBACK);\s*$/m)
+  assert.match(sql, /Partial SK-010 cutover/)
+  for (const revision of ['sk010-v1','sk010-d004-history-v1','sk010-integrity-v1','sk010-accounts-v1']) {
+    assert.ok(sql.includes("VALUES ('"+revision+"')"), revision)
   }
 })
