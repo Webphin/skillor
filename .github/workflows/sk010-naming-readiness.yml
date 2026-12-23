@@ -8,6 +8,7 @@ on:
       - 'server/services/sk010-postgres.ts'
       - 'server/services/development-account.ts'
       - 'tests/design/sk010-naming-readiness.test.mjs'
+      - 'tests/design/sk010-naming-target.test.mjs'
       - '.github/workflows/sk010-naming-readiness.yml'
   workflow_dispatch:
 permissions:
@@ -22,7 +23,7 @@ jobs:
         with:
           node-version: '22'
       - name: Assert naming and SQL consumer mappings
-        run: node --test tests/design/sk010-naming-readiness.test.mjs
+        run: node --test tests/design/sk010-naming-readiness.test.mjs tests/design/sk010-naming-target.test.mjs
       - name: Verify migration is never pointed at production
         run: |
           node --input-type=module <<'NODE'
