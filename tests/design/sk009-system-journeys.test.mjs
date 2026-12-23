@@ -59,3 +59,11 @@ test('homepage and content details do not expose development reference jargon',(
   const detail=readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
   assert.match(detail,/No real meeting or recording is advertised/)
 })
+
+test('homepage has non-blocking responsive featured loading preview',()=>{
+  const home=readFileSync(new URL('../../app/pages/index.vue',import.meta.url),'utf8')
+  assert.match(home,/class="featured-loading" role="status" aria-live="polite"/)
+  assert.match(home,/class="featured-preview" aria-hidden="true"/)
+  assert.match(home,/@media\(max-width:700px\)/)
+  assert.doesNotMatch(home,/Loading available material…/)
+})
