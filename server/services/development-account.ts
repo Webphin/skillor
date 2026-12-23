@@ -1,9 +1,8 @@
-import type { Prisma, PrismaClient } from '@prisma/client'
+import type { PrismaClient } from '@prisma/client'
+import type { DatabaseClient } from '../../types/server/database.ts'
 import type { Auth0User } from '../../types/server/auth.ts'
 
-type AccountWriter = Pick<Prisma.TransactionClient, 'user' | 'skillorAccount'>
-
-export function syncLegacyAccount(db: AccountWriter, user: Auth0User) {
+export function syncLegacyAccount(db: DatabaseClient, user: Auth0User) {
   if (!user.sub) throw new Error('Auth0 subject is missing')
   const profile = {
     email: user.email ?? null,
@@ -17,7 +16,7 @@ export function syncLegacyAccount(db: AccountWriter, user: Auth0User) {
   })
 }
 
-export function syncDevelopmentAccount(db: AccountWriter, user: Auth0User) {
+export function syncDevelopmentAccount(db: DatabaseClient, user: Auth0User) {
   if (!user.sub) throw new Error('Auth0 subject is missing')
   const profile = {
     email: user.email ?? null,
@@ -36,7 +35,7 @@ export function syncDevelopmentAccount(db: AccountWriter, user: Auth0User) {
 export function syncReviewAccount(db: PrismaClient, user: Auth0User) {
   return db.$transaction(async tx => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(705010) IS NULL AS locked`
-    const [state] = await tx.$queryRaw<{ready: boolean}[]>`
+    const [state] = await tx.$queryRaw<Record<string, boolean>[]>`
       SELECT to_regclass('public.skillor_account') IS NOT NULL AS ready
     `
     return state?.ready
