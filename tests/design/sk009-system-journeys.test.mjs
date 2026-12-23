@@ -67,3 +67,9 @@ test('homepage has non-blocking responsive featured loading preview',()=>{
   assert.match(home,/@media\(max-width:700px\)/)
   assert.doesNotMatch(home,/Loading available material…/)
 })
+
+test('article introduction occupies full canvas above the reading sidebar',()=>{
+  const detail=readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
+  assert.match(detail,/\.article :deep\(\.sk-section-heading\),\s*\.article-meta,\s*\.article \.reference-caption \{ max-width:100%; margin-inline:0; \}/)
+  assert.doesNotMatch(detail,/\.article:has\(\.spread\) :deep\(\.sk-section-heading\)/)
+})
