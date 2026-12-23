@@ -85,9 +85,38 @@ BEGIN
 END
 $postflight$;
 `
+  // Reject stale application writes after the atomic copy, including writers
+  // that do not participate in the advisory-lock protocol.
+  const legacyFence = `
+CREATE OR REPLACE FUNCTION public.skillor_reject_legacy_write() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $fence$
+BEGIN
+  RAISE EXCEPTION 'Legacy development storage is retired; restart on the current revision' USING ERRCODE='55000';
+END
+$fence$;
+DO $fence$
+DECLARE item record;
+BEGIN
+  FOR item IN SELECT schemaname, tablename FROM pg_catalog.pg_tables
+    WHERE schemaname IN ('skillor_d005_review','skillor_d004_review')
+      OR (schemaname='public' AND tablename='User')
+    ORDER BY schemaname, tablename
+  LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_trigger t
+      JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+      JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname=item.schemaname AND c.relname=item.tablename
+        AND t.tgname='skillor_retired_storage') THEN
+      EXECUTE format('CREATE TRIGGER skillor_retired_storage BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON %I.%I FOR EACH STATEMENT EXECUTE FUNCTION public.skillor_reject_legacy_write()',item.schemaname,item.tablename);
+    END IF;
+    EXECUTE format('ALTER TABLE %I.%I ENABLE ALWAYS TRIGGER skillor_retired_storage',item.schemaname,item.tablename);
+  END LOOP;
+END
+$fence$;
+`
   return preflight + migrations.map(name => migrationBody(
     readFileSync(new URL('./' + name, import.meta.url), 'utf8')
-  )).join('\n') + '\n' + postflight
+  )).join('\n') + '\n' + postflight + legacyFence
 }
 
 export function executeMigration(pg, sql = migrationSql()) {
