@@ -199,17 +199,15 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 }
 .article .reference-illustration svg { width: min(100%, 34rem); height: auto; }
 .article .reference-illustration figcaption { color: var(--sk-text-muted); }
-@media (min-width: 64rem) {
-  .article:has(.spread) :deep(.sk-section-heading),
-  .article:has(.spread) .article-meta,
-  .article:has(.spread) .reference-caption,
-  .article:has(.spread) .labels,
-  .article:has(.spread) .reference-illustration {
-    max-width: min(var(--sk-container-reading), calc(100% - var(--reader-sidebar) - var(--reader-gap)));
-    margin-inline-start: max(calc(var(--reader-sidebar) + var(--reader-gap)), calc((100% - var(--sk-container-reading) + var(--reader-sidebar) + var(--reader-gap)) / 2));
-    margin-inline-end: 0;
-  }
-}
+/* The article introduction spans the entire reading canvas, including the area
+   above the optional table-of-contents sidebar. The two-column reading layout
+   begins only below the introductory metadata. */
+.article :deep(.sk-section-heading),
+.article-meta,
+.article .reference-caption { max-width:100%; margin-inline:0; }
+.article :deep(.sk-section-heading .sk-secondary) { max-width:72ch; }
+.article .labels,.article .reference-illustration { max-width:var(--sk-container-reading); }
+
 .article .related-heading {
   display: flex;
   align-items: center;
