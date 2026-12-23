@@ -14,3 +14,6 @@ Do not delete source data or remove the prior schema automatically. Before any r
 
 ## Remaining acceptance
 Full UI and six-system redesign belong to subsequent complaint issues. Runtime compatibility across old reviews, publication verification and end-to-end owner tests are explicit outstanding acceptance items. A passing database test is not departmental completion.
+
+## Naming migration stage 2 (draft PR #116)
+The separately staged `naming-development.sql` and six Prisma mappings are **not deployable yet**. The SQL deliberately refuses to run while `public.skillor_discovery` exists, because the existing discovery view and raw SQL in `server/services/sk010-postgres.ts`, `server/services/development-account.ts` and `engineering/sk010/publish.mjs` still use legacy table names. Renaming the tables without migrating those consumers would break live reads/writes. The new readiness tests document this gate. Before cutover, migrate all raw SQL, rebuild the discovery view atomically, validate publisher and account synchronization, add rollback/data parity tests, verify development-only URL routing and owner acceptance. Never run this SQL on production. Retained D004/D005 source data and `User` require separate audited retirement; do not drop them merely to tidy names.
