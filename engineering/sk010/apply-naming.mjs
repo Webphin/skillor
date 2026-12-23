@@ -51,6 +51,11 @@ export function runNaming(pg, sql) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const pg = namingTarget(process.env)
+  const preflightSql = readFileSync(new URL('./preflight-naming.sql', import.meta.url), 'utf8')
+  const preflight = runNaming(pg, preflightSql)
+  if (preflight.error || preflight.status !== 0) {
+    throw new Error('SK-010 read-only preflight failed; naming transaction was not started')
+  }
   const sql = readFileSync(new URL('./naming-development.sql', import.meta.url), 'utf8')
   const result = runNaming(pg, sql)
   if (result.error || result.status !== 0) {
