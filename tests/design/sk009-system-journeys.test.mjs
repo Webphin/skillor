@@ -50,3 +50,12 @@ test('review catalogue is transparently marked without development labels',()=>{
   assert.match(directory,/Preview catalogue/)
   assert.match(directory,/Simulated sessions, not live bookings/)
 })
+
+test('homepage and content details do not expose development reference jargon',()=>{
+  for(const path of ['../../app/pages/index.vue','../../app/components/ContentDetail.vue']){
+    const content=readFileSync(new URL(path,import.meta.url),'utf8')
+    assert.doesNotMatch(content,/Development reference content|Simulated development session only/)
+  }
+  const detail=readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
+  assert.match(detail,/No real meeting or recording is advertised/)
+})
