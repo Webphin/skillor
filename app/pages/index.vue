@@ -105,7 +105,7 @@ const handbookCurrent = useSectionProgress(() => handbookContents.map(item => it
           <div><h2 id="featured-heading">{{ config.public.reviewPublicOnly || config.public.reviewAuth ? 'Preview learning material' : 'Explore available learning material' }}</h2><p class="section-intro">{{ config.public.reviewPublicOnly || config.public.reviewAuth ? 'Illustrative review records, not a production catalogue or live event listing.' : 'Discover available material from across the platform.' }}</p></div>
           <NuxtLink to="/search" class="section-link">Search all content <SkillorIcon name="arrow" :size="18" /></NuxtLink>
         </div>
-        <div v-if="loading" class="content-placeholder" aria-busy="true" role="status"><p>Loading available material…</p></div>
+        <div v-if="loading" class="featured-loading" role="status" aria-live="polite" aria-label="Loading featured learning material"><p>Finding featured learning material… Explore the learning destinations above while results load.</p><div class="featured-preview" aria-hidden="true"><div v-for="n in 3" :key="n" class="featured-preview-tile"><span class="featured-preview-image"></span><span class="featured-preview-line"></span><span class="featured-preview-line short"></span></div></div></div>
         <div v-else-if="error" class="content-placeholder" role="alert"><p>Learning material could not be loaded right now.</p><button type="button" class="sk-button sk-button--secondary" @click="refresh()">Try again</button></div>
         <div v-else-if="featured.length" class="featured-grid">
           <ArticleTile v-for="item in featured" :key="item.url" :item="item" />
@@ -230,4 +230,15 @@ const handbookCurrent = useSectionProgress(() => handbookContents.map(item => it
 @media(min-width:64rem) and (max-width:79.99rem) { .handbook-nav { top:calc(var(--sk-header-height) * 2 + 1rem); max-height:calc(100dvh - var(--sk-header-height) * 2 - 2rem); } }
 @media(max-width:63.99rem) { .handbook-layout { grid-template-columns:1fr; } }
 @media(max-width:25rem) { .case-metrics { grid-template-columns:1fr; } .hero-actions a { flex:1 1 100%; } }
+</style>
+
+<style scoped>
+.featured-loading{padding-block:1.25rem;color:var(--sk-text-muted)}
+.featured-loading>p{margin:0 0 1rem;line-height:1.6}
+.featured-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2vw,1.6rem)}
+.featured-preview-tile{display:flex;flex-direction:column;gap:.8rem;padding:1rem;background:var(--sk-canvas);border-radius:var(--sk-radius-card)}
+.featured-preview-image{display:block;aspect-ratio:16/9;background:var(--sk-surface-warm);border-radius:var(--sk-radius-control)}
+.featured-preview-line{display:block;width:80%;height:.75rem;border-radius:1rem;background:var(--sk-surface-warm)}
+.featured-preview-line.short{width:52%}
+@media(max-width:700px){.featured-preview{grid-template-columns:minmax(0,1fr)}.featured-preview-tile:nth-child(n+2){display:none}}
 </style>
