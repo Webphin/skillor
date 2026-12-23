@@ -331,7 +331,10 @@ function submit() {
           </nav>
         </div>
 
-        <div v-if="status === 'pending' || status === 'idle'" class="catalogue-state" role="status">Loading content…</div>
+        <div v-if="status === 'pending' || status === 'idle'" class="catalogue-loading" role="status" aria-live="polite" aria-label="Loading catalogue results">
+          <div class="loading-label"><span class="loading-spinner" aria-hidden="true"></span><span>Finding {{ dataSection.label.toLowerCase() }}… The learning guide above is ready to read.</span></div>
+          <div class="loading-preview" aria-hidden="true"><div v-for="n in 3" :key="n" class="loading-tile"><span class="loading-visual"></span><span class="loading-line"></span><span class="loading-line short"></span></div></div>
+        </div>
         <div v-else-if="!page" class="catalogue-state" role="alert">
           Content is temporarily unavailable.
           <button type="button" class="sk-button sk-button--secondary" @click="refresh()">Retry</button>
@@ -435,6 +438,17 @@ select { flex:0 1 auto; min-height:3.5rem; min-width:11rem; max-width:100%; bord
 .catalogue-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.25rem; }
 .filtered { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .short-row { grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); }
+.catalogue-loading { margin-top:1.4rem; }
+.loading-label { display:flex; align-items:center; gap:.8rem; min-height:2.5rem; font-size:.93rem; color:var(--sk-text-muted); }
+.loading-spinner { width:1.1rem; height:1.1rem; flex:none; border:2px solid var(--sk-border); border-top-color:var(--sk-action); border-radius:50%; animation:catalogue-spin .85s linear infinite; }
+.loading-preview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.25rem; margin-top:1.25rem; }
+.loading-tile { display:flex; flex-direction:column; gap:.85rem; padding:1rem; background:var(--sk-canvas); border-radius:var(--sk-radius-card); }
+.loading-visual { display:block; aspect-ratio:16/9; background:var(--sk-surface-warm); border-radius:var(--sk-radius-control); }
+.loading-line { display:block; height:.8rem; width:85%; background:var(--sk-surface-warm); border-radius:1rem; }
+.loading-line.short { width:55%; }
+@keyframes catalogue-spin { to { transform:rotate(360deg) } }
+@media(max-width:700px) { .loading-preview { grid-template-columns:minmax(0,1fr); } .loading-tile:nth-child(n+2) { display:none; } }
+@media(prefers-reduced-motion:reduce) { .loading-spinner { animation:none; border-top-color:var(--sk-text-muted); } }
 .catalogue-state { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; background:var(--sk-canvas); border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); margin-top:1rem; padding:1.5rem; color:var(--sk-text-muted); }
 .pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1rem; margin-top:2rem; }
 .detailed-heading { max-width:52rem; margin-bottom:2.5rem; }
