@@ -283,6 +283,8 @@ function submit() {
       </SkContainer>
     </section>
 
+    <SystemLearningJourney :system="section" />
+
     <section class="library" aria-labelledby="directory-title">
       <SkContainer>
         <div class="directory-heading">
