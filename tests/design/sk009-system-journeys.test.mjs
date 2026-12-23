@@ -73,3 +73,17 @@ test('article introduction occupies full canvas above the reading sidebar',()=>{
   assert.match(detail,/\.article :deep\(\.sk-section-heading\),\s*\.article-meta,\s*\.article \.reference-caption \{ max-width:100%; margin-inline:0; \}/)
   assert.doesNotMatch(detail,/\.article:has\(\.spread\) :deep\(\.sk-section-heading\)/)
 })
+
+test('each of the six systems includes an original actionable exercise and self-check',async()=>{
+  const {systemExercises}=await import('../../shared/site/system-exercises.ts')
+  assert.deepEqual(Object.keys(systemExercises).sort(),Object.keys(systemJourneys).sort())
+  for(const exercise of Object.values(systemExercises)){
+    assert.ok(exercise.title.length>20)
+    assert.ok(exercise.prompt.length>130)
+    assert.ok(exercise.selfCheck.length>130)
+  }
+  const component=readFileSync(new URL('../../app/components/SystemLearningJourney.vue',import.meta.url),'utf8')
+  assert.match(component,/systemExercises\[props\.system\]/)
+  assert.match(component,/<details><summary>Check your reasoning<\/summary>/)
+  assert.match(component,/\.journey-exercise summary\{[^}]*min-height:44px/)
+})
