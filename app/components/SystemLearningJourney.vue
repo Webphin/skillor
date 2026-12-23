@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { journeyFor } from '~~/shared/site/system-journeys'
+import { systemExercises } from '~~/shared/site/system-exercises'
 import type { SystemLearningJourneyProps } from '../../types/system-journeys.ts'
 const props = defineProps<SystemLearningJourneyProps>()
 const journey = computed(() => journeyFor(props.system))
+const exercise = computed(() => systemExercises[props.system])
 </script>
 
 <template>
@@ -23,6 +25,11 @@ const journey = computed(() => journeyFor(props.system))
         </li>
       </ol>
       <p class="evidence"><strong>What meaningful progress looks like</strong> {{ journey.evidence }}</p>
+      <div class="journey-exercise">
+        <div class="exercise-heading"><p class="eyebrow">Try it yourself</p><h3>{{ exercise.title }}</h3></div>
+        <p>{{ exercise.prompt }}</p>
+        <details><summary>Check your reasoning</summary><p>{{ exercise.selfCheck }}</p></details>
+      </div>
     </SkContainer>
   </section>
 </template>
@@ -40,6 +47,13 @@ h3{font-family:var(--sk-font-sans,system-ui,sans-serif);font-size:1.2rem;letter-
 .journey-steps p{margin:0;line-height:1.7;color:var(--sk-text-muted)}
 .evidence{max-width:72ch;margin:2rem 0 0;padding-left:1.1rem;border-left:3px solid var(--sk-action);line-height:1.7;color:var(--sk-text)}
 .evidence strong{display:block;margin-bottom:.35rem}
+.journey-exercise{margin-top:clamp(2rem,4vw,3.5rem);padding:clamp(1.25rem,3vw,2.5rem);background:var(--sk-surface);border-radius:var(--sk-radius-feature);max-width:80ch}
+.exercise-heading .eyebrow{margin-bottom:.5rem}
+.exercise-heading h3{font-size:clamp(1.35rem,2vw,1.8rem);margin-bottom:1rem}
+.journey-exercise>p{line-height:1.75;margin:0 0 1.2rem}
+.journey-exercise details{border-top:1px solid var(--sk-border);padding-top:1rem}
+.journey-exercise summary{cursor:pointer;color:var(--sk-action);font-weight:650;min-height:44px;display:flex;align-items:center}
+.journey-exercise details p{margin:.5rem 0 0;line-height:1.75}
 @media(max-width:700px){.journey-steps{grid-template-columns:minmax(0,1fr)}.journey-steps li{padding:1.25rem 0}.evidence{margin-top:1.25rem}}
 @media(prefers-reduced-motion:reduce){.learning-journey *{scroll-behavior:auto}}
 </style>
