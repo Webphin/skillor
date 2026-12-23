@@ -1,0 +1,36 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { systemJourneys, journeyFor } from '../../shared/site/system-journeys.ts'
+import { sections } from '../../shared/site/navigation.ts'
+
+test('every approved system has an independently written actionable learning journey',()=>{
+  assert.deepEqual(Object.keys(systemJourneys).sort(),sections.map(s=>s.key).sort())
+  for(const section of sections){
+    const journey=journeyFor(section.key)
+    assert.ok(journey.heading.length>20)
+    assert.ok(journey.introduction.length>60)
+    assert.equal(journey.stages.length,4)
+    assert.equal(new Set(journey.stages.map(s=>s.title)).size,4)
+    for(const stage of journey.stages){
+      assert.ok(stage.title.length>10)
+      assert.ok(stage.detail.length>70)
+    }
+    assert.ok(journey.evidence.length>75)
+  }
+})
+test('all six journeys have distinct methods and avoid invented capabilities',()=>{
+  assert.equal(new Set(Object.values(systemJourneys).map(j=>j.heading)).size,6)
+  assert.equal(new Set(Object.values(systemJourneys).flatMap(j=>j.stages.map(s=>s.title))).size,24)
+  assert.match(systemJourneys.webinars.evidence,/verified event data/)
+  assert.match(systemJourneys.careers.evidence,/guarantee/)
+})
+test('all six landing pages render accessible responsive journey before catalogue',()=>{
+  const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
+  const component=readFileSync(new URL('../../app/components/SystemLearningJourney.vue',import.meta.url),'utf8')
+  assert.match(directory,/<SystemLearningJourney :system="section" \/>/)
+  assert.ok(directory.indexOf('<SystemLearningJourney')<directory.indexOf('<section class="library"'))
+  assert.match(component,/<ol class="journey-steps">/)
+  assert.match(component,/:aria-labelledby=/)
+  assert.match(component,/@media\(max-width:700px\)/)
+})
