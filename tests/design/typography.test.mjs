@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,readdirSync} from 'node:fs';import {createHash} from 'node:crypto';
 const root=new URL('../../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
 const manifest=JSON.parse(read('engineering/d002-assets.json'));
@@ -16,4 +16,21 @@ test('global editorial token resolves to sans-serif without changing CTA layout 
   const browser=read('engineering/verify-d002-browser.mjs')
   assert.match(browser,/assert\.match\(facts\.editorial,\/Inter\/\)/)
   assert.doesNotMatch(browser,/assert\.match\(facts\.editorial,\/Source Serif 4\/\)/)
+})
+
+test('all application Vue and SCSS font-family declarations are sans-serif',()=>{
+  const rootPath=new URL('../../app/',import.meta.url)
+  const scan=(directory)=>{
+    for(const item of readdirSync(directory,{withFileTypes:true})){
+      const path=new URL(item.name+(item.isDirectory()?'/':''),directory)
+      if(item.isDirectory()){scan(path);continue}
+      if(!/\.(vue|scss|css)$/.test(item.name)||item.name==='_fonts.scss')continue
+      const source=readFileSync(path,'utf8')
+      const declarations=source.match(/font-family\s*:\s*[^;}]+/gi)||[]
+      for(const declaration of declarations){
+        assert.doesNotMatch(declaration,/(?:Source Serif|Georgia|Times New Roman|(?<!sans-)serif)/i,decodeURIComponent(path.pathname)+': '+declaration)
+      }
+    }
+  }
+  scan(rootPath)
 })
