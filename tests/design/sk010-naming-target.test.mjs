@@ -47,3 +47,10 @@ test('read-only preflight runs before naming and fails closed', () => {
   assert.match(preflight,/integrity function missing/)
   assert.doesNotMatch(preflight,/\b(?:ALTER|CREATE|DROP|INSERT|UPDATE|DELETE|TRUNCATE)\s+(?:TABLE|INTO|FROM|SCHEMA|FUNCTION|VIEW|public\.)/i)
 })
+
+test('error recovery CTA performs a clean home navigation',()=>{
+  const cta=readFileSync(new URL('../../app/components/AppClosingCta.vue',import.meta.url),'utf8')
+  assert.match(cta,/<a v-if="error" href="\/" class="sk-button sk-button--prominent closing-cta-button">/)
+  assert.doesNotMatch(cta,/@click="clearError/)
+  assert.match(cta,/label: 'Return home'/)
+})
