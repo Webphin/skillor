@@ -53,4 +53,7 @@ test('error recovery CTA performs a clean home navigation',()=>{
   assert.match(cta,/<a v-if="error" href="\/" class="sk-button sk-button--prominent closing-cta-button">/)
   assert.doesNotMatch(cta,/@click="clearError/)
   assert.match(cta,/label: 'Return home'/)
+  const browser=readFileSync(new URL('../../engineering/verify-d002-browser.mjs',import.meta.url),'utf8')
+  assert.match(browser,/await assertClosingCta\('\/'\)/)
+  assert.doesNotMatch(browser,/await assertClosingCta\(null\)/)
 })
