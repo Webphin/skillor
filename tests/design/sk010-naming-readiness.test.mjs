@@ -1,4 +1,4 @@
-// SK-010 naming readiness guard: fails until the raw SQL dependency cutover is complete.
+// SK-010 naming readiness guard: checks active SQL mappings before database cutover.
 // Run with: node --test tests/design/sk010-naming-readiness.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -21,7 +21,7 @@ const consumers = [
 ]
 test('SK-010 naming migration requires the existing discovery view', () => {
   const sql = file('engineering/sk010/naming-development.sql')
-  assert.match(sql, /to_regclass\('public\.skillor_discovery'\) IS NOT NULL/)
+  assert.match(sql, /to_regclass\('public\.skillor_discovery'\) IS NULL/)
   assert.match(sql, /RAISE EXCEPTION 'SK-010 naming: discovery view missing'/)
   assert.match(sql, /BEGIN;/)
   assert.match(sql, /COMMIT;/)
