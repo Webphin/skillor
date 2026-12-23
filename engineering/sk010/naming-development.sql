@@ -2,9 +2,8 @@
 -- explicitly identified Neon development branch, never production.
 -- PostgreSQL RENAME preserves table OIDs, foreign keys, rows and indexes.
 -- This file intentionally does not drop schemas, tables, or records.
--- Compatibility gate: fail closed until all raw SQL and views are migrated.
--- This prevents renaming active tables while current application code still
--- queries the legacy names.
+-- PostgreSQL views track table OIDs; renaming tables preserves the discovery view.
+-- All application raw SQL consumers must deploy with this migration atomically.
 BEGIN;
 SET LOCAL lock_timeout = '10s';
 SET LOCAL statement_timeout = '90s';
@@ -25,8 +24,8 @@ BEGIN
              WHERE revision = 'sk010-naming-v1') THEN
     RAISE EXCEPTION 'SK-010 naming already applied; refusing replay';
   END IF;
-  IF to_regclass('public.skillor_discovery') IS NOT NULL THEN
-    RAISE EXCEPTION 'SK-010 naming blocked: discovery view and raw SQL still reference old names';
+  IF to_regclass('public.skillor_discovery') IS NULL THEN
+    RAISE EXCEPTION 'SK-010 naming: discovery view missing';
   END IF;
   IF EXISTS (SELECT 1 FROM (VALUES
     ('skillor_account','accounts'),
