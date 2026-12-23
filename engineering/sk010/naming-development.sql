@@ -47,5 +47,35 @@ ALTER TABLE public.skillor_asset RENAME TO assets;
 ALTER TABLE public.skillor_module RENAME TO course_modules;
 ALTER TABLE public.skillor_lesson RENAME TO course_lessons;
 ALTER TABLE public.skillor_registration RENAME TO webinar_registrations;
+-- PL/pgSQL function bodies contain literal relation names, which PostgreSQL
+-- does NOT rewrite on ALTER TABLE RENAME. Replace both functions atomically.
+CREATE OR REPLACE FUNCTION public.skillor_assert_complete(content_uuid uuid) RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $function$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.content c WHERE c.id=content_uuid AND c.publication='published' AND (
+      c.published_at IS NULL OR NOT EXISTS (
+        SELECT 1 FROM public.skillor_body b WHERE b.content_id=c.id AND btrim(b.markdown)<>''
+      ) OR (c.kind='lesson' AND NOT EXISTS (
+        SELECT 1 FROM public.course_lessons l WHERE l.content_id=c.id
+      )) OR (c.kind='webinar' AND NOT EXISTS (
+        SELECT 1 FROM public.skillor_webinar w WHERE w.content_id=c.id
+      ))
+    )
+  ) THEN RAISE EXCEPTION 'Published content must have its complete record' USING ERRCODE='23514'; END IF;
+END
+$function$;
+CREATE OR REPLACE FUNCTION public.skillor_check_content_change() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $function$
+BEGIN
+  IF TG_TABLE_NAME='content' THEN
+    IF TG_OP <> 'DELETE' THEN PERFORM public.skillor_assert_complete(NEW.id); END IF;
+  ELSE
+    IF TG_OP <> 'DELETE' THEN PERFORM public.skillor_assert_complete(NEW.content_id); END IF;
+    IF TG_OP <> 'INSERT' THEN PERFORM public.skillor_assert_complete(OLD.content_id); END IF;
+  END IF;
+  RETURN NULL;
+END
+$function$;
 INSERT INTO public.skillor_schema_revision (revision) VALUES ('sk010-naming-v1');
 COMMIT;
