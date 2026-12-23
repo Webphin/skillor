@@ -40,6 +40,11 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Article identity mapping changed';
   END IF;
+  IF position('public.content' IN pg_get_functiondef('public.skillor_assert_complete(uuid)'::regprocedure)) = 0
+     OR position('public.course_lessons' IN pg_get_functiondef('public.skillor_assert_complete(uuid)'::regprocedure)) = 0
+     OR position('TG_TABLE_NAME=''content''' IN pg_get_functiondef('public.skillor_check_content_change()'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'Integrity functions still reference old table names';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_trigger t
     JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
