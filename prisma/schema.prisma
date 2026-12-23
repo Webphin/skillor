@@ -38,7 +38,7 @@ model SkillorAsset {
   mime String
   referenceText String @map("reference_text")
   bodies SkillorBody[]
-  @@map("skillor_asset")
+  @@map("assets")
 }
 
 model SkillorContent {
@@ -65,7 +65,7 @@ model SkillorContent {
   @@unique([id, kind])
   @@index([kind, publication, publishedAt(sort: Desc), publicId], map: "skillor_content_catalogue_idx")
   @@index([classification], type: Gin, map: "skillor_content_classification_idx")
-  @@map("skillor_content")
+  @@map("content")
 }
 
 model SkillorBody {
@@ -93,7 +93,7 @@ model SkillorModule {
   publication String
   lessons SkillorLesson[]
   @@unique([courseId, position])
-  @@map("skillor_module")
+  @@map("course_modules")
 }
 
 model SkillorLesson {
@@ -105,7 +105,7 @@ model SkillorLesson {
   position Int
   @@unique([contentId, kind])
   @@unique([moduleId, position])
-  @@map("skillor_lesson")
+  @@map("course_lessons")
 }
 
 model SkillorWebinar {
@@ -129,7 +129,7 @@ model SkillorRegistration {
   webinar SkillorWebinar @relation(fields: [webinarId], references: [contentId], onDelete: NoAction, onUpdate: NoAction)
   @@id([webinarId, authSubject])
   @@index([authSubject], map: "skillor_registration_subject_idx")
-  @@map("skillor_registration")
+  @@map("webinar_registrations")
 }
 
 model SkillorLegacyRecord {
@@ -165,5 +165,5 @@ model SkillorAccount {
   pictureUrl String? @map("picture_url")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
-  @@map("skillor_account")
+  @@map("accounts")
 }
