@@ -1,0 +1,29 @@
+name: SK-010 development naming cutover (manual approval)
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Type APPLY-SK010-NAMING-DEVELOPMENT only after validated backup and coordinated review downtime'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: skillor-development-schema
+  cancel-in-progress: false
+jobs:
+  naming:
+    if: github.repository == 'Webphin/skillor' && github.ref == 'refs/heads/development' && inputs.approval == 'APPLY-SK010-NAMING-DEVELOPMENT'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: skillor-development-naming
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Apply approved development-only naming transaction
+        env:
+          SKILLOR_DEVELOPMENT_DIRECT_URL: ${{ secrets.SKILLOR_DEVELOPMENT_DIRECT_URL }}
+          SKILLOR_NAMING_APPROVAL: ${{ inputs.approval }}
+        run: node engineering/sk010/apply-naming.mjs
