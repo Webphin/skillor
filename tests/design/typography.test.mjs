@@ -6,3 +6,11 @@ for(const [path,expected] of Object.entries(manifest.gitBlobHashes))test('exact 
 test('only four local font faces, correct styles, swap, no CDN',()=>{const f=read('app/assets/scss/_fonts.scss');assert.equal((f.match(/@font-face/g)||[]).length,4);assert.equal((f.match(/font-display:\s*swap/g)||[]).length,4);assert.equal((f.match(/font-style:\s*italic/g)||[]).length,2);assert.doesNotMatch(f,/https?:\/\//);for(const p of Object.keys(manifest.gitBlobHashes).filter(x=>x.endsWith('.woff2')))assert.ok(f.includes(p.slice(6)));});
 test('approved roles and responsive editorial measures',()=>{const css=read('app/assets/scss/_typography.scss');assert.match(css,/--sk-font-ui: Inter/);assert.match(css,/--sk-font-editorial: var\(--sk-font-ui\)/);assert.match(css,/72ch/);assert.match(css,/font-optical-sizing: auto/);assert.match(css,/tabular-nums/);assert.match(css,/line-height: 1.75/);});
 test('locked official Vue package and centralized accessible icon wrapper',()=>{const pkg=JSON.parse(read('package.json')),lock=JSON.parse(read('package-lock.json'));assert.equal(pkg.dependencies['@phosphor-icons/vue'],'2.2.1');assert.equal(lock.packages['node_modules/@phosphor-icons/vue'].version,'2.2.1');assert.equal(lock.packages['node_modules/sass'].version,pkg.devDependencies.sass);const c=read('app/components/SkillorIcon.vue');assert.match(c,/from '@phosphor-icons\/vue'/);assert.match(c,/aria-hidden="true"/);assert.doesNotMatch(c,/v-html|https?:\/\//);});
+
+test('global editorial token resolves to sans-serif without changing CTA layout or copy',()=>{
+  const css=read('app/assets/scss/_typography.scss')
+  assert.match(css,/--sk-font-ui:\s*Inter[^;]*sans-serif/)
+  assert.match(css,/--sk-font-editorial:\s*var\(--sk-font-ui\)/)
+  assert.doesNotMatch(css,/--sk-font-editorial:[^;]*serif;/)
+  assert.match(css,/\.sk-editorial\s*\{\s*font-family:\s*var\(--sk-font-editorial\)/)
+})
