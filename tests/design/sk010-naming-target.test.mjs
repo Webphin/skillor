@@ -35,3 +35,15 @@ test('approved runner requires postflight acceptance before success', () => {
   assert.match(source, /acceptance\.status !== 0/)
   assert.match(source, /do not resume writes/)
 })
+
+test('read-only preflight runs before naming and fails closed', () => {
+  const source=readFileSync(new URL('../../engineering/sk010/apply-naming.mjs',import.meta.url),'utf8')
+  const preflight=readFileSync(new URL('../../engineering/sk010/preflight-naming.sql',import.meta.url),'utf8')
+  assert.ok(source.indexOf('preflight-naming.sql')<source.indexOf('naming-development.sql'))
+  assert.match(source,/preflight\.status !== 0/)
+  assert.match(preflight,/BEGIN READ ONLY;/)
+  assert.match(preflight,/COMMIT;/)
+  assert.match(preflight,/article identity parity failed/)
+  assert.match(preflight,/integrity function missing/)
+  assert.doesNotMatch(preflight,/\b(?:ALTER|CREATE|DROP|INSERT|UPDATE|DELETE|TRUNCATE)\s+(?:TABLE|INTO|FROM|SCHEMA|FUNCTION|VIEW|public\.)/i)
+})
