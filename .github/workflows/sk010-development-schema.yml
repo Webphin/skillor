@@ -19,5 +19,5 @@ jobs:
           node-version: '24'
       - name: Apply verified development migration
         env:
-          SKILLOR_DEVELOPMENT_DIRECT_URL: ${{ secrets.SKILLOR_DEVELOPMENT_DIRECT_URL }}
+          SKILLOR_DEVELOPMENT_DIRECT_URL: ${{ secrets.DIRECT_URL }}
         run: node engineering/sk010/migrate.mjs
