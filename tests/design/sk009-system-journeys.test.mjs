@@ -101,3 +101,16 @@ test('numerical learning exercises have correct independently recomputed answers
   assert.match(systemExercises.resources.selfCheck,/25%/)
   assert.match(systemExercises.resources.selfCheck,/Dividing by zero is undefined/)
 })
+
+test('slow navigation receives accessible feedback without flashing on fast routes',()=>{
+  const app=readFileSync(new URL('../../app/app.vue',import.meta.url),'utf8')
+  const status=readFileSync(new URL('../../app/components/AppNavigationStatus.vue',import.meta.url),'utf8')
+  assert.match(app,/<AppNavigationStatus\s*\/>/)
+  assert.match(status,/router\.beforeEach/)
+  assert.match(status,/router\.afterEach\(reset\)/)
+  assert.match(status,/router\.onError\(reset\)/)
+  assert.match(status,/setTimeout\(\(\) => \{ navigating\.value = true \}, 180\)/)
+  assert.match(status,/role="status" aria-live="polite" aria-atomic="true"/)
+  assert.match(status,/@media\(prefers-reduced-motion:reduce\)/)
+  assert.match(status,/onUnmounted\(\(\) =>/)
+})
