@@ -428,7 +428,7 @@ try{
  }
  await send('Page.navigate',{url:origin+'/not-a-page'});
  await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('#error-title')"),'Error page did not render');
- await assertClosingCta(null);
+ await assertClosingCta('/');
  await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
  await eventually(()=>evaluate("location.pathname==='/' && !!document.querySelector('.new-home h1')"),'Error recovery CTA did not return home');
  console.log('CLOSING_CTA_ACCEPTANCE',{staticRoutes:13,detailTypes:6,lesson:true,signIn:true,errorRecovery:true,singleAction:true,lastBeforeFooter:true});
