@@ -19,25 +19,23 @@ const consumers = [
   'engineering/sk010/publish.mjs',
   'engineering/sk010/verify-repository.mjs',
 ]
-test('SK-010 naming migration is explicitly fail-closed while old discovery exists', () => {
+test('SK-010 naming migration requires the existing discovery view', () => {
   const sql = file('engineering/sk010/naming-development.sql')
   assert.match(sql, /to_regclass\('public\.skillor_discovery'\) IS NOT NULL/)
-  assert.match(sql, /RAISE EXCEPTION 'SK-010 naming blocked:/)
+  assert.match(sql, /RAISE EXCEPTION 'SK-010 naming: discovery view missing'/)
   assert.match(sql, /BEGIN;/)
   assert.match(sql, /COMMIT;/)
 })
-test('Prisma maps renamed tables, but reports remaining runtime raw SQL dependencies', () => {
+test('Prisma and active raw SQL use renamed tables', () => {
   const schema = file('prisma/schema.prisma')
   for (const [oldName, newName] of mappings) {
     assert.ok(schema.includes('@@map("' + newName + '")'), newName + ' Prisma mapping missing')
     assert.ok(!schema.includes('@@map("' + oldName + '")'), oldName + ' Prisma mapping still active')
   }
-  const pending = consumers.flatMap(path => {
+  for (const path of consumers) {
     const source = file(path)
-    return mappings.filter(([oldName]) => new RegExp('\\b' + oldName + '\\b').test(source))
-      .map(([oldName]) => path + ': ' + oldName)
-  })
-  // This is a staging test: once the remaining dependencies are removed,
-  // replace this diagnostic with a zero-dependency acceptance assertion.
-  assert.ok(pending.length > 0, 'Update test to require zero old SQL dependencies')
+    for (const [oldName] of mappings) {
+      assert.ok(!source.includes('public.' + oldName), path + ' still uses ' + oldName)
+    }
+  }
 })
