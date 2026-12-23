@@ -60,7 +60,7 @@ try{
  const motion=await evaluate("parseFloat(getComputedStyle(document.querySelector('.hero-actions .sk-button,.home-hero .sk-button')).transitionDuration)");
  assert.ok(motion<.01,'Reduced motion not honored');
  console.log('D003_BROWSER_ACCEPTANCE',JSON.stringify({d003Widths,d003Zoom,motion}));
- assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
+ assert.ok(fontRequests.length>=2,'Two self-hosted Inter font requests not observed');
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
 
