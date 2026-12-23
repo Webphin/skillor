@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { journeyFor } from '~~/shared/site/system-journeys'
-import type { LearningSystem } from '~~/shared/site/system-journeys'
-const props = defineProps<{ system: LearningSystem }>()
+import type { SystemLearningJourneyProps } from '../../types/system-journeys.ts'
+const props = defineProps<SystemLearningJourneyProps>()
 const journey = computed(() => journeyFor(props.system))
 </script>
 
