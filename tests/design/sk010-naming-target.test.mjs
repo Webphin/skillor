@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { namingTarget } from '../../engineering/sk010/apply-naming.mjs'
 
@@ -26,4 +27,11 @@ test('naming cutover requires explicit development workflow approval', () => {
   ]) {
     assert.throws(() => namingTarget({ ...valid, [key]: value }), key)
   }
+})
+
+test('approved runner requires postflight acceptance before success', () => {
+  const source = readFileSync(new URL('../../engineering/sk010/apply-naming.mjs', import.meta.url), 'utf8')
+  assert.match(source, /verify-naming\.sql/)
+  assert.match(source, /acceptance\.status !== 0/)
+  assert.match(source, /do not resume writes/)
 })
