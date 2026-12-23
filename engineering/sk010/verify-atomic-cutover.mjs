@@ -44,4 +44,18 @@ const disabled = executeMigration(pg, 'ALTER TABLE public.skillor_body DISABLE T
 assert.notEqual(disabled.status, 0)
 assert.match(disabled.stderr, /integrity enforcement missing or disabled/)
 assert.equal(query("SELECT tgenabled FROM pg_trigger WHERE tgrelid='public.skillor_body'::regclass AND tgname='skillor_complete_body'"), 'O')
+// A stale writer must fail even without taking the advisory lock.
+for (const statement of [
+  'UPDATE skillor_d005_review.article SET title=title',
+  'DELETE FROM skillor_d005_review.article WHERE false',
+  'UPDATE public."User" SET name=name',
+]) {
+  const rejected = spawnSync('psql', ['-X','-v','ON_ERROR_STOP=1','-c',statement], {
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, ...pg },
+    encoding: 'utf8', timeout: 10000,
+  })
+  assert.notEqual(rejected.status, 0)
+  assert.match(rejected.stderr, /Legacy development storage is retired/)
+}
+assert.equal(query('SELECT count(*) FROM skillor_d005_review.article'), sourceCount)
 console.log('Atomic rollback, partial-cutover refusal, source preservation, integrity validation and replay passed')
