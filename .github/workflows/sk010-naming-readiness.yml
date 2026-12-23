@@ -29,7 +29,7 @@ jobs:
           import {readFileSync} from 'node:fs'
           import assert from 'node:assert/strict'
           const sql=readFileSync('engineering/sk010/naming-development.sql','utf8')
-          assert.match(sql,/current_database\(\) <> 'neondb'/)
+          assert.match(sql,/current_database\(\) NOT IN \('neondb','skillor_test'\)/)
           assert.match(sql,/SELECT pg_advisory_xact_lock\(705010\)/)
           assert.match(sql,/BEGIN;/)
           assert.match(sql,/COMMIT;/)
