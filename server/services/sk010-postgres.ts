@@ -20,7 +20,7 @@ async function body(db: DatabaseClient, type: ContentRecord['type'], id: string)
      d.language, d.level, d.format, d.starts_at AS "startsAt", d.ends_at AS "endsAt",
      d.time_zone AS "timeZone", d.cancelled
    FROM public.skillor_discovery d
-   JOIN public.skillor_content c ON c.public_id = d.public_id
+   JOIN public.content c ON c.public_id = d.public_id
    JOIN public.skillor_body b ON b.content_id = c.id
    WHERE d.type = ${type} AND d.public_id = ${id}::uuid
  `
@@ -63,7 +63,7 @@ export function createSk010Postgres(prisma: PrismaClient, guard: () => void) {
    const rows=await list(tx),record=rows.find(r=>r.publicId===id)
    if(!record)return null
    const content=await body(tx,record.type,id);if(!content?.assetId)return null
-   const assets=await tx.$queryRaw<DownloadableAsset[]>`SELECT filename,mime,reference_text AS text FROM public.skillor_asset WHERE id=${content.assetId}::uuid`
+   const assets=await tx.$queryRaw<DownloadableAsset[]>`SELECT filename,mime,reference_text AS text FROM public.assets WHERE id=${content.assetId}::uuid`
    return assets[0]||null
   },{isolationLevel:'RepeatableRead'})
  },
@@ -75,14 +75,14 @@ export function createSk010Postgres(prisma: PrismaClient, guard: () => void) {
   },{isolationLevel:'RepeatableRead'})
  },
  async register(publicId:string,subject:string,db:DatabaseClient=prisma){
-  guard();return db.$executeRaw`INSERT INTO public.skillor_registration(webinar_id,auth_subject)
-   SELECT c.id,${subject} FROM public.skillor_content c JOIN public.skillor_webinar w ON w.content_id=c.id
+  guard();return db.$executeRaw`INSERT INTO public.webinar_registrations(webinar_id,auth_subject)
+   SELECT c.id,${subject} FROM public.content c JOIN public.skillor_webinar w ON w.content_id=c.id
    WHERE c.public_id=${publicId}::uuid AND c.publication='published' AND w.verified_at IS NOT NULL
      AND w.ends_at>now() AND NOT w.cancelled ON CONFLICT DO NOTHING`
  },
  async registered(publicId:string,subject:string){
-  guard();const rows=await prisma.$queryRaw<WebinarRegistrationResponse[]>`SELECT EXISTS(SELECT 1 FROM public.skillor_registration r JOIN public.skillor_webinar w ON w.content_id=r.webinar_id
-   JOIN public.skillor_content c ON c.id=w.content_id WHERE c.public_id=${publicId}::uuid
+  guard();const rows=await prisma.$queryRaw<WebinarRegistrationResponse[]>`SELECT EXISTS(SELECT 1 FROM public.webinar_registrations r JOIN public.skillor_webinar w ON w.content_id=r.webinar_id
+   JOIN public.content c ON c.id=w.content_id WHERE c.public_id=${publicId}::uuid
    AND c.publication='published' AND w.verified_at IS NOT NULL AND w.ends_at>now()
    AND NOT w.cancelled AND r.auth_subject=${subject}) AS registered`
   return rows[0]?.registered===true
