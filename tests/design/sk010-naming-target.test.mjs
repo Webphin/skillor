@@ -1,0 +1,29 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { namingTarget } from '../../engineering/sk010/apply-naming.mjs'
+
+const valid = {
+  GITHUB_REPOSITORY: 'Webphin/skillor',
+  GITHUB_REF: 'refs/heads/development',
+  GITHUB_EVENT_NAME: 'workflow_dispatch',
+  SKILLOR_NAMING_APPROVAL: 'APPLY-SK010-NAMING-DEVELOPMENT',
+  SKILLOR_DEVELOPMENT_DIRECT_URL:
+    'postgresql://dev-user:dummy-secret@ep-weathered-night-bifo1gns.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=verify-full',
+}
+
+test('naming cutover requires explicit development workflow approval', () => {
+  const pg = namingTarget(valid)
+  assert.equal(pg.PGHOST, 'ep-weathered-night-bifo1gns.c-5.ap-southeast-1.aws.neon.tech')
+  assert.equal(pg.PGSSLMODE, 'verify-full')
+  for (const [key, value] of [
+    ['GITHUB_REF', 'refs/heads/main'],
+    ['GITHUB_EVENT_NAME', 'push'],
+    ['GITHUB_REPOSITORY', 'Other/skillor'],
+    ['SKILLOR_NAMING_APPROVAL', 'yes'],
+    ['SKILLOR_DEVELOPMENT_DIRECT_URL', 'postgresql://user:pass@production.example.com/neondb?sslmode=require'],
+    ['SKILLOR_DEVELOPMENT_DIRECT_URL', 'postgresql://user:pass@ep-weathered-night-bifo1gns.c-5.ap-southeast-1.aws.neon.tech/production?sslmode=require'],
+    ['SKILLOR_DEVELOPMENT_DIRECT_URL', 'postgresql://user:pass@ep-weathered-night-bifo1gns.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=disable'],
+  ]) {
+    assert.throws(() => namingTarget({ ...valid, [key]: value }), key)
+  }
+})
