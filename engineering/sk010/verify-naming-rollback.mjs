@@ -27,7 +27,9 @@ const deliberate=psql('BEGIN;\n'+body+
 assert.notEqual(deliberate.status,0,'Injected failure must abort naming transaction')
 const checks=[...expected.map(n=>`to_regclass('public.${n}') IS NOT NULL`),
   ...rejected.map(n=>`to_regclass('public.${n}') IS NULL`),
-  "NOT EXISTS (SELECT 1 FROM public.skillor_schema_revision WHERE revision='sk010-naming-v1')"]
+  "NOT EXISTS (SELECT 1 FROM public.skillor_schema_revision WHERE revision='sk010-naming-v1')",
+  "position('public.skillor_content' IN pg_get_functiondef('public.skillor_assert_complete(uuid)'::regprocedure)) > 0",
+  "position('TG_TABLE_NAME=''skillor_content''' IN pg_get_functiondef('public.skillor_check_content_change()'::regprocedure)) > 0"]
 const result=psql('SELECT ('+checks.join(' AND ')+')::text;')
 assert.equal(result.status,0,'Rollback inspection failed')
 assert.equal(result.stdout.trim(),'true','Naming rollback left partial state')
