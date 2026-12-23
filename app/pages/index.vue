@@ -102,7 +102,7 @@ const handbookCurrent = useSectionProgress(() => handbookContents.map(item => it
     <section class="home-section featured-section" aria-labelledby="featured-heading">
       <SkContainer>
         <div class="section-heading">
-          <div><h2 id="featured-heading">{{ config.public.reviewPublicOnly || config.public.reviewAuth ? 'Development reference content' : 'Explore available learning material' }}</h2><p class="section-intro">{{ config.public.reviewPublicOnly || config.public.reviewAuth ? 'Illustrative review records, not a production catalogue or live event listing.' : 'Discover available material from across the platform.' }}</p></div>
+          <div><h2 id="featured-heading">{{ config.public.reviewPublicOnly || config.public.reviewAuth ? 'Preview learning material' : 'Explore available learning material' }}</h2><p class="section-intro">{{ config.public.reviewPublicOnly || config.public.reviewAuth ? 'Illustrative review records, not a production catalogue or live event listing.' : 'Discover available material from across the platform.' }}</p></div>
           <NuxtLink to="/search" class="section-link">Search all content <SkillorIcon name="arrow" :size="18" /></NuxtLink>
         </div>
         <div v-if="loading" class="content-placeholder" aria-busy="true" role="status"><p>Loading available material…</p></div>
