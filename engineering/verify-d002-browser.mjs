@@ -41,7 +41,7 @@ try{
    const editorial=getComputedStyle(sample).fontFamily;sample.remove();
    return {loaded,body:getComputedStyle(document.body).fontFamily,editorial,buttonHeight:action?.getBoundingClientRect().height??0,mainCount:document.querySelectorAll('main').length,h1Count:document.querySelectorAll('main h1').length,legacyViews:document.querySelectorAll('.foundation,.review-switch,.d001-review,.specimen,.destination-index').length,links:[...root.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}
  })()`);
- assert.ok(facts.loaded.every(Boolean));assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);
+ assert.ok(facts.loaded.every(Boolean));assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Inter/);
  assert.ok(facts.buttonHeight>=44,'Usable homepage action');assert.equal(facts.mainCount,1);assert.equal(facts.h1Count,1);assert.equal(facts.legacyViews,0);
  for(const path of ['/courses','/articles','/careers','/projects','/webinars','/resources'])assert.ok(facts.links.includes(path),'Home lacks '+path);
  for(const [path,method,status] of [['/api/v1/health','GET',200],['/api/v1/health','HEAD',200],['/auth/login','GET',503],['/api/private','GET',503],['/','POST',503]]){
