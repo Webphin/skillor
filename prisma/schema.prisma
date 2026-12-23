@@ -25,3 +25,145 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+model SkillorSchemaRevision {
+  revision String @id
+  appliedAt DateTime @default(now()) @map("applied_at") @db.Timestamptz(6)
+  @@map("skillor_schema_revision")
+}
+
+model SkillorAsset {
+  id String @id @db.Uuid
+  filename String
+  mime String
+  referenceText String @map("reference_text")
+  bodies SkillorBody[]
+  @@map("skillor_asset")
+}
+
+model SkillorContent {
+  id String @id @db.Uuid
+  publicId String @unique @map("public_id") @db.Uuid
+  kind String
+  slug String
+  title String
+  summary String
+  classification String[] @default([])
+  publication String
+  access String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  language String?
+  level String?
+  format String?
+  legacyRecords SkillorLegacyRecord[]
+  body SkillorBody?
+  modules SkillorModule[]
+  lesson SkillorLesson?
+  webinar SkillorWebinar?
+  @@unique([id, kind])
+  @@index([kind, publication, publishedAt(sort: Desc), publicId], map: "skillor_content_catalogue_idx")
+  @@index([classification], type: Gin, map: "skillor_content_classification_idx")
+  @@map("skillor_content")
+}
+
+model SkillorBody {
+  contentId String @id @map("content_id") @db.Uuid
+  kind String
+  content SkillorContent @relation(fields: [contentId, kind], references: [id, kind], onDelete: NoAction, onUpdate: NoAction)
+  markdown String
+  assetId String? @map("asset_id") @db.Uuid
+  asset SkillorAsset? @relation(fields: [assetId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  practice Json @default("[]")
+  notesMarkdown String? @map("notes_markdown")
+  solutionMarkdown String? @map("solution_markdown")
+  @@unique([contentId, kind])
+  @@index([assetId], map: "skillor_body_asset_idx")
+  @@map("skillor_body")
+}
+
+model SkillorModule {
+  id String @id @db.Uuid
+  courseId String @map("course_id") @db.Uuid
+  courseKind String @default("course") @map("course_kind")
+  course SkillorContent @relation(fields: [courseId, courseKind], references: [id, kind], onDelete: NoAction, onUpdate: NoAction)
+  title String
+  position Int
+  publication String
+  lessons SkillorLesson[]
+  @@unique([courseId, position])
+  @@map("skillor_module")
+}
+
+model SkillorLesson {
+  contentId String @id @map("content_id") @db.Uuid
+  kind String @default("lesson")
+  content SkillorContent @relation(fields: [contentId, kind], references: [id, kind], onDelete: NoAction, onUpdate: NoAction)
+  moduleId String @map("module_id") @db.Uuid
+  module SkillorModule @relation(fields: [moduleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  position Int
+  @@unique([contentId, kind])
+  @@unique([moduleId, position])
+  @@map("skillor_lesson")
+}
+
+model SkillorWebinar {
+  contentId String @id @map("content_id") @db.Uuid
+  kind String @default("webinar")
+  content SkillorContent @relation(fields: [contentId, kind], references: [id, kind], onDelete: NoAction, onUpdate: NoAction)
+  startsAt DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt DateTime @map("ends_at") @db.Timestamptz(6)
+  timeZone String @map("time_zone")
+  cancelled Boolean @default(false)
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+  registrations SkillorRegistration[]
+  @@unique([contentId, kind])
+  @@map("skillor_webinar")
+}
+
+model SkillorRegistration {
+  webinarId String @map("webinar_id") @db.Uuid
+  authSubject String @map("auth_subject")
+  registeredAt DateTime @default(now()) @map("registered_at") @db.Timestamptz(6)
+  webinar SkillorWebinar @relation(fields: [webinarId], references: [contentId], onDelete: NoAction, onUpdate: NoAction)
+  @@id([webinarId, authSubject])
+  @@index([authSubject], map: "skillor_registration_subject_idx")
+  @@map("skillor_registration")
+}
+
+model SkillorLegacyRecord {
+  id String @id @db.Uuid
+  publicId String @unique @map("public_id") @db.Uuid
+  kind String
+  parentId String? @map("parent_id") @db.Uuid
+  parent SkillorLegacyRecord? @relation("LegacyHierarchy", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children SkillorLegacyRecord[] @relation("LegacyHierarchy")
+  currentContentId String? @map("current_content_id") @db.Uuid
+  currentContent SkillorContent? @relation(fields: [currentContentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payload Json
+  markdown String
+  registrations SkillorLegacyRegistration[]
+  @@index([currentContentId], map: "skillor_legacy_current_idx")
+  @@map("skillor_legacy_record")
+}
+
+model SkillorLegacyRegistration {
+  webinarId String @map("webinar_id") @db.Uuid
+  authSubject String @map("auth_subject")
+  registeredAt DateTime @map("registered_at") @db.Timestamptz(6)
+  webinar SkillorLegacyRecord @relation(fields: [webinarId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([webinarId, authSubject])
+  @@map("skillor_legacy_registration")
+}
+
+model SkillorAccount {
+  id String @id @default(cuid())
+  authSubject String @unique @map("auth_subject")
+  email String?
+  displayName String? @map("display_name")
+  pictureUrl String? @map("picture_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@map("skillor_account")
+}

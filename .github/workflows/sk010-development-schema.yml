@@ -1,0 +1,23 @@
+name: Development schema reconstruction
+on:
+  push:
+    branches: [development]
+permissions:
+  contents: read
+concurrency:
+  group: skillor-development-schema
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.repository == 'Webphin/skillor' && github.ref == 'refs/heads/development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Apply verified development migration
+        env:
+          SKILLOR_DEVELOPMENT_DIRECT_URL: ${{ secrets.DIRECT_URL }}
+        run: node engineering/sk010/migrate.mjs

@@ -1,11 +1,12 @@
+import { classify } from './editorial.ts'
 // D004 public discovery and URL contracts. The later persistence adapter owns
 // authoritative record retrieval. This module never exposes protected bodies.
-import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes } from './navigation.ts'
+import { boundedQuery, contentPath, isPublicId, isSlug, lessonPath, searchTypes, sectionFor } from './navigation.ts'
 
 import type { SearchType, SectionKey } from '../../types/navigation.ts'
 import type { PublicRecord, SearchRequest, PublicResult, DetailRequest, SearchPage, DetailResolution } from '../../types/discovery.ts'
 const sectionByType: Record<SearchType, SectionKey> = {
-  course:'learn', lesson:'learn', article:'articles', career:'careers',
+  course:'courses', lesson:'courses', article:'articles', career:'careers',
   project:'projects', webinar:'webinars', resource:'resources'
 }
 const isType = (v: unknown): v is SearchType => typeof v === 'string' && (searchTypes as readonly string[]).includes(v)
@@ -17,7 +18,7 @@ export function normalizeSearch(input: Record<string, unknown>, scope: SectionKe
   const page = typeof input.page==='string' && /^[1-9][0-9]{0,3}$/.test(input.page) ? Math.min(Number(input.page),100) : 1
   const category=typeof input.category==='string'?input.category.trim().slice(0,120):''
   const eventStatus=scope==='webinars'&&(input.eventStatus==='upcoming'||input.eventStatus==='previous')?input.eventStatus:undefined
-  return { q:boundedQuery(input.q), type, scope, page,...(category?{category}:{}),...(eventStatus?{eventStatus}:{}) }
+  return { ...(scope === 'articles' && (input.order === 'az' || input.order === 'oldest') ? { order: input.order } : {}), q:boundedQuery(input.q), type, scope, page,...(category?{category}:{}),...(eventStatus?{eventStatus}:{}) }
 }
 export function discoverable(r: PublicRecord, allowDevelopment=false): boolean {
   return r.publication==='published' && (r.visibility==='reviewed'||allowDevelopment&&r.visibility==='development') && isType(r.type) &&
@@ -63,15 +64,27 @@ export function searchRecords(records: readonly PublicRecord[], req: SearchReque
       : undefined
     // A lesson without a discoverable parent is neither a result nor a facet source.
     if (record.type === 'lesson' && !parent) continue
-    for (const category of record.classification) categories.add(category)
-    if (req.category && !record.classification.includes(req.category)) continue
+    const facets = record.type === 'article' ? classify(record.classification).subjects : record.classification
+    for (const category of facets) categories.add(category)
+    if (req.category && !facets.includes(req.category)) continue
     if (req.eventStatus && record.eventStatus !== req.eventStatus) continue
     if (q && ![record.title, record.summary, ...record.classification].some(value => value.toLowerCase().includes(q))) continue
     const result = projectRecord(record, parent)
     if (result) results.push(result)
   }
 
-  results.sort((a, b) => Number(b.title.toLowerCase().includes(q)) - Number(a.title.toLowerCase().includes(q)) || a.title.localeCompare(b.title) || a.url.localeCompare(b.url))
+  if (req.scope === 'articles') {
+    const times = new Map(published.map(row => [row.publicId, Date.parse(row.publishedAt || '') || 0]))
+    const date = (item: PublicResult) => times.get(item.url.split('/')[2] || '') || 0
+    results.sort((a, b) => {
+      const first = date(a), second = date(b)
+      if (req.order !== 'az' && first !== second) {
+        if (!first || !second) return first ? -1 : 1
+        return req.order === 'oldest' ? first - second : second - first
+      }
+      return req.order === 'az' ? a.title.localeCompare(b.title) || a.url.localeCompare(b.url) : a.url.localeCompare(b.url)
+    })
+  } else results.sort((a, b) => Number(b.title.toLowerCase().includes(q)) - Number(a.title.toLowerCase().includes(q)) || a.title.localeCompare(b.title) || a.url.localeCompare(b.url))
   const lastPage = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
   const page = Math.min(Number.isInteger(req.page) && req.page > 0 ? req.page : 1, lastPage)
   const start = (page - 1) * PAGE_SIZE
@@ -81,7 +94,7 @@ export function resolveDetail(records: readonly PublicRecord[], req: DetailReque
   const missing={status:'not-found' as const}
   if(!isSection(req.section)||!isPublicId(req.publicId)||!isSlug(req.slug))return missing
   const nested=req.coursePublicId!==undefined||req.courseSlug!==undefined
-  if(nested&&(req.section!=='learn'||!isPublicId(req.coursePublicId)||!isSlug(req.courseSlug)))return missing
+  if(nested&&(req.section!=='courses'||!isPublicId(req.coursePublicId)||!isSlug(req.courseSlug)))return missing
   const r=records.find(item=>discoverable(item,allowDevelopment)&&sectionByType[item.type]===req.section&&
     item.publicId.toLowerCase()===req.publicId.toLowerCase()&&(nested?item.type==='lesson':item.type!=='lesson'))
   if(!r)return missing
@@ -90,10 +103,10 @@ export function resolveDetail(records: readonly PublicRecord[], req: DetailReque
   const parent=r.type==='lesson'?parentOf(r,records,allowDevelopment):undefined
   if(nested&&(!parent||parent.publicId.toLowerCase()!==req.coursePublicId?.toLowerCase()))return missing
   const protectedContent=r.access==='authenticated'||parent?.access==='authenticated'
-  const requested=nested?'/learn/'+req.coursePublicId+'/'+req.courseSlug+'/lessons/'+req.publicId+'/'+req.slug:'/'+req.section+'/'+req.publicId+'/'+req.slug
+  const requested=nested?'/courses/'+req.coursePublicId+'/'+req.courseSlug+'/lessons/'+req.publicId+'/'+req.slug:'/'+req.section+'/'+req.publicId+'/'+req.slug
   if(protectedContent&&!authenticated)return {status:'sign-in' as const,returnTo:result.url}
   if(requested!==result.url)return {status:'redirect' as const,location:result.url}
-  const sectionLabel=({learn:'Learn',articles:'Articles',careers:'Careers',projects:'Projects',webinars:'Webinars',resources:'Resources'} as const)[req.section]
-  const breadcrumbs=[{label:'Home',to:'/'},{label:sectionLabel,to:'/'+req.section},...(parent?[{label:parent.title,to:contentPath('learn',parent.publicId,parent.slug)}]:[]),{label:result.title}]
+  const destination=sectionFor(req.section)
+  const breadcrumbs=[{label:'Home',to:'/'},{label:destination.label,to:destination.path},...(parent?[{label:parent.title,to:contentPath('courses',parent.publicId,parent.slug)}]:[]),{label:result.title}]
   return {status:'found' as const,metadata:result,breadcrumbs}
 }

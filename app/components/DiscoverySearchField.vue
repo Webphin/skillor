@@ -225,35 +225,32 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.discovery-field { position:relative; min-width:0; width:100%; max-width:57rem; }
-.discovery-field-form { display:flex; align-items:center; gap:var(--sk-space-2); min-height:3.5rem; padding:.35rem .45rem .35rem .9rem; background:var(--sk-canvas); border:1px solid var(--sk-control-border); border-radius:.85rem; color:var(--sk-heading); }
+.discovery-field { position:relative; width:100%; min-width:0; max-width:57rem; }
+.discovery-field-form { display:flex; align-items:center; gap:.65rem; min-height:3.5rem; padding:.35rem .4rem .35rem 1rem; color:var(--sk-heading); background:var(--sk-canvas); border:1px solid var(--sk-control-border); border-radius:var(--sk-radius-control); transition:box-shadow var(--sk-motion-fast),border-color var(--sk-motion-fast); }
 .discovery-field-form:focus-within { border-color:var(--sk-action); box-shadow:0 0 0 3px var(--sk-surface-selected); }
-.discovery-field-form input { flex:1 1 0; min-width:0; width:100%; border:0; outline:none; background:transparent; color:var(--sk-heading); font:inherit; }
+.discovery-field-form input { flex:1 1 0; width:100%; min-width:0; border:0; outline:0; background:transparent; color:inherit; font:inherit; }
 .discovery-field-form input::placeholder { color:var(--sk-text-muted); opacity:1; }
 .discovery-field-form input::-webkit-search-cancel-button { display:none; }
 .discovery-field-icon { color:var(--sk-text-muted); flex:none; }
-.discovery-icon-button { display:grid; place-items:center; flex:none; border:0; border-radius:50%; background:transparent; color:var(--sk-heading); cursor:pointer; inline-size:2.5rem; block-size:2.5rem; padding:0; }
+.discovery-icon-button { display:grid; place-items:center; flex:none; inline-size:2.5rem; block-size:2.5rem; padding:0; border:0; border-radius:var(--sk-radius-control); background:transparent; color:var(--sk-heading); cursor:pointer; }
 .discovery-icon-button:hover { background:var(--sk-surface-selected); color:var(--sk-action); }
-.discovery-submit { flex:none; background:var(--sk-action); color:var(--sk-action-text); border:0; border-radius:.6rem; padding:.65rem 1.15rem; min-height:2.65rem; font:inherit; font-weight:700; cursor:pointer; }
+.discovery-submit { flex:none; background:var(--sk-action); color:var(--sk-action-text); border:0; border-radius:.45rem; padding:.65rem 1.15rem; min-height:2.65rem; font:inherit; font-weight:650; cursor:pointer; }
 .discovery-submit:hover { background:var(--sk-action-hover); }
-.discovery-field--header .discovery-field-form { min-height:2.85rem; padding:.1rem .4rem; border-radius:999px; font-size:.925rem; background:var(--sk-surface); }
-.discovery-field--header .discovery-field-form:focus-within { background:var(--sk-canvas); }
-.discovery-suggestions { position:absolute; z-index:5; top:calc(100% + .5rem); inset-inline:0; background:var(--sk-canvas); border:1px solid var(--sk-border); box-shadow:var(--sk-shadow-overlay); border-radius:.9rem; padding:.55rem; max-height:min(55vh,29rem); overflow:auto; }
-.discovery-panel-label { margin:.3rem .7rem .5rem; font-size:.8rem; color:var(--sk-text-muted); font-weight:600; }
+.discovery-field--header .discovery-field-form { min-height:2.8rem; padding:.1rem .4rem .1rem .7rem; background:var(--sk-surface); border-color:var(--sk-border); font-size:.9rem; }
+.discovery-field--header .discovery-field-form:focus-within { background:var(--sk-canvas); border-color:var(--sk-action); }
+.discovery-suggestions { position:absolute; z-index:5; top:calc(100% + .6rem); inset-inline:0; border:1px solid var(--sk-border); background:var(--sk-canvas); border-radius:var(--sk-radius-card); box-shadow:var(--sk-shadow-overlay); max-height:min(55vh,29rem); overflow:auto; padding:.55rem; animation:sk-reveal var(--sk-motion-overlay) var(--sk-ease) both; }
+.discovery-panel-label { font-size:.78rem; color:var(--sk-text-muted); margin:.4rem .7rem; font-weight:600; }
 .discovery-suggestions ul { padding:0; margin:0; list-style:none; }
-.discovery-option { display:flex; align-items:center; gap:.7rem; min-width:0; padding:.65rem .7rem; min-height:3rem; cursor:pointer; border-radius:.5rem; color:var(--sk-heading); }
+.discovery-option { display:flex; gap:.8rem; align-items:center; min-width:0; min-height:3rem; padding:.7rem; border-radius:var(--sk-radius-control); color:var(--sk-heading); cursor:pointer; }
 .discovery-option:hover,.discovery-option[aria-selected=true] { background:var(--sk-surface-selected); }
 .discovery-option svg { flex:none; color:var(--sk-text-muted); }
-.discovery-option-text { display:grid; flex:1 1 0; min-width:0; gap:.15rem; overflow-wrap:anywhere; }
-.discovery-option-text strong { font-size:.93rem; font-weight:600; line-height:1.35; }
-.discovery-option-text span { color:var(--sk-text-muted); text-transform:capitalize; font-size:.78rem; }
-.discovery-message { margin:.55rem .7rem; color:var(--sk-text-muted); line-height:1.45; font-size:.875rem; }
-.discovery-all-link { display:flex; align-items:center; justify-content:space-between; gap:.5rem; width:100%; padding:.8rem .7rem; border:0; border-top:1px solid var(--sk-border); background:transparent; color:var(--sk-action); font:inherit; font-size:.9rem; font-weight:700; text-align:start; cursor:pointer; text-decoration:none; }
+.discovery-option-text { display:grid; flex:1; min-width:0; gap:.15rem; overflow-wrap:anywhere; }
+.discovery-option-text strong { font-size:.94rem; font-weight:600; line-height:1.35; }
+.discovery-option-text span,.discovery-message { color:var(--sk-text-muted); font-size:.82rem; }
+.discovery-option-text span { text-transform:capitalize; }
+.discovery-message { margin:.55rem .7rem; line-height:1.45; }
+.discovery-all-link { display:flex; align-items:center; justify-content:space-between; gap:.5rem; width:100%; padding:.85rem .7rem; border:0; border-top:1px solid var(--sk-border); background:transparent; color:var(--sk-action); font:inherit; font-size:.9rem; font-weight:650; text-align:start; cursor:pointer; text-decoration:none; }
 .discovery-all-link:hover { background:var(--sk-surface); }
 .discovery-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
-@media(max-width:24rem) {
-  .discovery-field-form { gap:.25rem; padding-inline:.4rem; }
-  .discovery-submit { padding-inline:.6rem; font-size:.9rem; }
-  .discovery-icon-button { inline-size:2.25rem; }
-}
+@media(max-width:24rem) { .discovery-field-form { gap:.25rem; padding-inline:.4rem; } .discovery-submit { padding-inline:.6rem; font-size:.9rem; } .discovery-icon-button { inline-size:2.25rem; } }
 </style>

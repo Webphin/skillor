@@ -9,12 +9,12 @@ const home: ClosingCtaContent = {
   title: 'Your next step starts with learning.',
   description: 'Choose a subject that interests you and build your understanding through structured lessons and practical examples.',
   label: 'Explore courses',
-  to: '/learn',
+  to: '/courses',
 }
 
 const pages: Record<string, ClosingCtaContent> = {
   '/': home,
-  '/learn': {
+  '/courses': {
     title: 'Ready to build a new skill?',
     description: 'Find a course that fits your interests, review its curriculum and study at a pace that works for you.',
     label: 'Browse courses',
@@ -54,13 +54,13 @@ const pages: Record<string, ClosingCtaContent> = {
     title: 'Not sure where to begin?',
     description: 'Explore structured learning paths and choose a subject that gives your next search a clearer purpose.',
     label: 'Explore courses',
-    to: '/learn',
+    to: '/courses',
   },
   '/about': {
     title: 'Make your learning more purposeful.',
     description: 'Discover how structured courses and practical examples can help you develop a deeper understanding of business.',
-    label: 'Explore learning',
-    to: '/learn',
+    label: 'Explore courses',
+    to: '/courses',
   },
   '/guidance': {
     title: 'Take the next step in your own direction.',
@@ -90,7 +90,7 @@ const pages: Record<string, ClosingCtaContent> = {
     title: 'Prefer to explore first?',
     description: 'Browse course overviews and decide what you would like to learn before signing in.',
     label: 'Browse courses',
-    to: '/learn',
+    to: '/courses',
   },
 }
 
@@ -109,10 +109,12 @@ const content = computed(() => error.value
 
 <template>
   <section class="closing-cta" aria-labelledby="closing-cta-title">
-    <SkContainer width="focused">
+    <SkContainer>
       <div class="closing-cta-content">
-        <h2 id="closing-cta-title">{{ content.title }}</h2>
-        <p>{{ content.description }}</p>
+        <div class="closing-cta-copy">
+          <h2 id="closing-cta-title">{{ content.title }}</h2>
+          <p>{{ content.description }}</p>
+        </div>
         <SkButton v-if="error" size="prominent" class="closing-cta-button" @click="clearError({ redirect: '/' })">
           {{ content.label }} <SkillorIcon name="arrow" :size="20" />
         </SkButton>
@@ -128,34 +130,12 @@ const content = computed(() => error.value
 </template>
 
 <style scoped>
-.closing-cta {
-  background: var(--sk-surface-selected);
-  border-block-start: 1px solid var(--sk-border);
-  padding-block: clamp(3.75rem, 7vw, 7rem);
-  text-align: center;
-}
-.closing-cta-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-inline-size: 48rem;
-  margin-inline: auto;
-  gap: var(--sk-space-6);
-}
-.closing-cta h2 {
-  font-size: clamp(2rem, 4vw, 3.15rem);
-  line-height: 1.15;
-  letter-spacing: -.04em;
-  margin: 0;
-  max-inline-size: 34ch;
-}
-.closing-cta p {
-  color: var(--sk-text-muted);
-  font-size: clamp(1.05rem, 1.6vw, 1.2rem);
-  line-height: 1.7;
-  margin: 0;
-  max-inline-size: 38rem;
-}
-.closing-cta-button { padding-inline: clamp(1.5rem, 4vw, 2.5rem); }
-.closing-cta-button :deep(svg) { flex-shrink: 0; }
+.closing-cta { padding-block:clamp(2rem,5vw,4rem); background:var(--sk-canvas); }
+.closing-cta-content { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:clamp(1.5rem,4vw,3rem); background:var(--sk-surface-warm); border-radius:var(--sk-radius-feature); padding:clamp(1.5rem,4.5vw,3.5rem); }
+.closing-cta-copy { min-width:0; }
+.closing-cta h2 { margin:0 0 .65rem; font-family:var(--sk-font-editorial); font-size:clamp(1.85rem,3.3vw,2.8rem); font-weight:550; line-height:1.17; letter-spacing:-.04em; }
+.closing-cta p { margin:0; color:var(--sk-text-muted); max-width:65ch; line-height:1.7; }
+.closing-cta-button { justify-self:start; padding-inline:clamp(1.25rem,3vw,2rem); }
+.closing-cta-button :deep(svg) { flex:none; }
+@media(max-width:47.99rem) { .closing-cta-content { grid-template-columns:minmax(0,1fr); } }
 </style>

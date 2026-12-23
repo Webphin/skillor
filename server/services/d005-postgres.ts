@@ -1,5 +1,6 @@
 // Isolated D005 development adapter. No production or D004 table access.
 import { prisma } from '../utils/db'
+import { createSk010Postgres } from './sk010-postgres'
 import { reviewTargetConfirmed } from '../../shared/site/auth-review'
 import {resolveDetail} from '../../shared/site/discovery'
 import {scopedSearch,featuredRecords} from '../../shared/site/d005-content'
@@ -12,7 +13,10 @@ import type { WebinarRegistrationResponse } from '../../types/account.ts'
 function guard(){if(!reviewTargetConfirmed(process.env))throw createError({statusCode:503,statusMessage:'Development target not verified'})}
 const tables=['article','course','career','project','webinar','resource','lesson'] as const
 async function list(db:DatabaseClient):Promise<ContentRecord[]> {
- const records=await db.$queryRaw<ContentRecord[]>`SELECT type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus",published_at::text AS "publishedAt",language,level,format,starts_at AS "startsAt",ends_at AS "endsAt",time_zone AS "timeZone",cancelled FROM skillor_d005_review.discovery ORDER BY public_id LIMIT ${limits.records+1}`
+ const records=await db.$queryRaw<ContentRecord[]>`SELECT CASE WHEN type='article' AND access='open' THEN (
+   SELECT greatest(1,ceil(cardinality(regexp_split_to_array(trim(a.markdown),'[[:space:]]+'))/220.0))::int
+   FROM skillor_d005_review.article a WHERE a.public_id=d.public_id AND a.publication='published' AND a.access='open'
+ ) END AS minutes, type,public_id::text AS "publicId",slug,title,summary,classification,publication,visibility,access,course_public_id::text AS "coursePublicId",module_position AS "modulePosition",lesson_position AS "lessonPosition",module_title AS "moduleTitle",event_status AS "eventStatus",published_at::text AS "publishedAt",language,level,format,starts_at AS "startsAt",ends_at AS "endsAt",time_zone AS "timeZone",cancelled FROM skillor_d005_review.discovery d ORDER BY public_id LIMIT ${limits.records+1}`
  if(records.length>limits.records)throw createError({statusCode:503,statusMessage:'Reference dataset limit exceeded'})
  return records
 }
@@ -23,7 +27,7 @@ async function body(db:DatabaseClient,type:ContentRecord['type'],id:string){
  const rows=await db.$queryRawUnsafe<ContentDetailRow[]>('SELECT markdown,asset_id::text AS "assetId"'+extra+' FROM skillor_d005_review.'+type+' WHERE public_id=$1::uuid AND publication=\'published\'',id)
  return rows[0]||null
 }
-export const d005Postgres={
+const legacyPostgres={
  async search(request:SearchRequest){guard();return scopedSearch(await list(prisma),request)},
  async featured(){
   guard()
@@ -70,11 +74,43 @@ export const d005Postgres={
    return (await body(tx,record.type,id))?.practice||[]
   },{isolationLevel:'RepeatableRead'})
  },
- async register(publicId:string,subject:string){
-  guard();return prisma.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND ends_at>now() AND NOT cancelled ON CONFLICT DO NOTHING`
+ async register(publicId:string,subject:string,db:DatabaseClient=prisma){
+  guard();return db.$executeRaw`INSERT INTO skillor_d005_review.webinar_registration(webinar_id,auth_subject) SELECT id,${subject} FROM skillor_d005_review.webinar WHERE public_id=${publicId}::uuid AND publication='published' AND ends_at>now() AND NOT cancelled ON CONFLICT DO NOTHING`
  },
  async registered(publicId:string,subject:string){
   guard();const rows=await prisma.$queryRaw<WebinarRegistrationResponse[]>`SELECT EXISTS(SELECT 1 FROM skillor_d005_review.webinar_registration r JOIN skillor_d005_review.webinar w ON w.id=r.webinar_id WHERE w.public_id=${publicId}::uuid AND w.publication='published' AND w.ends_at>now() AND NOT w.cancelled AND r.auth_subject=${subject}) AS registered`
   return rows[0]?.registered===true
  }
+}
+
+
+// Feature reviews keep using the intact source until the merge migration commits.
+// Once the revision exists, failures in the reconstructed store are surfaced, not hidden.
+const sk010Postgres = createSk010Postgres(prisma, guard)
+let reconstructionReady = false
+async function currentStore(db:DatabaseClient=prisma) {
+ guard()
+ if (reconstructionReady) return sk010Postgres
+ const [state] = await db.$queryRaw<Record<string, boolean>[]>`
+   SELECT to_regclass('public.skillor_discovery') IS NOT NULL AS ready
+ `
+ if (state?.ready) reconstructionReady = true
+ return reconstructionReady ? sk010Postgres : legacyPostgres
+}
+
+export const d005Postgres = {
+ async search(request: SearchRequest) { return (await currentStore()).search(request) },
+ async featured() { return (await currentStore()).featured() },
+ async detail() { return (await currentStore()).detail() },
+ async select(request: DetailRequest, authenticated: boolean) { return (await currentStore()).select(request, authenticated) },
+ async downloadable(id: string) { return (await currentStore()).downloadable(id) },
+ async questions(id: string) { return (await currentStore()).questions(id) },
+ async register(publicId: string, subject: string) {
+  guard()
+  return prisma.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(705010) IS NULL AS locked`
+   return (await currentStore(tx)).register(publicId, subject, tx)
+  },{isolationLevel:'ReadCommitted',timeout:15000})
+ },
+ async registered(publicId: string, subject: string) { return (await currentStore()).registered(publicId, subject) },
 }

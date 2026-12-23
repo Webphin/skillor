@@ -2,11 +2,11 @@
 import type { SectionKey, SocialPlatform } from '../../types/navigation.ts'
 export const sections = [
   {
-    "key": "learn",
-    "label": "Learn",
-    "title": "Courses and structured learning",
+    "key": "courses",
+    "label": "Courses",
+    "title": "Courses",
     "type": "course",
-    "path": "/learn",
+    "path": "/courses",
     "description": "Explore course overviews, curricula and learning experiences."
   },
   {
@@ -101,8 +101,8 @@ export const footerGroups = [
 ] as const
 export const publicRoutePatterns = [
   "/",
-  "/learn",
-  "/learn/[coursePublicId]/[courseSlug]",
+  "/courses",
+  "/courses/[coursePublicId]/[courseSlug]",
   "/articles",
   "/articles/[publicId]/[slug]",
   "/careers",
@@ -113,7 +113,7 @@ export const publicRoutePatterns = [
   "/webinars/[publicId]/[slug]",
   "/resources",
   "/resources/[publicId]/[slug]",
-  "/learn/[coursePublicId]/[courseSlug]/lessons/[lessonPublicId]/[lessonSlug]",
+  "/courses/[coursePublicId]/[courseSlug]/lessons/[lessonPublicId]/[lessonSlug]",
   "/guidance",
   "/about",
   "/contact",
@@ -133,7 +133,7 @@ export function contentPath(section: SectionKey, id: string, slug: string) {
 }
 export function lessonPath(courseId: string, courseSlug: string, lessonId: string, lessonSlug: string) {
   if (!isPublicId(lessonId) || !isSlug(lessonSlug)) throw new Error('Invalid lesson identity')
-  return contentPath('learn', courseId, courseSlug) + '/lessons/' + lessonId.toLowerCase() + '/' + lessonSlug
+  return contentPath('courses', courseId, courseSlug) + '/lessons/' + lessonId.toLowerCase() + '/' + lessonSlug
 }
 export function boundedQuery(value: unknown) {
   return typeof value === 'string' ? value.trim().slice(0, 120) : ''

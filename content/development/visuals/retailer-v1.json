@@ -1,0 +1,8 @@
+{
+  "renderer": "bars-v1",
+  "title": "Where the cash gap comes from",
+  "unit": "Rupees",
+  "description": "The retailer collected ₹40,000 less than it invoiced. Receipts fell ₹15,000 short of expenses paid.",
+  "credit": "Skillor · Illustrative retailer case",
+  "rows": [["Invoiced",100000],["Collected",60000],["Paid",75000]]
+}

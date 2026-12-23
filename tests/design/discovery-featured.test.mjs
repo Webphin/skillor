@@ -79,7 +79,7 @@ test('lesson parent indexing excludes unpublished parents and orphan facets, cou
   const global = searchRecords(rows, normalizeSearch({ type: 'lesson' }), true)
   assert.equal(global.total, 2)
   assert.deepEqual(global.categories, ['Finance'])
-  const scoped = scopedSearch(rows, normalizeSearch({}, 'learn'))
+  const scoped = scopedSearch(rows, normalizeSearch({}, 'courses'))
   assert.equal(scoped.total, 1)
   const details = scoped.directoryDetails[scoped.items[0].url]
   assert.equal(details.lessons, 2)

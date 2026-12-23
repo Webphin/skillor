@@ -1,1 +1,3 @@
-<template><SectionDirectory section="articles"/></template>
+<template>
+  <SectionDirectory section="articles" />
+</template>

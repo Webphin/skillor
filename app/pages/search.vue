@@ -64,41 +64,76 @@ useHead({title:'Search | Skillor'})
       <div class="search-results" aria-live="polite" :aria-busy="loading">
         <p v-if="loading" role="status">Finding published content…</p>
         <div v-else-if="error" class="empty-state" role="alert"><h3>Search is unavailable</h3><p>Please try again.</p><button class="search-submit" type="button" @click="refresh()">Retry</button></div>
-        <template v-else-if="results?.status==='ready'"><div v-if="results.items.length" class="result-grid"><NuxtLink v-for="item in results.items" :key="item.url" :to="item.url" class="result-card"><span class="result-type">{{item.type}}</span><h3>{{item.title}}</h3><p>{{item.summary}}</p><span class="result-cta">{{resultActions[item.type] ?? 'View content'}} <SkillorIcon name="arrow" :size="17"/></span></NuxtLink></div><div v-else class="empty-state"><h3>No matching content yet</h3><p>Try a different phrase or choose another content type.</p><div class="sk-cta-actions"><button type="button" class="sk-button" @click="reset">Show all content</button><NuxtLink class="sk-button sk-button--secondary" to="/learn">Browse courses</NuxtLink></div></div></template>
-        <div v-else class="empty-state"><h3>Content search is not connected yet</h3><p>You can still explore the learning destinations.</p><div class="sk-cta-actions"><NuxtLink class="sk-button" to="/learn">Browse courses</NuxtLink><NuxtLink class="sk-button sk-button--secondary" to="/articles">Explore articles</NuxtLink></div></div>
+        <template v-else-if="results?.status==='ready'"><div v-if="results.items.length" class="result-grid"><NuxtLink v-for="item in results.items" :key="item.url" :to="item.url" class="result-card"><span class="result-type">{{item.type}}</span><h3>{{item.title}}</h3><p>{{item.summary}}</p><span class="result-cta">{{resultActions[item.type] ?? 'View content'}} <SkillorIcon name="arrow" :size="17"/></span></NuxtLink></div><div v-else class="empty-state"><h3>No matching content yet</h3><p>Try a different phrase or choose another content type.</p><div class="sk-cta-actions"><button type="button" class="sk-button" @click="reset">Show all content</button><NuxtLink class="sk-button sk-button--secondary" to="/courses">Browse courses</NuxtLink></div></div></template>
+        <div v-else class="empty-state"><h3>Content search is not connected yet</h3><p>You can still explore the learning destinations.</p><div class="sk-cta-actions"><NuxtLink class="sk-button" to="/courses">Browse courses</NuxtLink><NuxtLink class="sk-button sk-button--secondary" to="/articles">Explore articles</NuxtLink></div></div>
         <nav v-if="results?.status==='ready'&&results.total>results.pageSize" class="pagination" aria-label="Search result pages"><NuxtLink v-if="results.page>1" :to="{path:'/search',query:{...route.query,page:results.page-1}}">Previous</NuxtLink><span>Page {{results.page}} of {{Math.ceil(results.total/results.pageSize)}}</span><NuxtLink v-if="results.page*results.pageSize<results.total" :to="{path:'/search',query:{...route.query,page:results.page+1}}">Next</NuxtLink></nav>
         <section v-if="navigationMatches.length" class="matching-destinations" aria-labelledby="navigation-matches"><h2 id="navigation-matches">Related destinations</h2><div class="destination-grid"><NuxtLink v-for="item in navigationMatches" :key="item.path" :to="item.path"><strong>{{item.label}}</strong><span>{{item.description}}</span></NuxtLink></div></section>
       </div>
+
+      <section class="search-guide" aria-labelledby="search-guide-title">
+        <h2 id="search-guide-title">Find the learning material that fits your question</h2>
+        <p>Skillor's search covers the published material across its independent learning systems. Use it when you have a topic in mind but have not decided whether an article, a course, a career guide or another format will be most useful. The results give you a title, a summary and a way to open the individual content page.</p>
+        <div class="search-guide-grid">
+          <div>
+            <h3>Begin with a subject or question</h3>
+            <p>Try a short phrase such as cash flow, customer segments or business operations. If the results are too broad, replace the phrase with a more specific concept. If no result matches, try a related term or explore a relevant section directly.</p>
+          </div>
+          <div>
+            <h3>Choose the type of material</h3>
+            <p>Use the content-type filters to narrow results to the format you want. A course can support structured study; an article can explain a specific idea; a career guide can describe professional work. Projects, sessions and resources provide other ways to explore and apply knowledge.</p>
+          </div>
+          <div>
+            <h3>Use category filters thoughtfully</h3>
+            <p>Categories group material by subject or classification within the available results. Choose a category when you know the area you want to investigate. If you are exploring unfamiliar topics, leave the category open and compare the titles and descriptions across areas.</p>
+          </div>
+          <div>
+            <h3>Check the individual content page</h3>
+            <p>Open a result to read its full details, learning scope and any stated access conditions. Search does not replace the content itself, and the absence of a matching result does not mean that a subject is unimportant. Refine your search, clear the filters or use the educational guide in the relevant section.</p>
+          </div>
+        </div>
+      </section>
     </SkContainer>
   </div>
 </template>
 <style scoped>
-.discovery-search { padding-block:clamp(2.5rem,6vw,5.5rem) 6rem; min-height:70vh; }
-.search-heading { max-width:47rem; margin-bottom:2rem; }
-.search-heading h1 { font-size:clamp(2.2rem,4.5vw,4rem); letter-spacing:-.055em; line-height:1.15; margin:.65rem 0 1rem; }
-.search-heading>p:last-child { color:var(--sk-text-muted); font-size:1.1rem; line-height:1.6; }
-.search-submit { background:var(--sk-action); color:white; border:0; border-radius:.65rem; padding:.8rem 1.5rem; min-height:2.8rem; font:inherit; font-weight:800; cursor:pointer; }
-.type-filters { display:flex; gap:.6rem; overflow-x:auto; padding-block:1.5rem; scrollbar-width:thin; }
-.type-filters button { flex:none; border:1px solid var(--sk-border); border-radius:999px; background:white; color:var(--sk-heading); padding:.65rem 1rem; font:inherit; font-size:.9rem; cursor:pointer; }
-.type-filters button.selected { background:var(--sk-heading); color:white; border-color:var(--sk-heading); }
-.results-filter { display:grid; gap:.4rem; width:fit-content; max-width:100%; margin:0 0 1.25rem; font-size:.85rem; font-weight:600; color:var(--sk-heading); }
-.results-filter select { min-height:var(--sk-control-standard); min-width:min(12rem,100%); max-width:100%; font:inherit; border:1px solid var(--sk-control-border); border-radius:.6rem; padding:.55rem .75rem; background:var(--sk-canvas); color:var(--sk-heading); cursor:pointer; }
-.results-toolbar { display:flex; justify-content:space-between; align-items:end; gap:1rem; flex-wrap:wrap; border-top:1px solid var(--sk-border); padding-block:2rem 1.25rem; }
-.results-toolbar h2 { font-size:clamp(1.35rem,2.5vw,2rem); margin:0; letter-spacing:-.035em; }
+.discovery-search { padding-block:clamp(3rem,6vw,5rem) 5rem; min-height:70vh; }
+.search-heading { max-width:48rem; margin-bottom:2rem; }
+.search-heading h1 { font-family:var(--sk-font-editorial); font-size:clamp(2.6rem,5.4vw,4.5rem); font-weight:550; line-height:1.05; letter-spacing:-.05em; margin:.6rem 0 1rem; }
+.search-heading > p:last-child { color:var(--sk-text-muted); font-size:1.1rem; line-height:1.7; }
+.search-submit { background:var(--sk-action); color:white; border:0; border-radius:var(--sk-radius-control); padding:.8rem 1.5rem; min-height:44px; font:inherit; font-weight:650; cursor:pointer; }
+.type-filters { display:flex; gap:.55rem; overflow-x:auto; padding-block:1.3rem; scrollbar-width:thin; }
+.type-filters button { flex:none; min-height:44px; border:1px solid var(--sk-border); border-radius:var(--sk-radius-control); background:var(--sk-canvas); color:var(--sk-heading); padding:.6rem 1rem; font:inherit; font-size:.9rem; cursor:pointer; }
+.type-filters button:hover { background:var(--sk-surface); }
+.type-filters button.selected { background:var(--sk-surface-selected); color:var(--sk-action); border-color:var(--sk-action); font-weight:600; }
+.results-filter { display:grid; gap:.45rem; width:fit-content; max-width:100%; margin:0 0 1.25rem; font-size:.85rem; color:var(--sk-heading); font-weight:600; }
+.results-filter select { min-height:44px; min-width:min(12rem,100%); max-width:100%; font:inherit; border:1px solid var(--sk-control-border); border-radius:var(--sk-radius-control); padding-block:.55rem; padding-inline-start:.85rem; background-color:var(--sk-canvas); color:var(--sk-heading); }
+.results-toolbar { display:flex; justify-content:space-between; align-items:end; gap:1rem; flex-wrap:wrap; border-top:1px solid var(--sk-border); padding:1.75rem 0 1.2rem; }
+.results-toolbar h2 { font-size:clamp(1.5rem,2.5vw,2.2rem); margin:0; }
 .results-toolbar p { color:var(--sk-text-muted); margin:.4rem 0 0; }
-.clear-filters { background:transparent; color:var(--sk-action); border:0; font:inherit; font-weight:700; cursor:pointer; padding:.5rem; }
-.result-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap:1.25rem; }
-.result-card { display:flex; flex-direction:column; padding:1.75rem; border:1px solid var(--sk-border); border-radius:1rem; text-decoration:none; color:var(--sk-heading); background:white; }
-.result-card:hover { border-color:var(--sk-action); }
-.result-type { color:var(--sk-action); text-transform:capitalize; font-size:.8rem; font-weight:800; }
-.result-card h3 { font-size:1.3rem; line-height:1.35; margin:1rem 0 .65rem; }
-.result-card p { color:var(--sk-text-muted); line-height:1.6; flex:1; }
-.result-cta { display:flex; align-items:center; gap:.4rem; color:var(--sk-action); font-weight:700; margin-top:1rem; }
-.reference-notice { color: var(--sk-text-muted); font-size: .9rem; margin: 0 0 1rem; }
-.empty-state { padding:3rem 2rem; background:var(--sk-surface); border-radius:1rem; max-width:55rem; }
-.pagination { display:flex; gap:1rem; align-items:center; padding-block:2rem; }
+.clear-filters { background:transparent; color:var(--sk-action); border:0; font:inherit; font-weight:600; cursor:pointer; padding:.6rem; }
+.result-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap:1.3rem; }
+.result-card { display:flex; flex-direction:column; padding:1.5rem; border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); text-decoration:none; color:var(--sk-heading); background:var(--sk-canvas); transition:transform var(--sk-motion-card) var(--sk-ease),box-shadow var(--sk-motion-card),border-color var(--sk-motion-card); }
+.result-card:hover { border-color:var(--sk-action); box-shadow:var(--sk-shadow-raised); transform:translateY(-3px); }
+.result-type { color:var(--sk-text-muted); font-size:.82rem; text-transform:capitalize; font-weight:600; }
+.result-card h3 { font-size:1.25rem; line-height:1.32; margin:.65rem 0 .5rem; letter-spacing:-.025em; }
+.result-card p { color:var(--sk-text-muted); line-height:1.65; flex:1; margin:0; }
+.result-cta { display:flex; align-items:center; gap:.45rem; color:var(--sk-action); font-weight:600; margin-top:1.2rem; }
+.result-cta svg { flex:none; transition:transform var(--sk-motion-card) var(--sk-ease); }
+.result-card:hover .result-cta svg { transform:translateX(3px); }
+.reference-notice { color:var(--sk-text-muted); font-size:.85rem; margin:0 0 1rem; }
+.empty-state { padding:clamp(1.5rem,4vw,3rem); background:var(--sk-surface-warm); border-radius:var(--sk-radius-feature); max-width:55rem; }
+.pagination { display:flex; gap:1rem; flex-wrap:wrap; align-items:center; padding-block:2rem; }
 .matching-destinations { margin-top:3rem; }
-.destination-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(14rem,1fr)); gap:1rem; }
-.destination-grid a { display:grid; gap:.5rem; padding:1.5rem; border:1px solid var(--sk-border); border-radius:.75rem; text-decoration:none; }
+.destination-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr)); gap:1rem; }
+.destination-grid a { display:grid; gap:.55rem; padding:1.4rem; border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); text-decoration:none; }
+.destination-grid a:hover { background:var(--sk-surface-selected); }
 .destination-grid span { color:var(--sk-text-muted); }
+.search-guide { margin-top:3.5rem; padding-top:2.5rem; border-top:1px solid var(--sk-border); }
+.search-guide > p { max-width:75ch; color:var(--sk-text-muted); line-height:1.8; }
+.search-guide h2 { margin:0 0 .9rem; }
+.search-guide-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.75rem 2.5rem; margin-top:2rem; }
+.search-guide-grid > div { border-top:1px solid var(--sk-border); padding-top:1.1rem; }
+.search-guide-grid h3 { margin:0 0 .65rem; font-size:1.15rem; }
+.search-guide-grid p { margin:0; color:var(--sk-text-muted); line-height:1.75; }
+@media(max-width:47.99rem) { .search-guide-grid { grid-template-columns:minmax(0,1fr); } }
 </style>

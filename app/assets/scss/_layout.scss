@@ -1,4 +1,4 @@
-// SK-ADR-003: one light-only foundation; reference sizes at 16px root.
+// Skillor visual foundation — isolated D007 reset, December 2026.
 @use 'sass:map';
 $breakpoints: (small: 30rem, tablet: 48rem, laptop: 64rem, desktop: 80rem, wide: 96rem);
 @mixin at($name) { @media (min-width: map.get($breakpoints, $name)) { @content; } }
@@ -7,12 +7,14 @@ $breakpoints: (small: 30rem, tablet: 48rem, laptop: 64rem, desktop: 80rem, wide:
   --sk-space-6:1.5rem; --sk-space-8:2rem; --sk-space-12:3rem; --sk-space-16:4rem; --sk-space-24:6rem;
   --sk-container-standard:82.5rem; --sk-container-focused:62.5rem; --sk-container-reading:47.5rem;
   --sk-container-classroom:100rem; --sk-container-dialog:40rem;
-  --sk-gutter:var(--sk-space-4); --sk-section-gap:clamp(2rem,5vw,4rem);
-  --sk-radius-small:.25rem; --sk-radius-control:.5rem; --sk-radius-card:.75rem; --sk-radius-feature:1rem;
+  --sk-gutter:var(--sk-space-4); --sk-section-gap:clamp(3rem,6vw,5.5rem);
+  --sk-radius-small:.25rem; --sk-radius-control:.625rem; --sk-radius-card:1rem; --sk-radius-feature:1.5rem;
   --sk-control-compact:2.5rem; --sk-control-standard:2.75rem; --sk-control-prominent:3.25rem;
   --sk-header-height:4rem;
-  --sk-shadow-overlay:0 .75rem 2.5rem rgb(20 44 66 / .15);
-  --sk-motion-fast:150ms; --sk-motion-card:180ms; --sk-motion-overlay:220ms;
+  --sk-shadow-overlay:0 18px 52px rgb(25 43 56 / .13), 0 3px 12px rgb(25 43 56 / .06);
+  --sk-shadow-raised:0 6px 22px rgb(25 43 56 / .065);
+  --sk-ease:cubic-bezier(.2,.7,.3,1);
+  --sk-motion-fast:180ms; --sk-motion-card:240ms; --sk-motion-overlay:260ms;
 }
 @media (min-width:64rem) { :root { --sk-gutter:var(--sk-space-8); --sk-header-height:4.5rem; } }
 *,*::before,*::after { box-sizing:border-box; }
@@ -32,13 +34,15 @@ img,video { max-inline-size:100%; height:auto; }
 .sk-compact { --sk-component-padding:var(--sk-space-3); --sk-component-gap:var(--sk-space-2); }
 .sk-card { border:1px solid var(--sk-border); border-radius:var(--sk-radius-card); background:var(--sk-canvas); padding:var(--sk-component-padding,var(--sk-space-6)); min-inline-size:0; overflow-wrap:anywhere; }
 .sk-card--highlight { background:var(--sk-surface-warm); }
-.sk-button { display:inline-flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:var(--sk-space-2); max-inline-size:100%; min-inline-size:0; min-height:var(--sk-control-standard); padding:var(--sk-space-2) var(--sk-space-4); border:1px solid var(--sk-action); border-radius:var(--sk-radius-control); background:var(--sk-action); color:var(--sk-action-text); font:inherit; font-weight:600; text-decoration:none; text-align:center; cursor:pointer; overflow-wrap:anywhere; transition:background-color var(--sk-motion-fast),color var(--sk-motion-fast),border-color var(--sk-motion-fast); }
-.sk-button:hover { background:var(--sk-action-hover); color:var(--sk-action-text); }
+.sk-button { display:inline-flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:var(--sk-space-2); max-inline-size:100%; min-inline-size:0; min-height:var(--sk-control-standard); padding:.75rem 1.25rem; border:1px solid var(--sk-action); border-radius:var(--sk-radius-control); background:var(--sk-action); color:var(--sk-action-text); font:inherit; font-weight:600; text-decoration:none; text-align:center; cursor:pointer; overflow-wrap:anywhere; transition:background-color var(--sk-motion-fast) var(--sk-ease),color var(--sk-motion-fast),border-color var(--sk-motion-fast), box-shadow var(--sk-motion-fast), transform var(--sk-motion-fast); }
+.sk-button:hover { background:var(--sk-action-hover); color:var(--sk-action-text); box-shadow:var(--sk-shadow-raised); }
+.sk-button:active:not(:disabled) { transform:translateY(1px); }
+.sk-button svg { flex:none; }
 .sk-button--secondary { background:var(--sk-canvas); color:var(--sk-action); }
 .sk-button--secondary:hover { background:var(--sk-surface-selected); color:var(--sk-action-hover); }
 .sk-button--neutral { background:var(--sk-surface); color:var(--sk-heading); border-color:var(--sk-control-border); }
 .sk-button--neutral:hover { background:var(--sk-surface-selected); color:var(--sk-heading); }
-.sk-button--text { background:transparent; border-color:transparent; color:var(--sk-action); text-decoration:underline; }
+.sk-button--text { background:transparent; border-color:transparent; color:var(--sk-action); text-decoration:none; }
 .sk-button--text:hover { background:var(--sk-surface); color:var(--sk-action-hover); }
 .sk-button--compact { min-height:var(--sk-control-compact); }
 .sk-button--prominent { min-height:var(--sk-control-prominent); }
@@ -47,6 +51,32 @@ img,video { max-inline-size:100%; height:auto; }
 .sk-field { display:grid; gap:var(--sk-space-2); min-inline-size:0; }
 .sk-field label { font-weight:600; color:var(--sk-heading); }
 .sk-field :where(input:not([type=checkbox]):not([type=radio]),select,textarea) { width:100%; min-height:var(--sk-control-standard); border:1px solid var(--sk-control-border); border-radius:var(--sk-radius-control); background:var(--sk-canvas); color:var(--sk-text); padding:var(--sk-space-2) var(--sk-space-3); }
+/* One native dropdown treatment for all current and future single-select filters.
+   Keep native popup, keyboard interaction and accessibility semantics. */
+select:not([multiple]):not([size]),
+select[size="1"]:not([multiple]) {
+  --sk-select-chevron-size: 1rem;
+  --sk-select-chevron-inset: .9rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23192b38' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--sk-select-chevron-inset) center;
+  background-size: var(--sk-select-chevron-size) var(--sk-select-chevron-size);
+  padding-inline-end: 2.75rem;
+  cursor: pointer;
+}
+select:not([multiple]):not([size]):dir(rtl),
+select[size="1"]:not([multiple]):dir(rtl) {
+  background-position: left var(--sk-select-chevron-inset) center;
+}
+select:disabled { cursor: not-allowed; }
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]), select[size="1"]:not([multiple]) {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: .75rem;
+  }
+}
 .sk-field [aria-invalid=true] { border-color:var(--sk-error); }
 .sk-table-scroll { max-width:100%; overflow-x:auto; }
 .sk-table-scroll table { border-collapse:collapse; width:100%; text-align:start; }
@@ -58,17 +88,32 @@ img,video { max-inline-size:100%; height:auto; }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
 
 /* Sticky navigation must not obscure fragment destinations or keyboard focus. */
-html { scroll-padding-block-start:calc(var(--sk-header-height) + var(--sk-space-4)); }
+html { scroll-behavior:smooth; scroll-padding-block-start:calc(var(--sk-header-height) + var(--sk-space-4)); }
 .sk-skip { z-index:30; }
 @media(max-width:79.99rem) { html { scroll-padding-block-start:calc(var(--sk-header-height) * 2 + var(--sk-space-4)); } }
 
 /* Shared call-to-action layout: links use the existing button variants. */
 .sk-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sk-space-3); min-inline-size: 0; }
-.sk-cta-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--sk-space-6); padding: clamp(1.5rem, 4vw, 3rem); background: var(--sk-surface-selected); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-feature); min-inline-size: 0; }
+.sk-cta-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--sk-space-6); padding: clamp(1.5rem, 4vw, 3rem); background: var(--sk-surface-warm); border: 1px solid var(--sk-border); border-radius: var(--sk-radius-feature); min-inline-size: 0; }
 .sk-cta-panel h2, .sk-cta-panel h3 { margin: 0 0 var(--sk-space-2); }
 .sk-cta-panel p { color: var(--sk-text-muted); margin: 0; line-height: 1.6; }
 .sk-cta-panel .sk-cta-actions { align-self: center; }
 @media (min-width: 64rem) {
   .sk-cta-panel { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
   .sk-cta-panel .sk-cta-actions { justify-content: flex-end; }
+}
+
+/* Shared motion and interaction treatment. Page navigation itself remains native. */
+:where(a,button,input,select,textarea) { -webkit-tap-highlight-color:transparent; }
+:where(a,button,select) { transition:color var(--sk-motion-fast) var(--sk-ease),background-color var(--sk-motion-fast) var(--sk-ease),border-color var(--sk-motion-fast) var(--sk-ease); }
+:where(input,select,textarea):focus-visible { outline-offset:2px; }
+:where(svg) { vertical-align:middle; }
+:where(ul,ol) { padding-inline-start:1.45em; }
+:where(li)::marker { color:var(--sk-text-muted); }
+@keyframes sk-reveal { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
+
+/* The current in-page section uses the same state in every reading outline. */
+nav.sk-section-nav a[aria-current="location"] {
+  background:var(--sk-surface-selected);
+  color:var(--sk-action);
 }

@@ -8,13 +8,13 @@ test('database subject filter rejects other providers, never pretends to identif
   for(const user of [null,{}, {sub:'auth0|'}, {sub:'google-oauth2|test'}, {sub:'auth0|a b'}, {sub:'auth0|a|b'}])assert.equal(isDatabaseSubject(user),false)
 })
 test('native login pins connection and requests ordinary OIDC scopes, development signup is not offered',()=>{
-  const login=reviewLoginOptions('/learn','https://review.skillor.in')
-  assert.deepEqual(login,{appState:{returnTo:'/learn'},authorizationParams:{connection:'Skillor-Development-Users',prompt:'login',scope:'openid profile email',redirect_uri:'https://review.skillor.in/auth/callback'}})
+  const login=reviewLoginOptions('/courses','https://review.skillor.in')
+  assert.deepEqual(login,{appState:{returnTo:'/courses'},authorizationParams:{connection:'Skillor-Development-Users',prompt:'login',scope:'openid profile email',redirect_uri:'https://review.skillor.in/auth/callback'}})
   assert.equal(login.authorizationParams.screen_hint,undefined)
   assert.doesNotMatch(readFileSync('app/components/AppHeader.vue','utf8'),/signupLink|Create account/)
   assert.doesNotMatch(readFileSync('app/pages/sign-in.vue','utf8'),/signupUrl|Create account/)
   assert.match(readFileSync('server/middleware/user-sync.ts','utf8'),/Development signup is disabled/)
-  for(const v of ['/sign-in','/sign-in?returnTo=/learn','/api','/auth/login','//other.example'])assert.equal(safeReturnTo(v),'/')
+  for(const v of ['/sign-in','/sign-in?returnTo=/courses','/api','/auth/login','//other.example'])assert.equal(safeReturnTo(v),'/')
 })
 test('live review has no custom Action or connection claim dependency',()=>{
   const src=readFileSync(new URL('../../server/middleware/user-sync.ts',import.meta.url),'utf8')

@@ -74,7 +74,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    await syncUser(user);
+    await syncUser(user, Boolean(config.reviewAuth));
 
     markUserSynced(user.sub);
   } catch {
