@@ -212,7 +212,7 @@ watch(request, value => {
   eventStatus.value = value.eventStatus || ''
 })
 const { data, status, refresh } = await useLazyFetch('/api/v1/discovery', {
-  query: request, server: true,
+  query: request, server: false,
 })
 const page = computed(() => data.value?.status === 'ready' ? data.value : null)
 const featured = computed(() => {
