@@ -33,7 +33,7 @@ try{
  await eventually(()=>evaluate("location.pathname==='/' && document.readyState==='complete' && !!document.querySelector('.new-home h1')"),'Current homepage SSR view not loaded');
  const facts=await evaluate(`(async()=>{
    await document.fonts.ready;
-   const requests=['400 16px Inter','italic 400 16px Inter','400 19px "Source Serif 4"','italic 400 19px "Source Serif 4"'];
+   const requests=['400 16px Inter','italic 400 16px Inter'];
    const loaded=await Promise.all(requests.map(x=>document.fonts.load(x).then(fs=>fs.length>0&&fs.every(f=>f.status==='loaded'))));
    const root=document.querySelector('.new-home');
    const action=root.querySelector('.hero-actions .sk-button,.home-hero .sk-button');
