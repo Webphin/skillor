@@ -13,4 +13,7 @@ test('global editorial token resolves to sans-serif without changing CTA layout 
   assert.match(css,/--sk-font-editorial:\s*var\(--sk-font-ui\)/)
   assert.doesNotMatch(css,/--sk-font-editorial:[^;]*serif;/)
   assert.match(css,/\.sk-editorial\s*\{\s*font-family:\s*var\(--sk-font-editorial\)/)
+  const browser=read('engineering/verify-d002-browser.mjs')
+  assert.match(browser,/assert\.match\(facts\.editorial,\/Inter\/\)/)
+  assert.doesNotMatch(browser,/assert\.match\(facts\.editorial,\/Source Serif 4\/\)/)
 })
