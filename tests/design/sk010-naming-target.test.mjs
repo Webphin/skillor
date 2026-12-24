@@ -57,3 +57,14 @@ test('error recovery CTA performs a clean home navigation',()=>{
   assert.match(browser,/await assertClosingCta\('\/'\)/)
   assert.doesNotMatch(browser,/await assertClosingCta\(null\)/)
 })
+
+test('runtime selects the renamed adapter only after the atomic naming revision',()=>{
+  const source=readFileSync(new URL('../../server/services/d005-postgres.ts',import.meta.url),'utf8')
+  const migration=readFileSync(new URL('../../engineering/sk010/naming-development.sql',import.meta.url),'utf8')
+  assert.match(source,/WHERE revision = 'sk010-naming-v1'/)
+  assert.doesNotMatch(source,/to_regclass\('public\.skillor_discovery'\) IS NOT NULL AS ready/)
+  assert.match(source,/return reconstructionReady \? sk010Postgres : legacyPostgres/)
+  assert.match(migration,/INSERT INTO public\.skillor_schema_revision \(revision\) VALUES \('sk010-naming-v1'\)/)
+  assert.ok(migration.indexOf('ALTER TABLE public.skillor_account RENAME TO accounts') <
+    migration.indexOf("INSERT INTO public.skillor_schema_revision (revision) VALUES ('sk010-naming-v1')"))
+})
