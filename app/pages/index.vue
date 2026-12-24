@@ -108,7 +108,7 @@ const handbookCurrent = useSectionProgress(() => handbookContents.map(item => it
           <NuxtLink to="/search" class="section-link">Search all content <SkillorIcon name="arrow" :size="18" /></NuxtLink>
         </div>
         <div v-if="loading" class="featured-loading" role="status" aria-live="polite" aria-label="Loading featured learning material"><p>Finding featured learning material… Explore the learning destinations above while results load.</p><div class="featured-preview" aria-hidden="true"><div v-for="n in 3" :key="n" class="featured-preview-tile"><span class="featured-preview-image"></span><span class="featured-preview-line"></span><span class="featured-preview-line short"></span></div></div></div>
-        <div v-else-if="error" class="content-placeholder" role="alert"><p>Learning material could not be loaded right now.</p><button type="button" class="sk-button sk-button--secondary" @click="refresh()">Try again</button></div>
+        <div v-else-if="error || data?.status === 'unavailable'" class="content-placeholder" role="alert"><p>Learning material could not be loaded right now.</p><button type="button" class="sk-button sk-button--secondary" @click="refresh()">Try again</button></div>
         <div v-else-if="featured.length" class="featured-grid">
           <ArticleTile v-for="item in featured" :key="item.url" :item="item" />
         </div>
