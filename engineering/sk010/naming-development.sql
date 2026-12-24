@@ -39,6 +39,16 @@ BEGIN
      OR to_regclass('public.' || new_name) IS NOT NULL) THEN
     RAISE EXCEPTION 'SK-010 naming: source missing or target occupied';
   END IF;
+  -- Repeat the preflight identity check inside the migration transaction.
+  -- A separate preflight connection cannot protect against intervening writes.
+  IF (SELECT count(*) FROM skillor_d005_review.article) <>
+     (SELECT count(*) FROM public.skillor_content WHERE kind='article')
+     OR EXISTS (
+       SELECT id,public_id FROM skillor_d005_review.article
+       EXCEPT SELECT id,public_id FROM public.skillor_content WHERE kind='article'
+     ) THEN
+    RAISE EXCEPTION 'SK-010 naming: article identity parity changed since preflight';
+  END IF;
 END
 $guard$;
 ALTER TABLE public.skillor_account RENAME TO accounts;
