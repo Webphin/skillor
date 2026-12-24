@@ -19,11 +19,14 @@ if(resolved.status==='redirect')await navigateTo(resolved.location,{redirectCode
 if(resolved.status==='sign-in')await navigateTo({path:'/sign-in',query:{returnTo:resolved.returnTo}})
 // Session status must not block the initial content detail render. Resolve it
 // client-side and update gated actions once the real session is known.
-const {data:session}=await useLazyFetch('/api/v1/review-session',{
+const {data:session,error:sessionError,status:sessionStatus}=await useLazyFetch('/api/v1/review-session',{
   key:'review-account-status',server:false,timeout:8000,dedupe:'defer',
 })
-watch(session, value => {
-  if(value)account.value=value.signedIn
+// Never carry an authenticated UI state forward when the current session
+// lookup fails or explicitly reports that the visitor is signed out.
+watch([session,sessionError,sessionStatus], ([value,requestError,state]) => {
+  if(requestError || state === 'error') account.value = false
+  else if(value) account.value = value.signedIn === true
 }, {immediate:true})
 const shareStatus = ref('')
 async function shareArticle() {
