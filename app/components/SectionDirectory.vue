@@ -217,6 +217,19 @@ const { data, status, refresh } = await useLazyFetch('/api/v1/discovery', {
   timeout: 12000,
   dedupe: 'cancel',
 })
+const catalogueTakingLonger = ref(false)
+let catalogueWaitTimer: ReturnType<typeof setTimeout> | undefined
+watch(status, state => {
+  if (catalogueWaitTimer !== undefined) clearTimeout(catalogueWaitTimer)
+  catalogueWaitTimer = undefined
+  catalogueTakingLonger.value = false
+  if (import.meta.client && (state === 'pending' || state === 'idle')) {
+    catalogueWaitTimer = setTimeout(() => { catalogueTakingLonger.value = true }, 3000)
+  }
+}, { immediate: true })
+onUnmounted(() => {
+  if (catalogueWaitTimer !== undefined) clearTimeout(catalogueWaitTimer)
+})
 const page = computed(() => data.value?.status === 'ready' ? data.value : null)
 const featured = computed(() => {
   const filter = request.value
@@ -335,7 +348,7 @@ function submit() {
         </div>
 
         <div v-if="status === 'pending' || status === 'idle'" class="catalogue-loading" role="status" aria-live="polite" aria-label="Loading catalogue results">
-          <div class="loading-label"><span class="loading-spinner" aria-hidden="true"></span><span>Finding {{ dataSection.label.toLowerCase() }}… The learning guide above is ready to read.</span></div>
+          <div class="loading-label"><span class="loading-spinner" aria-hidden="true"></span><span>{{ catalogueTakingLonger ? 'Still finding ' + dataSection.label.toLowerCase() + '… You can continue reading the guide while results load.' : 'Finding ' + dataSection.label.toLowerCase() + '… The learning guide above is ready to read.' }}</span></div>
           <div class="loading-preview" aria-hidden="true"><div v-for="n in 3" :key="n" class="loading-tile"><span class="loading-visual"></span><span class="loading-line"></span><span class="loading-line short"></span></div></div>
         </div>
         <div v-else-if="!page" class="catalogue-state" role="alert">
