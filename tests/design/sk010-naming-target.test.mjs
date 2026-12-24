@@ -68,3 +68,15 @@ test('runtime selects the renamed adapter only after the atomic naming revision'
   assert.ok(migration.indexOf('ALTER TABLE public.skillor_account RENAME TO accounts') <
     migration.indexOf("INSERT INTO public.skillor_schema_revision (revision) VALUES ('sk010-naming-v1')"))
 })
+
+test('naming runner honors SQL-owned transaction boundaries',()=>{
+  const runner=readFileSync(new URL('../../engineering/sk010/apply-naming.mjs',import.meta.url),'utf8')
+  const migration=readFileSync(new URL('../../engineering/sk010/naming-development.sql',import.meta.url),'utf8')
+  const preflight=readFileSync(new URL('../../engineering/sk010/preflight-naming.sql',import.meta.url),'utf8')
+  assert.doesNotMatch(runner,/\['-X', '-v', 'ON_ERROR_STOP=1', '--single-transaction'/)
+  assert.match(runner,/ON_ERROR_STOP=1/)
+  assert.match(migration,/^BEGIN;/m)
+  assert.match(migration,/^COMMIT;/m)
+  assert.match(preflight,/^BEGIN READ ONLY;/m)
+  assert.match(preflight,/^COMMIT;/m)
+})
