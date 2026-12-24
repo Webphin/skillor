@@ -17,8 +17,14 @@ if(!resolved)throw createError({statusCode:503,statusMessage:'Content temporaril
 if(resolved.status==='not-found')throw createError({statusCode:404,statusMessage:'Page not found'})
 if(resolved.status==='redirect')await navigateTo(resolved.location,{redirectCode:301})
 if(resolved.status==='sign-in')await navigateTo({path:'/sign-in',query:{returnTo:resolved.returnTo}})
-const {data:session}=await useFetch('/api/v1/review-session',{key:'review-account-status',timeout:8000,dedupe:'defer'})
-if(session.value)account.value=session.value.signedIn
+// Session status must not block the initial content detail render. Resolve it
+// client-side and update gated actions once the real session is known.
+const {data:session}=await useLazyFetch('/api/v1/review-session',{
+  key:'review-account-status',server:false,timeout:8000,dedupe:'defer',
+})
+watch(session, value => {
+  if(value)account.value=value.signedIn
+}, {immediate:true})
 const shareStatus = ref('')
 async function shareArticle() {
   try {
