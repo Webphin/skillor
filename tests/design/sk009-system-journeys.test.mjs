@@ -218,3 +218,12 @@ test('About page has a responsive six-system grid and navigable educational sect
   assert.match(page,/@media\(max-width:35rem\)/)
   assert.match(page,/const unpublished = computed\(\(\) => props\.page !== 'about'\)/)
 })
+
+test('global header session lookup is nonblocking and fails closed',()=>{
+  const header=readFileSync(new URL('../../app/components/AppHeader.vue',import.meta.url),'utf8')
+  assert.match(header,/await useLazyFetch\('\/api\/v1\/review-session',\{/)
+  assert.match(header,/key:'review-account-status',server:false,timeout:8000,dedupe:'defer'/)
+  assert.match(header,/watch\(\[data,error,status\]/)
+  assert.match(header,/account\.value=!requestError&&state!=='error'&&value\?\.signedIn===true/)
+  assert.doesNotMatch(header,/await useFetch\('\/api\/v1\/review-session'/)
+})
