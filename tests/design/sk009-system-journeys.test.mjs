@@ -192,3 +192,13 @@ test('slow navigation announces continued loading and clears both timers on comp
   assert.match(nav,/removeAfter = router\.afterEach\(reset\)/)
   assert.match(nav,/removeError = router\.onError\(reset\)/)
 })
+
+test('catalogue loading offers long-wait guidance without leaking timers',()=>{
+  const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
+  assert.match(directory,/const catalogueTakingLonger = ref\(false\)/)
+  assert.match(directory,/watch\(status, state => \{/)
+  assert.match(directory,/catalogueWaitTimer = setTimeout\(\(\) => \{ catalogueTakingLonger\.value = true \}, 3000\)/)
+  assert.match(directory,/if \(catalogueWaitTimer !== undefined\) clearTimeout\(catalogueWaitTimer\)/)
+  assert.match(directory,/onUnmounted\(\(\) => \{/)
+  assert.match(directory,/You can continue reading the guide while results load\./)
+})
