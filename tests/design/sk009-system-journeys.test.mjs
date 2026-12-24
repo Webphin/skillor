@@ -170,4 +170,5 @@ test('course navigation scrolls smoothly without overriding reduced-motion prefe
     assert.ok(detail.includes("@click=\"jumpToCourseSection($event,'"+id+"')\""))
   }
   assert.match(detail,/history\.replaceState\(history\.state, '', '#' \+ id\)/)
+  assert.match(detail,/target\.focus\(\{ preventScroll: true \}\)/)
 })
