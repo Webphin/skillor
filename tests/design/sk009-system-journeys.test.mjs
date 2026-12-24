@@ -181,3 +181,14 @@ test('detail and session requests have finite timeouts and deterministic dedupli
   assert.match(detail,/if\(error\.value\)throw createError/)
   assert.match(detail,/statusCode:error\.value\.statusCode===404\?404:503/)
 })
+
+test('slow navigation announces continued loading and clears both timers on completion',()=>{
+  const nav=readFileSync(new URL('../../app/components/AppNavigationStatus.vue',import.meta.url),'utf8')
+  assert.match(nav,/pending = setTimeout\(\(\) => \{ navigating\.value = true \}, 180\)/)
+  assert.match(nav,/longWait = setTimeout\(\(\) => \{ takingLonger\.value = true \}, 3000\)/)
+  assert.match(nav,/if \(longWait !== undefined\) clearTimeout\(longWait\)/)
+  assert.match(nav,/takingLonger\.value = false/)
+  assert.match(nav,/Still loading this page…/)
+  assert.match(nav,/removeAfter = router\.afterEach\(reset\)/)
+  assert.match(nav,/removeError = router\.onError\(reset\)/)
+})
