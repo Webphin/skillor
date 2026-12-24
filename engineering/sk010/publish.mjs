@@ -25,8 +25,8 @@ export async function publishReconstructed(tx, pkg, groups) {
     const data = { filename: asset.filename, mime: asset.mime, referenceText: asset.text }
     await tx.skillorAsset.upsert({ where: { id: asset.id }, create: { id: asset.id, ...data }, update: data })
   }
-  await tx.$executeRaw`UPDATE public.skillor_module SET position=position+1000000`
-  await tx.$executeRaw`UPDATE public.skillor_lesson SET position=position+1000000`
+  await tx.$executeRaw`UPDATE public.course_modules SET position=position+1000000`
+  await tx.$executeRaw`UPDATE public.course_lessons SET position=position+1000000`
   for (const { record: r, kind } of records) {
     const prior = await tx.skillorContent.findUnique({ where: { id: r.id }, select: { publishedAt: true } })
     const data = {

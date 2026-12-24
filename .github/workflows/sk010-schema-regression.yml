@@ -55,6 +55,29 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/legacy-regression.sql
           psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/integrity-regression.sql
       - run: node --test tests/design/sk010-migration.test.mjs tests/design/sk010-account-cutover.test.mjs
+      - name: Prove naming migration atomic rollback under injected failure
+        run: node engineering/sk010/verify-naming-rollback.mjs
+      - name: Prove naming aborts on article identity drift without partial cutover
+        run: node engineering/sk010/verify-naming-parity-rollback.mjs
+      - name: Prove preflight rejects missing source table and restores disposable fixture
+        run: node engineering/sk010/verify-preflight-missing-table.mjs
+      - name: Verify read-only naming preflight against disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/preflight-naming.sql
+      - name: Apply naming migration to disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/naming-development.sql
+      - name: Verify renamed identities, view and integrity triggers
+        run: psql -X -v ON_ERROR_STOP=1 -f engineering/sk010/verify-naming.sql
+      - name: Verify actual deployment runner enforces read-only postflight
+        run: node engineering/sk010/verify-runner-postflight.mjs
+      - name: Prove postflight rejects injected writes without damaging migrated state
+        run: node engineering/sk010/verify-postflight-readonly.mjs
+      - name: Verify read-only preflight rejects already-renamed database without mutation
+        run: node engineering/sk010/verify-preflight-rejection.mjs
+      - name: Verify naming replay is rejected without changing migrated state
+        run: node engineering/sk010/verify-naming-idempotency.mjs
+      - run: node --test tests/design/sk010-naming-readiness.test.mjs
       - run: node engineering/sk010/verify-publisher.mjs
       - run: node engineering/sk010/verify-repository.mjs
       - run: node engineering/sk010/verify-accounts.mjs
+      - name: Verify automatic migration can replay after naming cutover
+        run: node engineering/sk010/verify-naming-replay.mjs

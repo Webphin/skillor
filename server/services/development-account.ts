@@ -36,7 +36,7 @@ export function syncReviewAccount(db: PrismaClient, user: Auth0User) {
   return db.$transaction(async tx => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(705010) IS NULL AS locked`
     const [state] = await tx.$queryRaw<Record<string, boolean>[]>`
-      SELECT to_regclass('public.skillor_account') IS NOT NULL AS ready
+      SELECT to_regclass('public.accounts') IS NOT NULL AS ready
     `
     return state?.ready
       ? syncDevelopmentAccount(tx, user)

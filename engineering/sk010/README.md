@@ -14,3 +14,17 @@ Do not delete source data or remove the prior schema automatically. Before any r
 
 ## Remaining acceptance
 Full UI and six-system redesign belong to subsequent complaint issues. Runtime compatibility across old reviews, publication verification and end-to-end owner tests are explicit outstanding acceptance items. A passing database test is not departmental completion.
+
+## Naming migration stage 2 (draft PR #116)
+The migration `naming-development.sql` renames six tables in one transaction and preserves row identities and OID-based discovery view dependencies. The active repository, account and publisher raw SQL consumers and Prisma mappings have been updated in this branch. The legacy `User` and D004/D005 source schemas remain preserved; this patch does not delete them.
+
+**Do not merge or run against the live development database yet.** The disposable PostgreSQL workflow now executes the original migrations, the six-table naming migration, publisher and repository integrations, post-naming migration replay, and an injected-failure rollback test. CI passed all three workflows at commit 8b1fb10a; subsequent commits require fresh results. A deployment must coordinate application code and database cutover: code using the new names cannot run before migration; old revisions cannot write afterward. Validate against a disposable branch first, and verify the dedicated development endpoint. Production and main are prohibited targets.
+
+## Stage-2 deployment protocol
+1. Verify an isolated Neon branch or restorable snapshot with the exact development source and revision state. Confirm that no stale review instance can write through the old schema. Do not assume the disposable CI fixture proves live-data parity.
+2. Confirm `SKILLOR_DEVELOPMENT_DIRECT_URL` is exclusively the development Neon endpoint. The automatic migration workflow must not use the generic `DIRECT_URL` secret. Keep the `skillor-development-naming` GitHub environment protected by owner review. **A workflow's `environment:` declaration does not itself configure required reviewers**; the owner must verify the environment protection rules before the manual cutover can be considered authorized.
+3. Coordinate application deployment and stage-2 naming cutover as a maintenance operation. The manual workflow requires an explicit approval phrase and the development ref. Never dispatch it against main or production. Neither a successful PR merge nor CI authorizes live execution.
+4. Verify table identities, view queryability, integrity functions, publisher, account sync, registration behavior, and replay on the intended development database. Reopen review writes only after all acceptance checks pass.
+5. Preserve historical `User`, D004 and D005 data. Do not drop old schemas or historical migrations; archive reconciliation is a separate approved operation.
+
+The cutover is not complete until those live-development checks and owner acceptance are recorded.

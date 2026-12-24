@@ -1,0 +1,39 @@
+name: SK-010 naming readiness (isolated)
+on:
+  pull_request:
+    branches: [development]
+    paths:
+      - 'engineering/sk010/**'
+      - 'prisma/schema.prisma'
+      - 'server/services/sk010-postgres.ts'
+      - 'server/services/development-account.ts'
+      - 'tests/design/sk010-naming-readiness.test.mjs'
+      - 'tests/design/sk010-naming-target.test.mjs'
+      - '.github/workflows/sk010-naming-readiness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  naming-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assert naming and SQL consumer mappings
+        run: node --test tests/design/sk010-naming-readiness.test.mjs tests/design/sk010-naming-target.test.mjs
+      - name: Verify migration is never pointed at production
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs'
+          import assert from 'node:assert/strict'
+          const sql=readFileSync('engineering/sk010/naming-development.sql','utf8')
+          assert.match(sql,/current_database\(\) NOT IN \('neondb','skillor_test'\)/)
+          assert.match(sql,/SELECT pg_advisory_xact_lock\(705010\)/)
+          assert.match(sql,/BEGIN;/)
+          assert.match(sql,/COMMIT;/)
+          assert.doesNotMatch(sql,/\bDROP\s+(?:TABLE|SCHEMA)\b/i)
+          console.log('Naming migration guard checks passed')
+          NODE

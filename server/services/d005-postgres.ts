@@ -90,9 +90,14 @@ const sk010Postgres = createSk010Postgres(prisma, guard)
 let reconstructionReady = false
 async function currentStore(db:DatabaseClient=prisma) {
  guard()
+ // The discovery view predates the naming cutover; only the atomic revision
+ // marker proves the renamed relations are ready for the reconstructed adapter.
  if (reconstructionReady) return sk010Postgres
  const [state] = await db.$queryRaw<Record<string, boolean>[]>`
-   SELECT to_regclass('public.skillor_discovery') IS NOT NULL AS ready
+   SELECT EXISTS (
+     SELECT 1 FROM public.skillor_schema_revision
+     WHERE revision = 'sk010-naming-v1'
+   ) AS ready
  `
  if (state?.ready) reconstructionReady = true
  return reconstructionReady ? sk010Postgres : legacyPostgres

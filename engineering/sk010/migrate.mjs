@@ -66,9 +66,15 @@ BEGIN
       ('sk010-v1','sk010-d004-history-v1','sk010-integrity-v1','sk010-accounts-v1')) <> 4 THEN
     RAISE EXCEPTION 'SK-010 revision set incomplete';
   END IF;
-  FOREACH relation IN ARRAY ARRAY['skillor_asset','skillor_content','skillor_body', 'skillor_module',
-    'skillor_lesson','skillor_webinar','skillor_registration','skillor_discovery','skillor_legacy_record',
-    'skillor_legacy_registration','skillor_account'] LOOP
+  FOREACH relation IN ARRAY (
+    CASE WHEN EXISTS (SELECT 1 FROM public.skillor_schema_revision WHERE revision='sk010-naming-v1')
+    THEN ARRAY['assets','content','skillor_body','course_modules','course_lessons',
+      'skillor_webinar','webinar_registrations','skillor_discovery','skillor_legacy_record',
+      'skillor_legacy_registration','accounts']
+    ELSE ARRAY['skillor_asset','skillor_content','skillor_body','skillor_module',
+      'skillor_lesson','skillor_webinar','skillor_registration','skillor_discovery',
+      'skillor_legacy_record','skillor_legacy_registration','skillor_account'] END
+  ) LOOP
     IF to_regclass('public.' || relation) IS NULL THEN
       RAISE EXCEPTION 'SK-010 required relation missing: %', relation;
     END IF;
@@ -77,8 +83,12 @@ BEGIN
       JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname='public' AND t.tgenabled IN ('O','A')
-      AND (c.relname,t.tgname) IN (('skillor_content','skillor_complete_content'),
-        ('skillor_body','skillor_complete_body'),('skillor_lesson','skillor_complete_lesson'),
+      AND (c.relname,t.tgname) IN (
+        (CASE WHEN EXISTS (SELECT 1 FROM public.skillor_schema_revision WHERE revision='sk010-naming-v1')
+          THEN 'content' ELSE 'skillor_content' END,'skillor_complete_content'),
+        ('skillor_body','skillor_complete_body'),
+        (CASE WHEN EXISTS (SELECT 1 FROM public.skillor_schema_revision WHERE revision='sk010-naming-v1')
+          THEN 'course_lessons' ELSE 'skillor_lesson' END,'skillor_complete_lesson'),
         ('skillor_webinar','skillor_complete_webinar'))) <> 4 THEN
     RAISE EXCEPTION 'SK-010 integrity enforcement missing or disabled';
   END IF;
