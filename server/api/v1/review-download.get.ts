@@ -1,3 +1,4 @@
+import {safeDownloadFilename} from '../../../shared/site/download-filename'
 import {hasReferenceContent,hasAccount} from '../../utils/account-session'
 import {referenceFor} from '../../utils/discovery-for'
 import {isPublicId} from '../../../shared/site/navigation'
@@ -12,7 +13,7 @@ export default defineEventHandler(async event=>{
  const asset=await repository.downloadable(id.toLowerCase())
  if(!asset)throw createError({statusCode:404,statusMessage:'Resource not found'})
  setResponseHeader(event,'Content-Type',asset.mime+'; charset=utf-8')
- const safeFilename=asset.filename.replace(/[\r\n"\\;\x00-\x1f\x7f]/g,'_').replace(/^\.+$/,'download.txt').slice(0,180) || 'download.txt'
+ const safeFilename=safeDownloadFilename(asset.filename)
  setResponseHeader(event,'Content-Disposition','attachment; filename="'+safeFilename+'"')
  setResponseHeader(event,'X-Content-Type-Options','nosniff')
  return asset.text
