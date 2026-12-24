@@ -114,3 +114,12 @@ test('slow navigation receives accessible feedback without flashing on fast rout
   assert.match(status,/@media\(prefers-reduced-motion:reduce\)/)
   assert.match(status,/onUnmounted\(\(\) =>/)
 })
+
+test('catalogue fetch fails visibly instead of waiting forever and cancels obsolete queries',()=>{
+  const directory=readFileSync(new URL('../../app/components/SectionDirectory.vue',import.meta.url),'utf8')
+  assert.match(directory,/useLazyFetch\('\/api\/v1\/discovery'/)
+  assert.match(directory,/timeout: 12000/)
+  assert.match(directory,/dedupe: 'cancel'/)
+  assert.match(directory,/v-else-if="!page" class="catalogue-state" role="alert"/)
+  assert.match(directory,/@click="refresh\(\)"/)
+})
