@@ -1,5 +1,7 @@
 -- SK-010 stage-2 acceptance: run on a disposable development clone AFTER
 -- naming-development.sql. Read-only assertions; never run on production.
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '15s';
 DO $assert$
 DECLARE mapping record;
 DECLARE count_before bigint;
@@ -55,3 +57,4 @@ BEGIN
   END IF;
 END
 $assert$;
+COMMIT;
