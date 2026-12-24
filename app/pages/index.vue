@@ -7,6 +7,8 @@ const config = useRuntimeConfig()
 const { data, status, error, refresh } = await useLazyFetch('/api/v1/discovery/featured', {
   server: false,
   key: 'home-discovery',
+  timeout: 12000,
+  dedupe: 'cancel',
 })
 const loading = computed(() => status.value === 'idle' || status.value === 'pending')
 const featured = computed(() => data.value?.status === 'ready' ? data.value.items : [])
