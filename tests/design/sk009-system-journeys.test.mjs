@@ -123,3 +123,11 @@ test('catalogue fetch fails visibly instead of waiting forever and cancels obsol
   assert.match(directory,/v-else-if="!page" class="catalogue-state" role="alert"/)
   assert.match(directory,/@click="refresh\(\)"/)
 })
+
+test('homepage featured loading has a bounded wait and an actionable failure state',()=>{
+  const home=readFileSync(new URL('../../app/pages/index.vue',import.meta.url),'utf8')
+  assert.match(home,/timeout: 12000/)
+  assert.match(home,/dedupe: 'cancel'/)
+  assert.match(home,/v-else-if="error" class="content-placeholder" role="alert"/)
+  assert.match(home,/@click="refresh\(\)"/)
+})
