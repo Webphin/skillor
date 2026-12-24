@@ -171,4 +171,5 @@ test('course navigation scrolls smoothly without overriding reduced-motion prefe
   }
   assert.match(detail,/history\.replaceState\(history\.state, '', '#' \+ id\)/)
   assert.match(detail,/target\.focus\(\{ preventScroll: true \}\)/)
+  assert.match(detail,/target\.addEventListener\('blur', \(\) => target\.removeAttribute\('tabindex'\), \{ once: true \}\)/)
 })
