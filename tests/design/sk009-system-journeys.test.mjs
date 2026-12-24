@@ -161,3 +161,13 @@ test('course section navigation targets real overview, curriculum and optional p
   assert.match(detail,/#course-overview, #curriculum-title, #course-practice \{/)
   assert.doesNotMatch(detail,/href="#course-reviews"/)
 })
+
+test('course navigation scrolls smoothly without overriding reduced-motion preferences',()=>{
+  const detail=readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
+  assert.match(detail,/function jumpToCourseSection\(event: MouseEvent, id: string\)/)
+  assert.match(detail,/window\.matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches \? 'auto' : 'smooth'/)
+  for(const id of ['course-overview','curriculum-title','course-practice']){
+    assert.ok(detail.includes("@click=\"jumpToCourseSection($event,'"+id+"')\""))
+  }
+  assert.match(detail,/history\.replaceState\(history\.state, '', '#' \+ id\)/)
+})
