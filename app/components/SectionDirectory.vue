@@ -213,6 +213,9 @@ watch(request, value => {
 })
 const { data, status, refresh } = await useLazyFetch('/api/v1/discovery', {
   query: request, server: false,
+  // Do not leave learners staring at an endless skeleton when a gateway stalls.
+  timeout: 12000,
+  dedupe: 'cancel',
 })
 const page = computed(() => data.value?.status === 'ready' ? data.value : null)
 const featured = computed(() => {
