@@ -42,8 +42,11 @@ export function namingTarget(env) {
   }
 }
 
+// Each SQL script owns its transaction boundary: the naming script explicitly
+// BEGINs and COMMITs, while preflight uses BEGIN READ ONLY. Do not wrap those
+// scripts in a second psql --single-transaction transaction.
 export function runNaming(pg, sql) {
-  return spawnSync('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '--file=-'], {
+  return spawnSync('psql', ['-X', '-v', 'ON_ERROR_STOP=1', '--file=-'], {
     env: { PATH: process.env.PATH, HOME: process.env.HOME, ...pg },
     input: sql, encoding: 'utf8', timeout: 120000,
   })
