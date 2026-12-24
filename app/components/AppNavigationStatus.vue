@@ -1,14 +1,19 @@
 <script setup lang="ts">
 const router = useRouter()
 const navigating = ref(false)
+const takingLonger = ref(false)
 let pending: ReturnType<typeof setTimeout> | undefined
+let longWait: ReturnType<typeof setTimeout> | undefined
 let removeBefore: (() => void) | undefined
 let removeAfter: (() => void) | undefined
 let removeError: (() => void) | undefined
 function reset() {
   if (pending !== undefined) clearTimeout(pending)
   pending = undefined
+  if (longWait !== undefined) clearTimeout(longWait)
+  longWait = undefined
   navigating.value = false
+  takingLonger.value = false
 }
 onMounted(() => {
   removeBefore = router.beforeEach((to, from) => {
@@ -16,6 +21,7 @@ onMounted(() => {
     if (to.fullPath === from.fullPath) return
     // Avoid flashing on immediate navigation; indicate genuinely slow transitions.
     pending = setTimeout(() => { navigating.value = true }, 180)
+    longWait = setTimeout(() => { takingLonger.value = true }, 3000)
   })
   removeAfter = router.afterEach(reset)
   removeError = router.onError(reset)
@@ -31,7 +37,7 @@ onUnmounted(() => {
   <Transition name="navigation-status">
     <div v-if="navigating" class="navigation-status" role="status" aria-live="polite" aria-atomic="true">
       <span class="navigation-status-spinner" aria-hidden="true" />
-      <span>Opening page…</span>
+      <span>{{ takingLonger ? 'Still loading this page…' : 'Opening page…' }}</span>
     </div>
   </Transition>
 </template>
