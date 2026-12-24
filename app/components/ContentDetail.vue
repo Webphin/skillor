@@ -91,8 +91,8 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 </script>
 <template>
   <div v-if="resolved.status === 'found'">
-  <SkContainer :width="lesson?'classroom':section==='articles'?'standard':section==='careers'?'reading':'focused'">
-    <SkSection :class="{article:section==='articles'}" heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
+  <SkContainer :width="lesson?'classroom':section==='articles'||section==='courses'||section==='resources'?'standard':section==='careers'?'reading':'focused'">
+    <SkSection :class="{article:section==='articles', 'course-detail':section==='courses'&&!lesson, 'resource-detail':section==='resources'}" heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
       <template #before-heading>
         <div v-if="section==='articles'" class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
         <p v-if="section==='articles' && 'editorial' in resolved && resolved.editorial?.subjects?.length" class="article-category">{{ resolved.editorial.subjects.join(' · ') }}</p>
@@ -226,6 +226,38 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .suggestions { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
 .detail-breadcrumb { margin-block:0 1.5rem; font-size:.9rem; }
 .detail-content { max-inline-size:100%; min-inline-size:0; }
+.course-detail .detail-main, .resource-detail .detail-main {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+.course-detail .detail-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding-block: clamp(1.25rem, 3vw, 2rem);
+  border-block: 1px solid var(--sk-border);
+}
+.course-detail .curriculum-heading {
+  margin-block-start: clamp(2rem, 4vw, 3rem);
+}
+.course-detail .curriculum-module {
+  border-inline: 0;
+  border-radius: 0;
+  margin-block: 0;
+  border-block-start: 1px solid var(--sk-border);
+}
+.course-detail .curriculum-module summary {
+  background: transparent;
+  padding-inline: .25rem;
+}
+.course-detail .curriculum-module ol {
+  padding-block: .5rem 1.5rem;
+}
+.resource-detail .learning-practice {
+  border-block-start: 1px solid var(--sk-border);
+}
 .detail-main { border:1px solid var(--sk-border); border-radius:var(--sk-radius-feature); background:var(--sk-canvas); padding:clamp(1.75rem,4vw,3.25rem); box-shadow:none; }
 .detail-main :deep(h2) { font-size:clamp(1.35rem,2.3vw,1.85rem); letter-spacing:-.03em; margin-block:2.5rem 1.25rem; }
 .detail-main :deep(p) { line-height:1.75; }
