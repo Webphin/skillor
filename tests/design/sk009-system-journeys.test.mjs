@@ -153,8 +153,8 @@ test('course and resource detail use full editorial canvas instead of narrow bor
 test('course section navigation targets real overview, curriculum and optional practice sections',()=>{
   const detail=readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
   assert.match(detail,/aria-label="Course sections"/)
-  assert.match(detail,/href="#course-overview">Overview/)
-  assert.match(detail,/href="#curriculum-title">Curriculum/)
+  assert.match(detail,/href="#course-overview"[^>]*>Overview/)
+  assert.match(detail,/href="#curriculum-title"[^>]*>Curriculum/)
   assert.match(detail,/v-if="'hasPractice' in resolved&&resolved\.hasPractice" href="#course-practice"/)
   assert.match(detail,/:id="section==='courses'&&!lesson\?'course-overview':undefined"/)
   assert.match(detail,/:id="section==='courses'&&!lesson\?'course-practice':undefined"/)
