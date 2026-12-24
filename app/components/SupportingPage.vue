@@ -14,9 +14,15 @@ useHead(() => ({
 </script>
 
 <template>
-  <SkContainer width="focused">
+  <SkContainer :width="page==='about'?'standard':'focused'">
     <SkSection heading-level="h1" heading-id="support-title" :title="data.label" :description="data.description">
-      <div v-if="page==='about'" class="support-content">
+      <div v-if="page==='about'" class="support-content about-content">
+        <nav class="about-jump" aria-label="About Skillor sections">
+          <a href="#purpose-title">Purpose</a>
+          <a href="#formats-title">Six systems</a>
+          <a href="#approach-title">Our approach</a>
+          <a href="#independent-judgement-title">Independent judgement</a>
+        </nav>
         <section aria-labelledby="purpose-title">
           <h2 id="purpose-title">Knowledge that connects to practice</h2>
           <p>Skillor is an independent educational platform focused on making business and professional knowledge understandable, useful and approachable. A concept becomes valuable when you understand why it matters, where it applies and how to use it to make a decision or solve a problem.</p>
@@ -136,4 +142,17 @@ useHead(() => ({
 .support-list dd { margin:.4rem 0 0; }
 .support-list a,.support-content p a { font-weight:600; text-decoration:none; }
 .support-list a:hover,.support-content p a:hover { color:var(--sk-action-hover); }
+.about-content { grid-template-columns:minmax(0,1fr); gap:clamp(2rem,4vw,3.5rem); }
+.about-content > section { max-width:70rem; }
+.about-content > section:first-of-type { max-width:62rem; }
+.about-content > section:first-of-type > p:first-of-type { font-size:clamp(1.13rem,1.8vw,1.4rem); line-height:1.65; color:var(--sk-heading); }
+.about-jump { display:flex; flex-wrap:wrap; gap:.6rem 1.3rem; padding-block:1rem; border-block:1px solid var(--sk-border); }
+.about-jump a { color:var(--sk-text); font-weight:600; text-decoration:none; font-size:.92rem; }
+.about-jump a:hover,.about-jump a:focus-visible { color:var(--sk-action); text-decoration:underline; text-underline-offset:.3rem; }
+.about-content #formats-title + .support-list { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.about-content #formats-title + .support-list > div { background:var(--sk-surface); border-radius:var(--sk-radius-control); padding:clamp(1.1rem,2vw,1.6rem); }
+.about-content > section:nth-of-type(3) { border-block-start:1px solid var(--sk-border); padding-block-start:clamp(1.5rem,3vw,2.5rem); }
+.about-content h2 { scroll-margin-block-start:calc(var(--sk-header-height) + 1.5rem); }
+@media(max-width:55rem){.about-content #formats-title + .support-list { grid-template-columns:repeat(2,minmax(0,1fr)); }}
+@media(max-width:35rem){.about-content #formats-title + .support-list { grid-template-columns:minmax(0,1fr); }.about-jump{gap:.75rem 1rem;}}
 </style>
