@@ -206,3 +206,15 @@ test('catalogue loading offers long-wait guidance without leaking timers',()=>{
   assert.match(directory,/onUnmounted\(\(\) => \{/)
   assert.match(directory,/You can continue reading the guide while results load\./)
 })
+
+test('About page has a responsive six-system grid and navigable educational sections',()=>{
+  const page=readFileSync(new URL('../../app/components/SupportingPage.vue',import.meta.url),'utf8')
+  assert.match(page,/:width="page==='about'\?'standard':'focused'"/)
+  assert.match(page,/aria-label="About Skillor sections"/)
+  for(const id of ['purpose-title','formats-title','approach-title','independent-judgement-title']){
+    assert.ok(page.includes('href="#'+id+'"'))
+  }
+  assert.match(page,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/)
+  assert.match(page,/@media\(max-width:35rem\)/)
+  assert.match(page,/const unpublished = computed\(\(\) => props\.page !== 'about'\)/)
+})
