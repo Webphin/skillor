@@ -1,6 +1,6 @@
 :root {
   --sk-font-ui: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --sk-font-editorial: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --sk-font-editorial: var(--sk-font-ui);
   --sk-type-display: clamp(2.45rem, 1.7rem + 3vw, 4.3rem);
   --sk-type-h1: clamp(2.1rem, 1.5rem + 2vw, 3.25rem);
   --sk-type-h2: clamp(1.65rem, 1.3rem + 1.2vw, 2.5rem);

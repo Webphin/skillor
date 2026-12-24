@@ -33,7 +33,7 @@ try{
  await eventually(()=>evaluate("location.pathname==='/' && document.readyState==='complete' && !!document.querySelector('.new-home h1')"),'Current homepage SSR view not loaded');
  const facts=await evaluate(`(async()=>{
    await document.fonts.ready;
-   const requests=['400 16px Inter','italic 400 16px Inter','400 19px "Source Serif 4"','italic 400 19px "Source Serif 4"'];
+   const requests=['400 16px Inter','italic 400 16px Inter'];
    const loaded=await Promise.all(requests.map(x=>document.fonts.load(x).then(fs=>fs.length>0&&fs.every(f=>f.status==='loaded'))));
    const root=document.querySelector('.new-home');
    const action=root.querySelector('.hero-actions .sk-button,.home-hero .sk-button');
@@ -41,7 +41,7 @@ try{
    const editorial=getComputedStyle(sample).fontFamily;sample.remove();
    return {loaded,body:getComputedStyle(document.body).fontFamily,editorial,buttonHeight:action?.getBoundingClientRect().height??0,mainCount:document.querySelectorAll('main').length,h1Count:document.querySelectorAll('main h1').length,legacyViews:document.querySelectorAll('.foundation,.review-switch,.d001-review,.specimen,.destination-index').length,links:[...root.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}
  })()`);
- assert.ok(facts.loaded.every(Boolean));assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Source Serif 4/);
+ assert.ok(facts.loaded.every(Boolean));assert.match(facts.body,/Inter/);assert.match(facts.editorial,/Inter/);
  assert.ok(facts.buttonHeight>=44,'Usable homepage action');assert.equal(facts.mainCount,1);assert.equal(facts.h1Count,1);assert.equal(facts.legacyViews,0);
  for(const path of ['/courses','/articles','/careers','/projects','/webinars','/resources'])assert.ok(facts.links.includes(path),'Home lacks '+path);
  for(const [path,method,status] of [['/api/v1/health','GET',200],['/api/v1/health','HEAD',200],['/auth/login','GET',503],['/api/private','GET',503],['/','POST',503]]){
@@ -60,7 +60,7 @@ try{
  const motion=await evaluate("parseFloat(getComputedStyle(document.querySelector('.hero-actions .sk-button,.home-hero .sk-button')).transitionDuration)");
  assert.ok(motion<.01,'Reduced motion not honored');
  console.log('D003_BROWSER_ACCEPTANCE',JSON.stringify({d003Widths,d003Zoom,motion}));
- assert.ok(fontRequests.length>=4,'Four self-hosted font requests not observed');
+ assert.ok(fontRequests.length>=2,'Two self-hosted Inter font requests not observed');
  assert.ok(fontRequests.every(x=>x.startsWith(origin+'/fonts/')),'External font request detected');
  assert.deepEqual(remoteRequests,[],'Unexpected third-party browser request');
 
@@ -428,7 +428,7 @@ try{
  }
  await send('Page.navigate',{url:origin+'/not-a-page'});
  await eventually(()=>evaluate("document.readyState==='complete' && !!document.querySelector('#error-title')"),'Error page did not render');
- await assertClosingCta(null);
+ await assertClosingCta('/');
  await evaluate("document.querySelector('.closing-cta .closing-cta-button').click()");
  await eventually(()=>evaluate("location.pathname==='/' && !!document.querySelector('.new-home h1')"),'Error recovery CTA did not return home');
  console.log('CLOSING_CTA_ACCEPTANCE',{staticRoutes:13,detailTypes:6,lesson:true,signIn:true,errorRecovery:true,singleAction:true,lastBeforeFooter:true});

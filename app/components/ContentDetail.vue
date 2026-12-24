@@ -10,15 +10,24 @@ const account=useState<boolean>('review-account',()=>false)
 const value=(v:unknown)=>typeof v==='string'?v:''
 const request:DetailRequest=props.lesson?{section:props.section,publicId:value(route.params.lessonPublicId),slug:value(route.params.lessonSlug),coursePublicId:value(route.params.coursePublicId),courseSlug:value(route.params.courseSlug)}:{section:props.section,publicId:value(route.params.publicId??route.params.coursePublicId),slug:value(route.params.slug??route.params.courseSlug)}
 const courseLink=props.lesson&&request.coursePublicId&&request.courseSlug?contentPath('courses',request.coursePublicId,request.courseSlug):null
-const {data,error}=await useFetch('/api/v1/discovery-detail',{query:request})
+const {data,error}=await useFetch('/api/v1/discovery-detail',{query:request,timeout:12000,dedupe:'cancel'})
 if(error.value)throw createError({statusCode:error.value.statusCode===404?404:503,statusMessage:error.value.statusCode===404?'Page not found':'Content temporarily unavailable'})
 const resolved=data.value
 if(!resolved)throw createError({statusCode:503,statusMessage:'Content temporarily unavailable'})
 if(resolved.status==='not-found')throw createError({statusCode:404,statusMessage:'Page not found'})
 if(resolved.status==='redirect')await navigateTo(resolved.location,{redirectCode:301})
 if(resolved.status==='sign-in')await navigateTo({path:'/sign-in',query:{returnTo:resolved.returnTo}})
-const {data:session}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
-if(session.value)account.value=session.value.signedIn
+// Session status must not block the initial content detail render. Resolve it
+// client-side and update gated actions once the real session is known.
+const {data:session,error:sessionError,status:sessionStatus}=await useLazyFetch('/api/v1/review-session',{
+  key:'review-account-status',server:false,timeout:8000,dedupe:'defer',
+})
+// Never carry an authenticated UI state forward when the current session
+// lookup fails or explicitly reports that the visitor is signed out.
+watch([session,sessionError,sessionStatus], ([value,requestError,state]) => {
+  if(requestError || state === 'error') account.value = false
+  else if(value) account.value = value.signedIn === true
+}, {immediate:true})
 const shareStatus = ref('')
 async function shareArticle() {
   try {
@@ -31,6 +40,25 @@ async function shareArticle() {
   } catch (error) {
     if (!(error instanceof DOMException && error.name === 'AbortError')) shareStatus.value = 'Copy the article URL from the address bar.'
   }
+}
+function jumpToCourseSection(event: MouseEvent, id: string) {
+  if (typeof document === 'undefined') return
+  const target = document.getElementById(id)
+  if (!target) return
+  event.preventDefault()
+  target.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  })
+  if (target instanceof HTMLElement) {
+    const hadTabindex = target.hasAttribute('tabindex')
+    if (!hadTabindex) target.setAttribute('tabindex', '-1')
+    target.focus({ preventScroll: true })
+    if (!hadTabindex) {
+      target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+    }
+  }
+  history.replaceState(history.state, '', '#' + id)
 }
 const registration=ref('registered' in resolved&&resolved.registered===true)
 const registrationPending=ref(false)
@@ -91,20 +119,25 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 </script>
 <template>
   <div v-if="resolved.status === 'found'">
-  <SkContainer :width="lesson?'classroom':section==='articles'?'standard':section==='careers'?'reading':'focused'">
-    <SkSection :class="{article:section==='articles'}" heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
+  <SkContainer :width="lesson?'classroom':section==='articles'||section==='courses'||section==='resources'?'standard':section==='careers'?'reading':'focused'">
+    <SkSection :class="{article:section==='articles', 'course-detail':section==='courses'&&!lesson, 'resource-detail':section==='resources'}" heading-level="h1" heading-id="content-title" :title="resolved.metadata.title" :description="resolved.metadata.summary">
       <template #before-heading>
         <div v-if="section==='articles'" class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
         <p v-if="section==='articles' && 'editorial' in resolved && resolved.editorial?.subjects?.length" class="article-category">{{ resolved.editorial.subjects.join(' · ') }}</p>
       </template>
       <div v-if="section!=='articles'" class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
+      <nav v-if="section==='courses'&&!lesson&&'modules' in resolved&&resolved.modules.length" class="course-detail-tabs" aria-label="Course sections">
+        <a href="#course-overview" @click="jumpToCourseSection($event,'course-overview')">Overview</a>
+        <a href="#curriculum-title" @click="jumpToCourseSection($event,'curriculum-title')">Curriculum</a>
+        <a v-if="'hasPractice' in resolved&&resolved.hasPractice" href="#course-practice" @click="jumpToCourseSection($event,'course-practice')">Practice</a>
+      </nav>
       <div v-if="section==='articles' && 'editorial' in resolved && resolved.editorial" class="article-meta">
         <span v-if="resolved.editorial.minutes">{{ resolved.editorial.minutes }} min read</span>
         <time v-if="resolved.editorial.date" :datetime="new Date(resolved.editorial.date).toISOString()">{{ new Date(resolved.editorial.date).toLocaleDateString('en-IN',{dateStyle:'long',timeZone:'Asia/Kolkata'}) }}</time>
         <button type="button" class="sk-button sk-button--secondary article-share" @click="shareArticle"><PhShareNetwork :size="19" aria-hidden="true" /> Share article</button>
         <span v-if="shareStatus" role="status">{{ shareStatus }}</span>
       </div>
-      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption reference-caption">Development reference content</p>
+      <p v-if="config.public.reviewPublicOnly||config.public.reviewAuth" class="sk-caption reference-caption">Preview learning material</p>
       <div class="detail-content" :class="{'classroom-layout':lesson}"><aside v-if="lesson&&'modules' in resolved&&resolved.modules.length" class="classroom-sidebar"><nav aria-label="Course curriculum"><NuxtLink v-if="courseLink" :to="courseLink">Back to course</NuxtLink><details open><summary>Course curriculum</summary><section v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title"><h2>{{m.title}}</h2><ul><li v-for="item in m.lessons" :key="item.url"><NuxtLink :to="item.url" :aria-current="item.url===route.path?'page':undefined">{{item.title}}</NuxtLink></li></ul></section></details></nav></aside><SkCard class="detail-main">
         <p v-if="'language' in resolved&&(resolved.language||resolved.level||resolved.format)" class="sk-caption">{{[resolved.language,resolved.level,resolved.format].filter(Boolean).join(' · ')}}</p>
         <div v-if="!lesson && 'modules' in resolved && resolved.modules[0]?.lessons[0]" class="sk-cta-actions detail-hero-actions">
@@ -117,13 +150,13 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
           <template v-if="resolved.taxonomy.tags.length"><dt>Tags</dt><dd><span v-for="tag in resolved.taxonomy.tags" :key="tag">{{ tag }}</span></dd></template>
         </dl>
         <figure v-if="'illustration' in resolved && (resolved.illustration==='finance'||resolved.illustration==='marketing')" class="reference-illustration"><EducationalIllustration :concept="resolved.illustration"/><figcaption>Illustrative learning diagram</figcaption></figure>
-        <div :class="{'sk-editorial':section==='articles'}"><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
+        <div :id="section==='courses'&&!lesson?'course-overview':undefined" :class="{'sk-editorial':section==='articles'}"><ReferenceBody v-if="'markdown' in resolved&&resolved.markdown" :markdown="resolved.markdown" :show-contents="section==='articles'||section==='careers'"/><template v-else><p v-for="(paragraph,i) in ('body' in resolved?resolved.body:[])" :key="i">{{paragraph}}</p></template></div>
         <template v-if="!lesson&&'modules' in resolved&&resolved.modules.length"><h2 id="curriculum-title" class="curriculum-heading">Course curriculum</h2><p class="sk-caption">{{resolved.modules.length}} modules · {{resolved.modules.reduce((count,m)=>count+m.lessons.length,0)}} lessons</p><NuxtLink v-if="resolved.modules[0]?.lessons[0]" class="sk-button" :to="resolved.modules[0].lessons[0].url">Start with the first lesson <SkillorIcon name="arrow" :size="18" /></NuxtLink><details v-for="m in resolved.modules" :key="m.lessons[0]?.url || m.title" class="curriculum-module" open><summary>{{m.title}} <span>{{m.lessons.length}} lessons</span></summary><ol><li v-for="item in m.lessons" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ol></details></template>
         <template v-if="!lesson&&'related' in resolved && resolved.related.length"><div class="related-heading"><h2>{{section==='courses'?'Suggested courses':section==='articles'?'Continue exploring':'Related '+section}}</h2><NuxtLink v-if="section==='articles'" to="/articles">All articles <SkillorIcon name="arrow" :size="18" /></NuxtLink></div><div v-if="section==='articles'" class="suggestions">
           <ArticleTile v-for="other in resolved.related" :key="other.url" :item="other" :detail="resolved.suggestions?.[other.url]" />
         </div><ul v-else><li v-for="item in resolved.related" :key="item?.url"><NuxtLink v-if="item" :to="item.url">{{item.title}}</NuxtLink></li></ul></template>
-        <details v-if="'notesMarkdown' in resolved&&resolved.notesMarkdown" class="learning-practice"><summary>Lesson notes</summary><ReferenceBody :markdown="resolved.notesMarkdown"/></details><section v-if="'hasSolution' in resolved&&resolved.hasSolution" class="learning-practice"><h2>Suggested approach</h2><details v-if="account&&resolved.solutionMarkdown"><summary>Reveal suggested approach</summary><ReferenceBody :markdown="resolved.solutionMarkdown"/></details><NuxtLink v-else class="sk-button sk-button--secondary" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to view suggested approach</NuxtLink></section><template v-if="'hasPractice' in resolved&&resolved.hasPractice"><D005Practice v-if="account" :key="request.publicId" :public-id="request.publicId" :questions="resolved.questions"/><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to practise</NuxtLink></template>
-        <section v-if="section==='webinars'&&'registrationAvailable' in resolved" id="session-participation" class="learning-practice"><h2>{{resolved.cancelled?'Cancelled session':resolved.eventStatus==='previous'?'Previous session':'Participation'}}</h2><p v-if="'startsAt' in resolved&&resolved.startsAt&&resolved.timeZone"><time :datetime="resolved.startsAt">{{new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:resolved.timeZone}).format(new Date(resolved.startsAt))}}</time> ({{resolved.timeZone}})</p><p>Simulated development session only. No real meeting or recording is advertised.</p><template v-if="resolved.registrationAvailable"><p v-if="registration" role="status">Test registration confirmed. There is no live meeting link for this reference session.</p><SkButton v-else-if="account" :disabled="registrationPending" @click="registerWebinar">{{registrationPending?'Registering…':'Register for reference session'}}</SkButton><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to register</NuxtLink><p v-if="registrationError" role="alert">Registration could not be completed. Please retry.</p></template></section>
+        <details v-if="'notesMarkdown' in resolved&&resolved.notesMarkdown" class="learning-practice"><summary>Lesson notes</summary><ReferenceBody :markdown="resolved.notesMarkdown"/></details><section v-if="'hasSolution' in resolved&&resolved.hasSolution" class="learning-practice"><h2>Suggested approach</h2><details v-if="account&&resolved.solutionMarkdown"><summary>Reveal suggested approach</summary><ReferenceBody :markdown="resolved.solutionMarkdown"/></details><NuxtLink v-else class="sk-button sk-button--secondary" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to view suggested approach</NuxtLink></section><template v-if="'hasPractice' in resolved&&resolved.hasPractice"><div :id="section==='courses'&&!lesson?'course-practice':undefined" class="course-practice-anchor"></div><D005Practice v-if="account" :key="request.publicId" :public-id="request.publicId" :questions="resolved.questions"/><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to practise</NuxtLink></template>
+        <section v-if="section==='webinars'&&'registrationAvailable' in resolved" id="session-participation" class="learning-practice"><h2>{{resolved.cancelled?'Cancelled session':resolved.eventStatus==='previous'?'Previous session':'Participation'}}</h2><p v-if="'startsAt' in resolved&&resolved.startsAt&&resolved.timeZone"><time :datetime="resolved.startsAt">{{new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:resolved.timeZone}).format(new Date(resolved.startsAt))}}</time> ({{resolved.timeZone}})</p><p>Preview session only. No real meeting or recording is advertised.</p><template v-if="resolved.registrationAvailable"><p v-if="registration" role="status">Test registration confirmed. There is no live meeting link for this reference session.</p><SkButton v-else-if="account" :disabled="registrationPending" @click="registerWebinar">{{registrationPending?'Registering…':'Register for reference session'}}</SkButton><NuxtLink v-else class="sk-button" :to="{path:'/sign-in',query:{returnTo:route.fullPath}}">Sign in to register</NuxtLink><p v-if="registrationError" role="alert">Registration could not be completed. Please retry.</p></template></section>
         <nav v-if="lesson&&'previous' in resolved&&(resolved.previous||resolved.next)" aria-label="Lesson navigation" class="lesson-navigation"><NuxtLink v-if="resolved.previous" class="sk-button sk-button--secondary" :to="resolved.previous.url">Previous: {{resolved.previous.title}}</NuxtLink><NuxtLink v-if="resolved.next" class="sk-button" :to="resolved.next.url">Next: {{resolved.next.title}} <SkillorIcon name="arrow" :size="18" /></NuxtLink><NuxtLink v-else-if="courseLink" class="sk-button" :to="courseLink">Return to course</NuxtLink></nav>
         <template v-if="'download' in resolved && resolved.download">
           <a v-if="account" class="sk-button" :href="'/api/v1/review-download?id='+request.publicId">Download CSV <SkillorIcon name="download" :size="20"/></a>
@@ -199,17 +232,15 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 }
 .article .reference-illustration svg { width: min(100%, 34rem); height: auto; }
 .article .reference-illustration figcaption { color: var(--sk-text-muted); }
-@media (min-width: 64rem) {
-  .article:has(.spread) :deep(.sk-section-heading),
-  .article:has(.spread) .article-meta,
-  .article:has(.spread) .reference-caption,
-  .article:has(.spread) .labels,
-  .article:has(.spread) .reference-illustration {
-    max-width: min(var(--sk-container-reading), calc(100% - var(--reader-sidebar) - var(--reader-gap)));
-    margin-inline-start: max(calc(var(--reader-sidebar) + var(--reader-gap)), calc((100% - var(--sk-container-reading) + var(--reader-sidebar) + var(--reader-gap)) / 2));
-    margin-inline-end: 0;
-  }
-}
+/* The article introduction spans the entire reading canvas, including the area
+   above the optional table-of-contents sidebar. The two-column reading layout
+   begins only below the introductory metadata. */
+.article :deep(.sk-section-heading),
+.article-meta,
+.article .reference-caption { max-width:100%; margin-inline:0; }
+.article :deep(.sk-section-heading .sk-secondary) { max-width:72ch; }
+.article .labels,.article .reference-illustration { max-width:var(--sk-container-reading); }
+
 .article .related-heading {
   display: flex;
   align-items: center;
@@ -228,6 +259,66 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
 .suggestions { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
 .detail-breadcrumb { margin-block:0 1.5rem; font-size:.9rem; }
 .detail-content { max-inline-size:100%; min-inline-size:0; }
+.course-detail-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem clamp(1rem, 3vw, 2rem);
+  border-block-end: 1px solid var(--sk-border);
+  margin-block: 1rem clamp(1.5rem, 3vw, 2.5rem);
+}
+.course-detail-tabs a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--sk-text-muted);
+  text-decoration: none;
+  font-size: .94rem;
+  font-weight: 600;
+  border-block-end: 2px solid transparent;
+}
+.course-detail-tabs a:hover, .course-detail-tabs a:focus-visible {
+  color: var(--sk-text);
+  border-block-end-color: currentColor;
+}
+#course-overview, #curriculum-title, #course-practice {
+  scroll-margin-block-start: calc(var(--sk-header-height) + 1.5rem);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .course-detail-tabs a { transition: color 160ms ease, border-color 160ms ease; }
+}
+.course-detail .detail-main, .resource-detail .detail-main {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+.course-detail .detail-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding-block: clamp(1.25rem, 3vw, 2rem);
+  border-block: 1px solid var(--sk-border);
+}
+.course-detail .curriculum-heading {
+  margin-block-start: clamp(2rem, 4vw, 3rem);
+}
+.course-detail .curriculum-module {
+  border-inline: 0;
+  border-radius: 0;
+  margin-block: 0;
+  border-block-start: 1px solid var(--sk-border);
+}
+.course-detail .curriculum-module summary {
+  background: transparent;
+  padding-inline: .25rem;
+}
+.course-detail .curriculum-module ol {
+  padding-block: .5rem 1.5rem;
+}
+.resource-detail .learning-practice {
+  border-block-start: 1px solid var(--sk-border);
+}
 .detail-main { border:1px solid var(--sk-border); border-radius:var(--sk-radius-feature); background:var(--sk-canvas); padding:clamp(1.75rem,4vw,3.25rem); box-shadow:none; }
 .detail-main :deep(h2) { font-size:clamp(1.35rem,2.3vw,1.85rem); letter-spacing:-.03em; margin-block:2.5rem 1.25rem; }
 .detail-main :deep(p) { line-height:1.75; }
