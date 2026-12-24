@@ -10,14 +10,14 @@ const account=useState<boolean>('review-account',()=>false)
 const value=(v:unknown)=>typeof v==='string'?v:''
 const request:DetailRequest=props.lesson?{section:props.section,publicId:value(route.params.lessonPublicId),slug:value(route.params.lessonSlug),coursePublicId:value(route.params.coursePublicId),courseSlug:value(route.params.courseSlug)}:{section:props.section,publicId:value(route.params.publicId??route.params.coursePublicId),slug:value(route.params.slug??route.params.courseSlug)}
 const courseLink=props.lesson&&request.coursePublicId&&request.courseSlug?contentPath('courses',request.coursePublicId,request.courseSlug):null
-const {data,error}=await useFetch('/api/v1/discovery-detail',{query:request})
+const {data,error}=await useFetch('/api/v1/discovery-detail',{query:request,timeout:12000,dedupe:'cancel'})
 if(error.value)throw createError({statusCode:error.value.statusCode===404?404:503,statusMessage:error.value.statusCode===404?'Page not found':'Content temporarily unavailable'})
 const resolved=data.value
 if(!resolved)throw createError({statusCode:503,statusMessage:'Content temporarily unavailable'})
 if(resolved.status==='not-found')throw createError({statusCode:404,statusMessage:'Page not found'})
 if(resolved.status==='redirect')await navigateTo(resolved.location,{redirectCode:301})
 if(resolved.status==='sign-in')await navigateTo({path:'/sign-in',query:{returnTo:resolved.returnTo}})
-const {data:session}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
+const {data:session}=await useFetch('/api/v1/review-session',{key:'review-account-status',timeout:8000,dedupe:'defer'})
 if(session.value)account.value=session.value.signedIn
 const shareStatus = ref('')
 async function shareArticle() {
