@@ -80,3 +80,13 @@ test('naming runner honors SQL-owned transaction boundaries',()=>{
   assert.match(preflight,/^BEGIN READ ONLY;/m)
   assert.match(preflight,/^COMMIT;/m)
 })
+
+test('postflight checks cannot mutate the migrated database',()=>{
+  const sql=readFileSync(new URL('../../engineering/sk010/verify-naming.sql',import.meta.url),'utf8')
+  const runner=readFileSync(new URL('../../engineering/sk010/apply-naming.mjs',import.meta.url),'utf8')
+  assert.match(sql,/^BEGIN READ ONLY;/m)
+  assert.match(sql,/^SET LOCAL statement_timeout = '15s';/m)
+  assert.match(sql,/^COMMIT;/m)
+  assert.match(runner,/readFileSync\(new URL\('\.\/verify-naming\.sql'/)
+  assert.match(runner,/if \(acceptance\.error \|\| acceptance\.status !== 0\)/)
+})
