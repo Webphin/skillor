@@ -41,6 +41,10 @@ function jumpToCourseSection(event: MouseEvent, id: string) {
     block: 'start',
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
   })
+  if (target instanceof HTMLElement) {
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+    target.focus({ preventScroll: true })
+  }
   history.replaceState(history.state, '', '#' + id)
 }
 const registration=ref('registered' in resolved&&resolved.registered===true)
