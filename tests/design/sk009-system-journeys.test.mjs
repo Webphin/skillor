@@ -139,3 +139,13 @@ test('error-page recovery uses a real homepage link, not an error-state button',
   assert.doesNotMatch(cta,/@click="clearError/)
   assert.match(browser,/await assertClosingCta\('\/'\)/)
 })
+
+test('course and resource detail use full editorial canvas instead of narrow bordered cards',()=>{
+  const detail=readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
+  assert.ok(detail.includes("section==='courses'||section==='resources'?'standard'"))
+  assert.ok(detail.includes("'course-detail':section==='courses'&&!lesson"))
+  assert.ok(detail.includes("'resource-detail':section==='resources'"))
+  assert.match(detail,/\.course-detail \.detail-main, \.resource-detail \.detail-main \{[\s\S]*?border: 0;/)
+  assert.match(detail,/\.course-detail \.curriculum-module \{[\s\S]*?border-inline: 0;/)
+  assert.match(detail,/\.course-detail \.detail-hero-actions \{[\s\S]*?flex-wrap: wrap;/)
+})
