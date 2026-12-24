@@ -32,6 +32,17 @@ async function shareArticle() {
     if (!(error instanceof DOMException && error.name === 'AbortError')) shareStatus.value = 'Copy the article URL from the address bar.'
   }
 }
+function jumpToCourseSection(event: MouseEvent, id: string) {
+  if (typeof document === 'undefined') return
+  const target = document.getElementById(id)
+  if (!target) return
+  event.preventDefault()
+  target.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  })
+  history.replaceState(history.state, '', '#' + id)
+}
 const registration=ref('registered' in resolved&&resolved.registered===true)
 const registrationPending=ref(false)
 const registrationError=ref(false)
@@ -99,9 +110,9 @@ useHead({title:resolved.status==='found'?resolved.metadata.title+' | Skillor':'S
       </template>
       <div v-if="section!=='articles'" class="detail-breadcrumb"><SkBreadcrumb :items="resolved.breadcrumbs"/></div>
       <nav v-if="section==='courses'&&!lesson&&'modules' in resolved&&resolved.modules.length" class="course-detail-tabs" aria-label="Course sections">
-        <a href="#course-overview">Overview</a>
-        <a href="#curriculum-title">Curriculum</a>
-        <a v-if="'hasPractice' in resolved&&resolved.hasPractice" href="#course-practice">Practice</a>
+        <a href="#course-overview" @click="jumpToCourseSection($event,'course-overview')">Overview</a>
+        <a href="#curriculum-title" @click="jumpToCourseSection($event,'curriculum-title')">Curriculum</a>
+        <a v-if="'hasPractice' in resolved&&resolved.hasPractice" href="#course-practice" @click="jumpToCourseSection($event,'course-practice')">Practice</a>
       </nav>
       <div v-if="section==='articles' && 'editorial' in resolved && resolved.editorial" class="article-meta">
         <span v-if="resolved.editorial.minutes">{{ resolved.editorial.minutes }} min read</span>
