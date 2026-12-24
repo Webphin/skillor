@@ -149,3 +149,15 @@ test('course and resource detail use full editorial canvas instead of narrow bor
   assert.match(detail,/\.course-detail \.curriculum-module \{[\s\S]*?border-inline: 0;/)
   assert.match(detail,/\.course-detail \.detail-hero-actions \{[\s\S]*?flex-wrap: wrap;/)
 })
+
+test('course section navigation targets real overview, curriculum and optional practice sections',()=>{
+  const detail=readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
+  assert.match(detail,/aria-label="Course sections"/)
+  assert.match(detail,/href="#course-overview">Overview/)
+  assert.match(detail,/href="#curriculum-title">Curriculum/)
+  assert.match(detail,/v-if="'hasPractice' in resolved&&resolved\.hasPractice" href="#course-practice"/)
+  assert.match(detail,/:id="section==='courses'&&!lesson\?'course-overview':undefined"/)
+  assert.match(detail,/:id="section==='courses'&&!lesson\?'course-practice':undefined"/)
+  assert.match(detail,/#course-overview, #curriculum-title, #course-practice \{/)
+  assert.doesNotMatch(detail,/href="#course-reviews"/)
+})
