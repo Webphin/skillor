@@ -42,8 +42,12 @@ function jumpToCourseSection(event: MouseEvent, id: string) {
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
   })
   if (target instanceof HTMLElement) {
-    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+    const hadTabindex = target.hasAttribute('tabindex')
+    if (!hadTabindex) target.setAttribute('tabindex', '-1')
     target.focus({ preventScroll: true })
+    if (!hadTabindex) {
+      target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+    }
   }
   history.replaceState(history.state, '', '#' + id)
 }
