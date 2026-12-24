@@ -131,3 +131,11 @@ test('homepage featured loading has a bounded wait and an actionable failure sta
   assert.ok(home.includes(`v-else-if="error || data?.status === 'unavailable'" class="content-placeholder" role="alert"`))
   assert.match(home,/@click="refresh\(\)"/)
 })
+
+test('error-page recovery uses a real homepage link, not an error-state button',()=>{
+  const cta=readFileSync(new URL('../../app/components/AppClosingCta.vue',import.meta.url),'utf8')
+  const browser=readFileSync(new URL('../../engineering/verify-d002-browser.mjs',import.meta.url),'utf8')
+  assert.ok(cta.includes('<a v-if="error" href="/" class="sk-button sk-button--prominent closing-cta-button">'))
+  assert.doesNotMatch(cta,/@click="clearError/)
+  assert.match(browser,/await assertClosingCta\('\/'\)/)
+})
