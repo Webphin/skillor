@@ -173,3 +173,11 @@ test('course navigation scrolls smoothly without overriding reduced-motion prefe
   assert.match(detail,/target\.focus\(\{ preventScroll: true \}\)/)
   assert.match(detail,/target\.addEventListener\('blur', \(\) => target\.removeAttribute\('tabindex'\), \{ once: true \}\)/)
 })
+
+test('detail and session requests have finite timeouts and deterministic deduplication',()=>{
+  const detail=readFileSync(new URL('../../app/components/ContentDetail.vue',import.meta.url),'utf8')
+  assert.match(detail,/useFetch\('\/api\/v1\/discovery-detail',\{query:request,timeout:12000,dedupe:'cancel'\}\)/)
+  assert.match(detail,/useFetch\('\/api\/v1\/review-session',\{key:'review-account-status',timeout:8000,dedupe:'defer'\}\)/)
+  assert.match(detail,/if\(error\.value\)throw createError/)
+  assert.match(detail,/statusCode:error\.value\.statusCode===404\?404:503/)
+})
