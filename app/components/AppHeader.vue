@@ -16,8 +16,14 @@ const signOutError = ref(false)
 const menuButton = ref<HTMLButtonElement|null>(null)
 const learnButton = ref<HTMLButtonElement|null>(null)
 const account=useState<boolean>('review-account',()=>false)
-const {data}=await useFetch('/api/v1/review-session',{key:'review-account-status'})
-watch(data,v=>{account.value=!!v?.signedIn;if(!account.value)profileOpen.value=false},{immediate:true})
+// Header authentication must not hold up every route's initial render.
+const {data,error,status}=await useLazyFetch('/api/v1/review-session',{
+  key:'review-account-status',server:false,timeout:8000,dedupe:'defer',
+})
+watch([data,error,status],([value,requestError,state])=>{
+  account.value=!requestError&&state!=='error'&&value?.signedIn===true
+  if(!account.value)profileOpen.value=false
+},{immediate:true})
 const loginLink=computed(()=>'/auth/login?'+new URLSearchParams({returnTo:safeReturnTo(route.fullPath)}))
 async function signOut(){
   if(signingOut.value)return
